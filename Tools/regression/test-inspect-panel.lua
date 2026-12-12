@@ -492,7 +492,9 @@ check("an orange dot on a slot an enchanter could enchant that has none", c.bare
     and c.bare.opts.tip == "No enchant" and n.bare.shown == false and f.bare.shown == false)
 check("enchant text beside a slot that takes one, right of a left-side slot", c.enchant.link ~= nil
     and c.enchant.enchanted == true and c.enchant.bare == false and c.enchant.points.LEFT == chest
-    and f.enchant.points.RIGHT == feet and h.enchant == nil)
+    and f.enchant.points.RIGHT == feet)
+check("and beside the head, whose enchants come from reputation, never flagged as missing one", h.enchant ~= nil
+    and h.enchant.enchanted == true and h.enchant.bare == false and h.bare.shown == false)
 S.Set("inspectPanelEnchantText", false)
 check("Enchant Text off: painted without it", c.enchant.enchanted == false)
 S.Set("inspectPanelEnchantText", true)

@@ -8,6 +8,10 @@ local L = B.Lists
 local Items = ns.Shared.Items
 
 local SLOTS = { [2] = true, [5] = true, [8] = true, [9] = true, [10] = true, [15] = true, [16] = true, [17] = true }
+-- The text beside a slot shows whatever enchant is on it: Enchanting's slots, and the head's and shoulders'
+-- (from reputation and quests) and the legs' (armor kits, spellthreads), which no enchanter puts on.
+local TEXT_SLOTS = { [1] = true, [3] = true, [7] = true }
+for slot in pairs(SLOTS) do TEXT_SLOTS[slot] = true end
 local INV_TYPE = { INVTYPE_NECK = 2, INVTYPE_CHEST = 5, INVTYPE_ROBE = 20, INVTYPE_FEET = 8,
     INVTYPE_WRIST = 9, INVTYPE_HAND = 10, INVTYPE_CLOAK = 16, INVTYPE_SHIELD = 14, INVTYPE_HOLDABLE = 23,
     INVTYPE_WEAPON = 13, INVTYPE_2HWEAPON = 17, INVTYPE_WEAPONMAINHAND = 21, INVTYPE_WEAPONOFFHAND = 22 }
@@ -27,12 +31,15 @@ local HEAL_AND_DAMAGE = "^%+(%d+) Healing, %+(%d+) Spell Damage$"
 local TEXT_SPELL_POWER, TEXT_HEALING = ns.L("+%s Spell Power"), ns.L("+%s Healing")
 local TWO_STATS = "^(.-) %+(%d+) and (.-) %+(%d+)$"
 local TWO_STATS_SHORT = "+%s %s, +%s %s"
+-- Some list the number last ("Healing and Spell Damage +8"); beside a slot it goes first, like the others.
+local STAT_LAST = "^(%a[^%+]-) %+(%d+)$"
+local STAT_LAST_SHORT = "+%s %s"
 local NAMED = " %- (.+)$"
 -- The game's own words for a kit open with "Enchanted: ", which says nothing beside an enchanted slot.
 local ENCHANTED = (ENCHANTED_TOOLTIP_LINE or "Enchanted: %s"):match("^(.-)%%s") or ""
 -- Beside a slot, room is short: stat names in the short forms players use.
 local SHORT = {
-    { ns.L("Spell Power"), ns.L("SP") }, { ns.L("Attack Power"), ns.L("AP") },
+    { ns.L("Healing and Spell Damage"), ns.L("SP") }, { ns.L("Spell Power"), ns.L("SP") }, { ns.L("Attack Power"), ns.L("AP") },
     { ns.L("Intellect"), ns.L("Int") }, { ns.L("Stamina"), ns.L("Stam") }, { ns.L("Strength"), ns.L("Str") },
     { ns.L("Agility"), ns.L("Agi") }, { ns.L("Spirit"), ns.L("Spi") }, { ns.L("Defense"), ns.L("Def") },
     { ns.L("Damage"), ns.L("Dmg") }, { ns.L("Mana every 5 sec"), ns.L("MP5") },
@@ -175,6 +182,7 @@ end
 local E = {}
 B.Enchants = E
 E.SLOTS = SLOTS
+E.TEXT_SLOTS = TEXT_SLOTS
 E.LevelFor = LevelFor
 E.Best = Best
 
@@ -219,7 +227,9 @@ local function GameText(current, link)
             local text = line.leftText
             if ENCHANTED ~= "" and text:sub(1, #ENCHANTED) == ENCHANTED then text = text:sub(#ENCHANTED + 1) end
             local a, x, b, y = text:match(TWO_STATS)
-            text = a and TWO_STATS_SHORT:format(x, a, y, b) or text:match(NAMED) or text
+            local stat, n = text:match(STAT_LAST)
+            text = a and TWO_STATS_SHORT:format(x, a, y, b) or stat and STAT_LAST_SHORT:format(n, stat)
+                or text:match(NAMED) or text
             gameText[current] = text
             return text
         end

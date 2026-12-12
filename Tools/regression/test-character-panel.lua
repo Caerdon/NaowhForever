@@ -247,7 +247,8 @@ ns.BiS = {
     Gains = { Read = function(_, out) out.now, out.bis = 8.3, 16.3; return out end },
     Upgrades = { Gain = function() state.gains = state.gains + 1; return 9 end },
     Enchants = { SLOTS = { [2] = true, [5] = true, [8] = true, [9] = true, [10] = true, [15] = true, [16] = true,
-        [17] = true } },
+        [17] = true }, TEXT_SLOTS = { [1] = true, [2] = true, [3] = true, [5] = true, [7] = true, [8] = true,
+        [9] = true, [10] = true, [15] = true, [16] = true, [17] = true } },
     View = {
         EnchantBadge = function(parent) return Frame(parent) end,
         PaintEnchantBadge = function(badge, slot) badge:SetShown(enchantTodo[slot] == true) end,
@@ -507,8 +508,9 @@ S.Set("characterPanelEnchants", false)
 check("Enchant Dots off: no dot", c.wand.shown == false)
 S.Set("characterPanelEnchants", true)
 local hands, offHand = Ours(buttons[10]), Ours(buttons[17])
-check("enchant text only beside a slot an enchanter can enchant, and the legs", c.enchant and hands.enchant
-    and Ours(buttons[7]).enchant and h.enchant == nil and Ours(buttons[18]).enchant == nil)
+check("enchant text beside every slot an enchant can be on: an enchanter's, the legs, head and shoulders",
+    c.enchant and hands.enchant and Ours(buttons[7]).enchant and h.enchant and Ours(buttons[3]).enchant
+    and Ours(buttons[18]).enchant == nil and Ours(buttons[11]).enchant == nil)
 check("beside the slot, toward the model: right of the left column, left of the right one",
     c.enchant.points.LEFT == chest and hands.enchant.points.RIGHT == buttons[10])
 check("the main hand's on its left, the off hand's above it", w.enchant.points.RIGHT == weapon

@@ -620,6 +620,10 @@ check("stat names in short beside a slot", E.Short("+6 Intellect, +5 Spirit") ==
     and E.Short("+4 Mana every 5 sec") == "+4 MP5")
 state.enchants, state.enchantLine = { [9] = 37 }, "Weapon Chain - Immune Disarm"
 check("a weapon chain gives what it does", PaintText(true, true) == "Immune Disarm")
+state.enchants, state.enchantLine = { [9] = 2588 }, "Enchanted: Healing and Spell Damage +8"
+check("one that gives its number last reads number first, in short", PaintText(true, true) == "+8 SP")
+state.enchants, state.enchantLine = { [9] = 2589 }, "Enchanted: Stamina +10"
+check("any stat that way", PaintText(true, true) == "+10 Stam")
 state.enchants, state.enchantLine = { [9] = 85 }, "+3 Armor"
 check("a plain one as it is", PaintText(true, true) == "+3 Armor")
 state.enchantLine = nil
