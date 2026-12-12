@@ -24,6 +24,11 @@ function Widget:RegisterUnitEvent(event, unit) self.events[event] = unit end
 function Widget:UnregisterEvent(event) self.events[event] = nil end
 function Widget:UnregisterAllEvents() self.events = {} end
 function Widget:SetScript(_, fn) self.script = fn end
+function Widget:SetPoint(...) self.point = { ... } end
+function Widget:GetLeft() return rawget(self, "left") end
+function Widget:GetRight() return rawget(self, "right") end
+function Widget:GetWidth() return rawget(self, "width") end
+function Widget:GetEffectiveScale() return 1 end
 
 local function NewWidget(parent)
     return setmetatable({ events = {}, parent = parent }, Widget)
@@ -86,6 +91,7 @@ local function Fixture(settings, realDisplay)
     function bar:Power(name, low, high, value) self.name, self.low, self.high, self.value = name, low, high, value end
     if realDisplay then
         env.UIParent = NewWidget()
+        env.UIParent.right = 1000
         env.C_Timer = { NewTicker = function() return { Cancel = none } end }
         env.GetTime = function() return 100 end
         env.C_Spell = { GetSpellName = function() return "Spell" end, GetSpellTexture = function() return 1 end }
@@ -113,6 +119,7 @@ local function Fixture(settings, realDisplay)
         end
         ns.UI.SetMoverSettings = function(mover, open) mover.open = open end
         ns.UI.SetMoverReminder = function(mover, onFaded) mover.reminder, mover.onFaded = true, onFaded end
+        ns.UI.MoverTag = function(mover) return mover.tag end
         ns.ShowUnlockMode, ns.HideUnlockMode = none, none
         Load({ "NaowhForever_RaidTools/View/Display.lua" }, env)
     else
@@ -214,6 +221,18 @@ do
     Check(side:IsShown(), "another reminder fading out of view leaves its settings open")
     text.onFaded()
     Check(not side:IsShown(), "its own reminder fading out of view closes them")
+    local anchor = text.parent
+    anchor.left, anchor.right, side.width = 400, 500, 300
+    text.tag = NewWidget()
+    text.tag.shown, text.tag.left, text.tag.right = true, 330, 570
+    text.open()
+    Check(side.point[1] == "TOPLEFT" and side.point[2] == anchor and side.point[3] == "TOPRIGHT"
+        and side.point[4] == 78, "its settings open beside the mover's tag, not over it")
+    side:Hide()
+    anchor.left, anchor.right, text.tag.left, text.tag.right = 800, 900, 730, 970
+    text.open()
+    Check(side.point[1] == "TOPRIGHT" and side.point[3] == "TOPLEFT" and side.point[4] == -78,
+        "and on its left when the right has no room")
     text.onMoved({ point = "CENTER", relPoint = "CENTER", x = 12, y = 34 })
     Check(f.RT.Settings.Get("textPos").x == 12, "moving it saves its spot")
     f.ns.HideUnlockMode()

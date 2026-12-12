@@ -55,6 +55,8 @@ local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same 
     .. "counted from when the reminder comes up (0: at once)."
 local TEXT_LOAD_HELP = "Leave a row unticked or empty and it does not limit who sees the reminder."
 local TEXT_SPECS_HELP = "Tick a class to pick its specs."
+local TEXT_ON_BOSS = "Only While Tanking the Boss"
+local TEXT_ON_BOSS_HELP = "Comes up only if you're tanking the boss at that moment, so it follows a tank swap."
 
 local E = {}
 RT.Editor = E
@@ -385,6 +387,12 @@ function build.Load(parent)
             function(alert, value) alert.roles[key] = value or nil end)
     end
     y = y - Rows(#ROLES) - W.GAP
+    local onBoss = CheckAt(parent, 0, y, WIDTH, TEXT_ON_BOSS,
+        function(alert) return alert.onBoss end,
+        function(alert, value) alert.onBoss = value end)
+    refresh[#refresh + 1] = onBoss._refreshValue
+    ns.Tooltip(onBoss, TEXT_ON_BOSS, TEXT_ON_BOSS_HELP)
+    y = y - TOGGLE_STEP - W.GAP
     Heading(parent, y, "CLASSES")
     y = y - W.LABEL_HEIGHT
     local n = 0

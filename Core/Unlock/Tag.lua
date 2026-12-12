@@ -327,6 +327,11 @@ local function LayoutTag(tag, item, above, anchored, height)
     end
 end
 
+function ns.UI.MoverTag(mover)
+    local tag = placement.tag
+    if tag and tag:IsShown() and tag.item == mover._placement then return tag end
+end
+
 local function HideTag(tag)
     if tag then
         tag:Hide()

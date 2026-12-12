@@ -522,6 +522,34 @@ local function Opaque()
     return 1
 end
 
+local function Span(frame)
+    local left, right, scale = frame:GetLeft(), frame:GetRight(), frame:GetEffectiveScale()
+    if left and right then return left * scale, right * scale end
+end
+
+local function PlaceEdit(anchor)
+    editPanel:ClearAllPoints()
+    local scale = editPanel:GetEffectiveScale()
+    local anchorLeft, anchorRight = Span(anchor)
+    if not anchorLeft then
+        editPanel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", EDIT_PANEL_GAP, 0)
+        return
+    end
+    local left, right = anchorLeft, anchorRight
+    local tag = UI.MoverTag(anchor.mover)
+    if tag then
+        local tagLeft, tagRight = Span(tag)
+        if tagLeft then left, right = math.min(left, tagLeft), math.max(right, tagRight) end
+    end
+    local gap, width = EDIT_PANEL_GAP * scale, editPanel:GetWidth() * scale
+    local screen = UIParent:GetRight() * UIParent:GetEffectiveScale()
+    if right + gap + width <= screen or left - gap - width < 0 then
+        editPanel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", (right - anchorRight + gap) / scale, 0)
+    else
+        editPanel:SetPoint("TOPRIGHT", anchor, "TOPLEFT", (left - anchorLeft - gap) / scale, 0)
+    end
+end
+
 function Display.Edit(kind)
     if not editPanel then
         editPanel = Parts.SidePanel({}, EditView, Opaque)
@@ -535,8 +563,7 @@ function Display.Edit(kind)
     holder:SetHeight(Settings.Render(holder, RT.LOOKS_PAGE, function(h) holder:SetHeight(h + UI.CONTENT_PAD) end,
         only))
     editPanel:SetHeight(EDIT_HEIGHT)
-    editPanel:ClearAllPoints()
-    editPanel:SetPoint("TOPLEFT", anchors[kind], "TOPRIGHT", EDIT_PANEL_GAP, 0)
+    PlaceEdit(anchors[kind])
     editPanel:Show()
 end
 

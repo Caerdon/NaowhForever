@@ -443,6 +443,84 @@ do
     Check(not Waiting(4) and not events.events.CHAT_MSG_MONSTER_YELL, "the fight's end cancels them and stops listening")
 end
 
+-- Only While Tanking the Boss: checked as the reminder comes up, against a boss of the fight the player holds,
+-- found on their target, focus, mouseover, a nameplate or what the group targets (Forever has no boss1).
+do
+    local shown, plates, units = {}, {}, {}
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    env.issecretvalue = function(v) return v == "secret" end
+    env.C_Timer = { NewTimer = function(_, fn) return { fn = fn, Cancel = none } end, After = function(_, fn) fn() end }
+    env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
+    env.UnitClass = function() return "Warrior", "WARRIOR" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "TANK" end
+    env.C_SpecializationInfo = { GetSpecialization = function() return 3 end,
+        GetSpecializationInfo = function() return 73 end }
+    env.strsplit = function(sep, text)
+        local out = {}
+        for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
+        return unpack(out)
+    end
+    env.UnitExists = function(u) return units[u] ~= nil end
+    env.UnitGUID = function(u) return units[u] and units[u].guid end
+    env.UnitClassification = function(u) return units[u] and units[u].class or "normal" end
+    env.UnitDetailedThreatSituation = function(_, u) return units[u] and units[u].tanking end
+    env.UnitIsUnit = function(a, b)
+        local unit = a:match("^(.+)target$")
+        return b == "player" and unit ~= nil and units[unit] ~= nil and units[unit].onMe == true
+    end
+    env.C_NamePlate = { GetNamePlates = function() return plates end }
+    env.IsInRaid = function() return true end
+    env.GetNumGroupMembers = function() return 2 end
+    env.GetNumSubgroupMembers = function() return 0 end
+    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none, IsUnlocked = none }
+
+    local KING = "Creature-0-1-2-3-250079-0000"
+    local tank = Alerts.New()
+    tank.name, tank.boss, tank.encounterID, tank.trigger, tank.custom = "Taunt", "The Wild King", 3349, "emote", true
+    tank.onBoss = true
+    local back = Alerts.Parse(Alerts.Line(tank))
+    Check(back.onBoss == true and Alerts.Parse("alert:Old;enc:3349;").onBoss == false,
+        "Only While Tanking the Boss survives Export and Import, and older lines load without it")
+    Alerts.Add(tank)
+    local everyone = Alerts.New()
+    everyone.boss, everyone.encounterID, everyone.trigger, everyone.custom = "The Wild King", 3349, "emote", true
+    Alerts.Add(everyone)
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Fire(...) events.script(events, ...) end
+    local function Emote()
+        for i = #shown, 1, -1 do shown[i] = nil end
+        Fire("CHAT_MSG_RAID_BOSS_EMOTE", "The Wild King roars!", "The Wild King")
+        local names = {}
+        for _, r in ipairs(shown) do names[#names + 1] = r.text end
+        table.sort(names)
+        return table.concat(names, ",")
+    end
+    Fire("ENCOUNTER_START", 3349, "The Wild King")
+    Check(Emote() == "New reminder", "with no boss in sight it stays down; the others still come up")
+    units.target = { guid = KING, class = "elite", tanking = true }
+    Check(Emote() == "New reminder,Taunt", "tanking the boss on your target brings it up")
+    units.target.tanking = false
+    Check(Emote() == "New reminder", "the other tank's turn on the boss keeps it down")
+    units.target = nil
+    units.nameplate3 = { guid = KING, class = "elite", tanking = true }
+    plates[1] = { namePlateUnitToken = "nameplate3" }
+    Check(Emote() == "New reminder,Taunt", "a boss found on its nameplate counts")
+    units.nameplate3, plates[1] = nil, nil
+    units.target = { guid = "Creature-0-1-2-3-12345-0000", class = "elite", tanking = true }
+    Check(Emote() == "New reminder", "holding an add of the fight does not")
+    units.target = nil
+    units.raid2target = { guid = "secret", class = "worldboss", tanking = "secret", onMe = true }
+    Check(Emote() == "New reminder,Taunt",
+        "a hidden boss counts by its world boss skull, and hidden threat by the boss targeting you")
+    units.raid2target.onMe = false
+    Check(Emote() == "New reminder", "and not while it targets someone else")
+end
+
 -- Older reminders, and Naowh's presets
 do
     local RT = Fixture(false)

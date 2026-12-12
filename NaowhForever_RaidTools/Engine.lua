@@ -12,12 +12,16 @@ local BOSS_UNIT = "^boss%d$"
 local CAST_EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_SUCCEEDED" }
 local EMOTE_EVENTS = { "CHAT_MSG_RAID_BOSS_EMOTE", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE" }
 local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true }
+local NPC_KINDS = { Creature = true, Vehicle = true }
+local WORLD_BOSS = "worldboss"
+local LOOK_AT = { "target", "focus", "mouseover" }
 
 local fightID, stage
 local fight, bars, messages, casts, emotes
 local counts, fired, waiting, early = {}, {}, {}, {}
 local timers, stageTimers = {}, {}
 local castSeen, startSeen = {}, {}
+local bossNpcs = {}
 local events
 
 local Engine = {}
@@ -41,6 +45,62 @@ function Engine.Me()
     }
 end
 
+local function Readable(value)
+    return value ~= nil and not issecretvalue(value)
+end
+
+-- Forever has no boss1 units, so a boss is found where the player can see it: their target, focus or mouseover,
+-- a nameplate, or what the group targets. It is this fight's boss by its NPC ID, or by its world boss skull when
+-- the ID can't be read or the raid data has none.
+local function BossesOf(encounterID)
+    wipe(bossNpcs)
+    for _, raid in ipairs(RT.Raids) do
+        for _, boss in ipairs(raid.bosses) do
+            if boss.encounter == encounterID and boss.npc then bossNpcs[boss.npc] = true end
+        end
+    end
+end
+
+local function IsBoss(unit)
+    local guid = UnitGUID(unit)
+    if Readable(guid) then
+        local kind, _, _, _, _, entry = strsplit("-", guid)
+        if NPC_KINDS[kind] and bossNpcs[tonumber(entry)] then return true end
+    end
+    local class = UnitClassification(unit)
+    return Readable(class) and class == WORLD_BOSS
+end
+
+local function Holds(unit)
+    local exists = UnitExists(unit)
+    if not (Readable(exists) and exists and IsBoss(unit)) then return false end
+    local tanking = UnitDetailedThreatSituation("player", unit)
+    if Readable(tanking) then return tanking == true end
+    local onMe = UnitIsUnit(unit .. "target", "player")
+    return Readable(onMe) and onMe == true
+end
+
+function Engine.HasBoss()
+    for _, unit in ipairs(LOOK_AT) do
+        if Holds(unit) then return true end
+    end
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+        if plate.namePlateUnitToken and Holds(plate.namePlateUnitToken) then return true end
+    end
+    local raid = IsInRaid()
+    local prefix = raid and "raid" or "party"
+    for i = 1, raid and GetNumGroupMembers() or GetNumSubgroupMembers() do
+        if Holds(prefix .. i .. "target") then return true end
+    end
+    return false
+end
+
+-- Checked as it comes up, not at the pull, so a tank swap moves the reminder to whoever has the boss then.
+local function Show(reminder, duration)
+    if reminder.onBoss and not Engine.HasBoss() then return end
+    RT.Display.Show(reminder, duration)
+end
+
 local function Cancel(list)
     for i = 1, #list do list[i]:Cancel() end
     wipe(list)
@@ -55,10 +115,10 @@ local function Fire(alert, delay, list)
     local reminder = RT.Alerts.Reminder(alert)
     local duration = math.max(MIN_SHOW, alert.lead + math.min(delay, 0))
     if delay <= 0 then
-        RT.Display.Show(reminder, duration)
+        Show(reminder, duration)
         return
     end
-    list[#list + 1] = C_Timer.NewTimer(delay, function() RT.Display.Show(reminder, duration) end)
+    list[#list + 1] = C_Timer.NewTimer(delay, function() Show(reminder, duration) end)
 end
 
 -- A cast or emote reminder comes up at each of its times after it, or at once with none.
@@ -72,7 +132,7 @@ local function Schedule(reminders, phase, list)
         local r = reminders[i]
         if r.phase == phase then
             local lead = math.min(r.dur, r.time)
-            list[#list + 1] = C_Timer.NewTimer(r.time - lead, function() RT.Display.Show(r, math.max(lead, MIN_SHOW)) end)
+            list[#list + 1] = C_Timer.NewTimer(r.time - lead, function() Show(r, math.max(lead, MIN_SHOW)) end)
         end
     end
 end
@@ -136,10 +196,6 @@ local function OnModMessage(key, module)
             if RT.Alerts.CastMatches(alert.casts, n) then Fire(alert, 0) end
         end
     end)
-end
-
-local function Readable(value)
-    return value ~= nil and not issecretvalue(value)
 end
 
 -- BigWigs_Timer comes for every bar, shown in BigWigs or not. A BigWigs bar counts by its key (its text carries the
@@ -250,6 +306,7 @@ local function OnEvent(_, event, ...)
         if RT.InRaidInstance() then
             local me = Engine.Me()
             fightID, stage = encounterID, 1
+            BossesOf(encounterID)
             fight = RT.Alerts.For(encounterID, encounterName, me)
             bars, messages, casts, emotes = RT.Alerts.Watches(encounterID, encounterName, me)
             Schedule(fight, 1, timers)

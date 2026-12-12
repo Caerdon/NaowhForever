@@ -76,6 +76,10 @@ NaowhForever_RaidTools/
   slot. A boss with journal art (Onyxia) uses that instead.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import.
+- Only While Tanking the Boss is checked as the reminder comes up, so it follows a tank swap. Forever has no
+  `boss1`, so the boss is looked for on the target, focus, mouseover, nameplates and the group's targets: this
+  fight's boss by the `npc` in the raid data, or a world boss when the ID is hidden or missing. Held means
+  tanking it on the threat table, or, with threat hidden, the boss targeting you.
 - Reminders listen to the boss mods' public messages: BigWigs' `BigWigs_Timer`, `BigWigs_StopBar`,
   `BigWigs_PauseBar`, `BigWigs_StopBars` and `BigWigs_Message`, DBM's `DBM_TimerBegin`, `DBM_TimerStop` and
   `DBM_Announce`. BigWigs sends `BigWigs_Timer` for every bar, shown in BigWigs or not (`BigWigs_StartBar` only
