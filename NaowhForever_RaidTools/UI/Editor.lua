@@ -421,12 +421,13 @@ function build.Load(parent)
     Help(namesCell, 0, -CELL_HEIGHT, WIDTH, TEXT_LOAD_HELP)
 end
 
+-- A tick box asks its value while it is being made, before it has a spec: none then.
 local function SpecCheck(i)
     local check = specChecks[i]
     if check then return check end
     check = CheckAt(loadFrame, 0, 0, LOAD_WIDTH, "",
-        function(alert) return alert.specs[specChecks[i].specID] end,
-        function(alert, value) alert.specs[specChecks[i].specID] = value or nil end)
+        function(alert) return check ~= nil and check.specID ~= nil and alert.specs[check.specID] == true end,
+        function(alert, value) if check.specID then alert.specs[check.specID] = value or nil end end)
     specChecks[i] = check
     return check
 end
