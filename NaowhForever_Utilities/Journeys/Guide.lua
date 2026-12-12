@@ -246,6 +246,11 @@ local function Work(here, to)
     local old = journey.plan
     if old and journey.planAt == journey.at and old.speed == ctx.speed then ctx.keep = old end
     local plan = Planner.Plan(ctx)
+    if not plan and (to.reach ~= nil or here.reach ~= nil) then
+        -- Herbs and ore grow on ridges the walking maps leave apart from the ground below.
+        here.reach, to.reach = nil, nil
+        plan = Planner.Plan(ctx)
+    end
     if plan then plan.speed = ctx.speed end
     local first = plan and plan.legs[1]
     if first and first.mode == "walk" and not first.straight and here.reach then
@@ -275,16 +280,48 @@ local function Drive()
     Planned(plan)
 end
 
+local function Passed(here)
+    local passed = 0
+    while Arrived(here) and passed < #journey.stops do
+        passed = passed + 1
+        if journey.at == #journey.stops and journey.again then
+            journey.at, journey.done, journey.plan = 0, 0, nil
+        elseif journey.at == #journey.stops then
+            if journey.details then
+                PlainWaypoint(Stop())
+                return true
+            end
+            local quest = journey.quest
+            journey = nil
+            if events then events:UnregisterAllEvents() end
+            Changed()
+            if quest then ns.TrackQuest(quest) else ns.ClearWaypoint() end
+            return true
+        end
+        journey.at, journey.far = journey.at + 1, nil
+    end
+    return false
+end
+
 local function Replan()
     if not journey then return end
     Abandon()
+    local here = World.Player()
     if InCombatLockdown() then
         journey.waiting = true
-        if not journey.plan then StopStep() end
+        local at = journey.at
+        if here and C.CONTINENTS[here.c] and Passed(here) then return end
+        if journey.at == at then
+            if not journey.plan then StopStep() end
+            return
+        end
+        if journey.plan then journey.done = journey.done + #journey.plan.legs end
+        journey.plan, journey.corners = nil, nil
+        StopStep()
+        Changed()
         return
     end
     journey.waiting = false
-    local here = World.Player()
     if not here then return end
     if not C.CONTINENTS[here.c] then
         journey.waiting = true
@@ -292,22 +329,7 @@ local function Replan()
         return
     end
     if journey.ride and not Walk.Ashore(here) then return end
-    local passed = 0
-    while Arrived(here) and passed < #journey.stops do
-        passed = passed + 1
-        if journey.at == #journey.stops and journey.again then
-            journey.at, journey.done, journey.plan = 0, 0, nil
-        elseif journey.at == #journey.stops then
-            if journey.details then return PlainWaypoint(Stop()) end
-            local quest = journey.quest
-            journey = nil
-            if events then events:UnregisterAllEvents() end
-            Changed()
-            if quest then ns.TrackQuest(quest) else ns.ClearWaypoint() end
-            return
-        end
-        journey.at, journey.far = journey.at + 1, nil
-    end
+    if Passed(here) then return end
     journey.from = here
     local stop = Stop()
     local to = { c = stop.spot.c, x = stop.spot.x, y = stop.spot.y, name = stop[1] }
@@ -341,10 +363,14 @@ local function Tick()
         ticker = nil
         return
     end
-    if working or replanQueued or InCombatLockdown() or UnitOnTaxi("player") then return end
-    ticks = ticks + 1
+    if working or replanQueued or UnitOnTaxi("player") then return end
     local here = World.Player()
     if not here then return end
+    if InCombatLockdown() then
+        if Arrived(here) then Replan() end
+        return
+    end
+    ticks = ticks + 1
     local from = journey.from
     local moved = not from or from.c ~= here.c or (from.x - here.x) ^ 2 + (from.y - here.y) ^ 2 > C.REPLAN_MOVED ^ 2
     local sped = journey.plan and journey.plan.speed ~= Speed()
@@ -488,7 +514,8 @@ function Guide.Undismiss()
 end
 
 function Guide.Step()
-    if not journey or not journey.plan then return end
+    if not journey then return end
+    if not journey.plan then return journey.title, journey.done + 1, journey.done + 1 end
     local legs = journey.plan.legs
     local _, _, after = Action(journey.plan)
     local nextLeg = legs[after]
