@@ -28,6 +28,6 @@ ns.RaidTools.Raids = {
         { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = {} },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
-        { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 15847, 18392, 18435, 18500, 19633, 19983, 20279, 22191, 22686, 1297517, 1297589 } },
+        { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 1297517, 1298437 } },
     } },
 }
