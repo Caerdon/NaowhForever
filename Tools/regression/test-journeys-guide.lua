@@ -294,7 +294,19 @@ ns.WaypointRouteSkip()
 Check(Jy.Guide.Current().at == 2, "skipping goes on round")
 ns.WaypointRouteSkip()
 Check(Jy.Guide.Current().at == 1 and Jy.Guide.Current().done == 0, "from the last back to the first, counting from the start")
+combat = true
+local loopStart = Jy.Guide.Current().stops[1].spot
+here = { x = loopStart.x, y = loopStart.y, c = loopStart.c }
+Tick()
+Check(Jy.Guide.Current().at == 2 and Title() == "B" and Jy.Guide.Current().waiting and not Jy.Guide.Current().plan,
+    "in combat, reaching a stop puts the next one up, the plan waiting: " .. tostring(Title()))
+Check(ns.WaypointRoute() == "Durotar loop" and ns.WaypointRouteCanSkip(), "and the card still shows the route, with its skip")
+combat = false
+Fire("PLAYER_REGEN_ENABLED")
+RunTimers()
+Check(Jy.Guide.Current().at == 2 and not Jy.Guide.Current().waiting, "and planned once combat ends")
 Jy.Guide.Cancel()
+here = { x = 0, y = 0, c = 0 }
 ns.PlaceWaypointRoute("Durotar loop", { { "A", IRONFORGE, 50, 50 } }, 15, true)
 Check(Jy.Guide.Current() and not Jy.Guide.Current().again and not ns.WaypointRouteCanSkip(),
     "a loop of one stop does not go round, so reaching it ends it")
@@ -640,6 +652,19 @@ Check(ns.PlaceWaypoint("Nearby Spot", IRONFORGE, 50, 50) and current and math.ab
     "with Waypoint Only Where Steps End off, it goes on each bend")
 Jy.Guide.Cancel()
 Jy.Settings.Set("stepEnds", true)
+
+local island = { c = 0, x = WALK_END_X, y = WALK_END_Y }
+local walkCost = Jy.Walk.Cost
+Jy.Walk.Cost = function(map, a, b)
+    if type(b) == "table" and b.x == island.x and b.y == island.y then return false end
+    return walkCost(map, a, b)
+end
+here = { x = WALK_START_X, y = WALK_START_Y, c = 0 }
+local ridgePrinted = #printed
+Check(ns.PlaceWaypoint("Ridge Herb", IRONFORGE, 50, 50) and Jy.Guide.Current() and Jy.Guide.Current().plan
+    and #printed == ridgePrinted, "a spot on ground the walking maps join to nothing is walked to straight, not left")
+Jy.Guide.Cancel()
+Jy.Walk.Cost = walkCost
 
 here = { x = -8835.6, y = 489.3, c = 0 }
 local flights = account.journeyFlights["Glyadin-Forever"]
