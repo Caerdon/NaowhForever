@@ -73,6 +73,7 @@
     <Script file="Data\Factions\KirinTor.lua"/>
     <Script file="Data\Factions\EarthenRing.lua"/>
     <Script file="Data\Factions\GuardiansOfHyjal.lua"/>
+    <Script file="Data\Factions\BarkskinBurrow.lua"/>
     <Script file="Data\Factions\Powderfuse.lua"/>
     <Script file="Data\Factions\TheWatchers.lua"/>
     <Script file="Data\Factions\Stormwind.lua"/>
