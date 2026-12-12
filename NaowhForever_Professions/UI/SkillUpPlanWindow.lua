@@ -35,6 +35,7 @@ local TEXT_FROM = ns.L("From skill %d, cap %d, to %d")
 local TEXT_NOT_LEARNED = ns.L("You do not have %s yet: learn it at a trainer, then follow the plan from 1.")
 local TEXT_DONE = ns.L("You are at %d already.")
 local TEXT_STUCK = ns.L("Nothing you can learn raises your skill past %d.")
+local TEXT_NO_DATA = ns.L("The recipe data did not load. Turn on Naowh Forever: Professions Data in the AddOns list, then reload.")
 local TEXT_STUCK_BUY = ns.L("Nothing you can learn or buy raises your skill past %d.")
 local TEXT_TOTAL = ns.L("%d skill-ups: about %d crafts, %s")
 local TEXT_TOTAL_UNPRICED = ns.L("%d skill-ups: about %d crafts")
@@ -262,6 +263,12 @@ function Draw:Redraw()
     local plan = Plan.Full(line)
     window.plan = plan
     ns.SetButtonText(picker, Name(line))
+    if not plan then
+        summary:SetText(TEXT_NO_DATA)
+        window.leftOut:Hide()
+        self:Fit(EVENTS)
+        return
+    end
     summary:SetText(Summary(plan))
     for _, step in ipairs(plan.steps) do self:Add("step", step) end
     if #plan.steps > 0 then self:Note(plan.priced and TEXT_VENDOR or TEXT_VENDOR .. "\n" .. TEXT_UNPRICED) end

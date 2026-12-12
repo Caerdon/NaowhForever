@@ -9738,6 +9738,7 @@ L["From skill %d, cap %d, to %d"] = true
 L["You do not have %s yet: learn it at a trainer, then follow the plan from 1."] = true
 L["You are at %d already."] = true
 L["Nothing you can learn raises your skill past %d."] = true
+L["The recipe data did not load. Turn on Naowh Forever: Professions Data in the AddOns list, then reload."] = true
 L["Nothing you can learn or buy raises your skill past %d."] = true
 L["Buy: %s"] = true
 L["Buy at %d: %s"] = true
