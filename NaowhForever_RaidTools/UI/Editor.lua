@@ -54,7 +54,6 @@ local TEXT_SOUND = "SOUND"
 local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same moment: Play Sound After, "
     .. "counted from when the reminder comes up (0: at once)."
 local TEXT_LOAD_HELP = "Leave a row unticked or empty and it does not limit who sees the reminder."
-local TEXT_SPECS_HELP = "Tick a class to pick its specs."
 local TEXT_ON_BOSS = "Only While Tanking the Boss"
 local TEXT_ON_BOSS_HELP = "Comes up only if you're tanking the boss at that moment, so it follows a tank swap."
 
@@ -64,8 +63,6 @@ RT.Editor = E
 local pane, title, sub, previewStrip
 local tabButtons, tabFrames = {}, {}
 local refresh, commits = {}, {}
-local loadFrame, specTop, specNote, namesCell
-local specChecks = {}
 local tab = TABS[1]
 
 local function Changed()
@@ -360,15 +357,6 @@ local function Rows(count)
     return math.ceil(count / LOAD_COLUMNS) * TOGGLE_STEP
 end
 
-local function ClassSpecs(classID)
-    local specs = {}
-    for i = 1, C_SpecializationInfo.GetNumSpecializationsForClassID(classID) do
-        local id, name = GetSpecializationInfoForClassID(classID, i)
-        if id then specs[#specs + 1] = { id = tostring(id), name = name } end
-    end
-    return specs
-end
-
 local function Heading(parent, y, text)
     local label = W.Label(parent, W.SMALL_SIZE, T.muted)
     label:SetPoint("TOPLEFT", 0, y)
@@ -376,7 +364,6 @@ local function Heading(parent, y, text)
 end
 
 function build.Load(parent)
-    loadFrame = parent
     local y = 0
     Heading(parent, y, "ROLES")
     y = y - W.LABEL_HEIGHT
@@ -402,63 +389,17 @@ function build.Load(parent)
             n = n + 1
             LoadCheck(parent, n, y, name,
                 function(alert) return alert.classes[file] end,
-                function(alert, value)
-                    alert.classes[file] = value or nil
-                    if value then return end
-                    for _, spec in ipairs(ClassSpecs(id)) do alert.specs[spec.id] = nil end
-                end)
+                function(alert, value) alert.classes[file] = value or nil end)
         end
     end
     y = y - Rows(n) - W.GAP
-    Heading(parent, y, "SPECS")
-    specTop = y - W.LABEL_HEIGHT
-    specNote = Help(parent, 0, specTop, WIDTH, TEXT_SPECS_HELP)
-    namesCell = CreateFrame("Frame", nil, parent)
+    local namesCell = CreateFrame("Frame", nil, parent)
     namesCell:SetSize(WIDTH, CELL_HEIGHT * 2)
+    namesCell:SetPoint("TOPLEFT", 0, y)
     TextCell(namesCell, 0, 0, 4, "CHARACTER NAMES, SEPARATED BY COMMAS",
         function(alert) return alert.names end,
         function(alert, value) alert.names = value end)
     Help(namesCell, 0, -CELL_HEIGHT, WIDTH, TEXT_LOAD_HELP)
-end
-
--- A tick box asks its value while it is being made, before it has a spec: none then.
-local function SpecCheck(i)
-    local check = specChecks[i]
-    if check then return check end
-    check = CheckAt(loadFrame, 0, 0, LOAD_WIDTH, "",
-        function(alert) return check ~= nil and check.specID ~= nil and alert.specs[check.specID] == true end,
-        function(alert, value) if check.specID then alert.specs[check.specID] = value or nil end end)
-    specChecks[i] = check
-    return check
-end
-
-local function LayoutSpecs(alert)
-    local n = 0
-    for id = 1, CLASS_IDS do
-        local _, file = GetClassInfo(id)
-        if file and alert.classes[file] then
-            local colour = RAID_CLASS_COLORS[file]
-            for _, spec in ipairs(ClassSpecs(id)) do
-                n = n + 1
-                local check = SpecCheck(n)
-                check.specID = spec.id
-                check:ClearAllPoints()
-                check:SetPoint("TOPLEFT", ((n - 1) % LOAD_COLUMNS) * (LOAD_WIDTH + W.GAP),
-                    specTop - math.floor((n - 1) / LOAD_COLUMNS) * TOGGLE_STEP)
-                check.label:SetText(spec.name)
-                check.label:SetTextColor(colour.r, colour.g, colour.b)
-                check._refreshValue()
-                check:Show()
-                check.label:Show()
-            end
-        end
-    end
-    for i = n + 1, #specChecks do
-        specChecks[i]:Hide()
-        specChecks[i].label:Hide()
-    end
-    specNote:SetShown(n == 0)
-    namesCell:SetPoint("TOPLEFT", 0, specTop - math.max(Rows(n), TOGGLE_STEP) - W.GAP)
 end
 
 local function BuildHead()
@@ -547,6 +488,5 @@ function E.Show(alert)
         tabFrames[i]:SetShown(name == tab)
     end
     for _, fill in ipairs(refresh) do fill(alert) end
-    LayoutSpecs(alert)
     Display.Sample(previewStrip, Alerts.Reminder(alert), math.max(1, alert.lead))
 end

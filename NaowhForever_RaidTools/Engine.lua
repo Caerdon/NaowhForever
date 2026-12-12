@@ -31,7 +31,6 @@ function Engine.Me()
     local _, classFile = UnitClass("player")
     local role = UnitGroupRolesAssigned("player")
     local spec = C_SpecializationInfo.GetSpecialization()
-    local specID = spec and C_SpecializationInfo.GetSpecializationInfo(spec)
     local range = "melee"
     if role == "HEALER" or RANGED_CLASS[classFile] or (role ~= "TANK" and RANGED_SPEC[classFile] == spec) then
         range = "ranged"
@@ -40,7 +39,6 @@ function Engine.Me()
         name = UnitName("player"):lower(),
         role = role and role ~= "NONE" and role:lower() or nil,
         range = range,
-        specID = specID and tostring(specID) or nil,
         class = classFile,
     }
 end

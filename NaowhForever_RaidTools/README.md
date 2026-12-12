@@ -76,6 +76,8 @@ NaowhForever_RaidTools/
   slot. A boss with journal art (Onyxia) uses that instead.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
   Import.
+- The Load tab has no spec row: Forever has one spec per class, named for the class, so it only repeated
+  Classes. A reminder still saves and exports `specs` so older strings import, but nothing reads it.
 - Only While Tanking the Boss is checked as the reminder comes up, so it follows a tank swap. Forever has no
   `boss1`, so the boss is looked for on the target, focus, mouseover, nameplates and the group's targets: this
   fight's boss by the `npc` in the raid data, or a world boss when the ID is hidden or missing. Held means

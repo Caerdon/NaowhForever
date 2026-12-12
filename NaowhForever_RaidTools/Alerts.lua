@@ -220,7 +220,6 @@ function Alerts.Loads(alert, me)
         if not (alert.roles[role or ""] or alert.roles[me.range or ""]) then return false end
     end
     if next(alert.classes) and not alert.classes[me.class or ""] then return false end
-    if next(alert.specs) and not alert.specs[me.specID or ""] then return false end
     if alert.names:find("%S") then
         local found = false
         for name in alert.names:gmatch("[^,%s]+") do

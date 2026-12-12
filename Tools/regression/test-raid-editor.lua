@@ -1,6 +1,5 @@
--- Run with Lua 5.1 from the repository root: the Raid Tools reminder editor's Load tab. Ticking a class lists its
--- specs as tick boxes, and a tick box asks its value while it is still being made (as the real toggle does), so
--- the specs' first showing must not error and each spec tick box reads and writes its own spec.
+-- Run with Lua 5.1 from the repository root: the Raid Tools reminder editor's Load tab. Forever has one spec per
+-- class, so the tab has no spec tick boxes: ticking a class adds none.
 
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -32,8 +31,6 @@ env.CreateFrame = function() return NewWidget() end
 env.RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { r = 1, g = 1, b = 1 } end })
 local CLASSES = { { "Warrior", "WARRIOR" }, { "Paladin", "PALADIN" }, { "Hunter", "HUNTER" } }
 env.GetClassInfo = function(id) local c = CLASSES[id]; if c then return c[1], c[2] end end
-env.GetSpecializationInfoForClassID = function(classID, i) return classID * 100 + i, "Spec " .. classID .. i end
-env.C_SpecializationInfo = { GetNumSpecializationsForClassID = function() return 3 end }
 env.PlaySound = none
 env.strtrim = function(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end
 local ns = { THEME = setmetatable({}, { __index = function() return { r = 1, g = 1, b = 1 } end }) }
@@ -82,15 +79,7 @@ E.Show(alert)
 local before = #toggles
 alert.classes.PALADIN = true
 local ok, err = pcall(E.Show, alert)
-Check(ok, "ticking a class shows its specs without an error: " .. tostring(err))
-Check(#toggles == before + 3, "one tick box per spec of the class")
-local paladinSpec = toggles[before + 2]
-paladinSpec.set(true)
-Check(alert.specs["202"] == true, "a spec's tick box sets its own spec")
-paladinSpec._refreshValue()
-Check(paladinSpec.value == true and toggles[before + 1].get() == false, "and reads it back, not another's")
-alert.classes.WARRIOR = true
-Check(pcall(E.Show, alert), "a second class's specs show too")
-Check(#toggles == before + 6, "reusing the first class's tick boxes")
+Check(ok, "ticking a class shows the reminder without an error: " .. tostring(err))
+Check(#toggles == before, "and adds no spec tick boxes")
 
 print(("test-raid-editor: %d checks passed"):format(checks))
