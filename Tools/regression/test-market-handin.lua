@@ -11,6 +11,7 @@ local questID, choices, completable = 9501, 0, true
 local active, available = {}, {}
 local greetActive, greetAvailable = {}, {}
 local frame
+local logQuests = 5
 
 local function Call(name) return function(...) calls[#calls + 1] = { name, ... } end end
 
@@ -48,6 +49,10 @@ local env = setmetatable({
     GetNumAvailableQuests = function() return #greetAvailable end,
     GetAvailableQuestInfo = function(i) return false, 0, false, false, greetAvailable[i] end,
     SelectAvailableQuest = Call("GreetAvailable"),
+    C_QuestLog = {
+        GetNumQuestLogEntries = function() return logQuests + 3, logQuests end,
+        GetMaxNumQuestsCanAccept = function() return 20 end,
+    },
     C_GossipInfo = {
         GetActiveQuests = function() return active end,
         GetAvailableQuests = function() return available end,
@@ -95,6 +100,11 @@ available = { { questID = 9601 }, { questID = 100360 } }
 Fire("GOSSIP_SHOW")
 check("You're Hired! offered is taken before any crate goes in, so the crates count toward it",
     Last() == "SelectAvailableQuest" and calls[1][2] == 100360)
+logQuests = 20
+Fire("GOSSIP_SHOW")
+check("but with the quest log full, which it can't go in, the crates still go in",
+    Last() == "SelectActiveQuest" and calls[1][2] == 9601)
+logQuests = 5
 active, available = { { questID = 100361, isComplete = true } }, {}
 Fire("GOSSIP_SHOW")
 check("and handed in once done", Last() == "SelectActiveQuest" and calls[1][2] == 100361)
