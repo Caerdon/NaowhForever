@@ -11129,6 +11129,7 @@ L["From skill %d, cap %d, to %d"] = "De la compétence %d, plafond %d, jusqu'à 
 L["You do not have %s yet: learn it at a trainer, then follow the plan from 1."] = "Vous n'avez pas encore %s : apprenez-le auprès d'un maître, puis suivez le plan depuis 1."
 L["You are at %d already."] = "Vous êtes déjà à %d."
 L["Nothing you can learn raises your skill past %d."] = "Rien de ce que vous pouvez apprendre n'augmente votre compétence au-delà de %d."
+L["The recipe data did not load. Turn on Naowh Forever: Professions Data in the AddOns list, then reload."] = "Les données des recettes ne se sont pas chargées. Activez Naowh Forever: Professions Data dans la liste des AddOns, puis rechargez."
 L["Nothing you can learn or buy raises your skill past %d."] = "Rien de ce que vous pouvez apprendre ou acheter n'augmente votre compétence au-delà de %d."
 L["Buy: %s"] = "Acheter : %s"
 L["Buy at %d: %s"] = "Acheter à %d : %s"
