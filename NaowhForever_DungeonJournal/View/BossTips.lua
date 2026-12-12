@@ -41,10 +41,11 @@ function Parts.OpenTipMenu(button)
     if button.tip then Parts.ShareTip(button, button.boss, button.tip) end
 end
 
-function Parts.AddTip(tip)
+function Parts.AddTip(tip, noShare)
     GameTooltip:AddLine(TEXT_TIP, TIP_RGB.r, TIP_RGB.g, TIP_RGB.b)
     GameTooltip:AddLine(tip, 1, 1, 1, true)
     GameTooltip:AddLine(TEXT_BLANK)
+    if noShare then return end
     GameTooltip:AddLine(TEXT_CLICK_SHARE, T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
 end
 

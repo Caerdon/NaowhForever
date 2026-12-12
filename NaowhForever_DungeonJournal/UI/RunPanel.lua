@@ -369,6 +369,8 @@ local function BossEnter(row)
     local boss = row.boss
     if not Parts.Tip(row, "ANCHOR_LEFT") then return end
     GameTooltip:SetText(boss.name, 1, 1, 1)
+    local tip = J.Tip(boss)
+    if tip then VP.AddTip(tip, true) end
     local any = false
     for i = 1, boss.loot and Loot.BisOn() and #boss.loot or 0 do
         local id = boss.loot[i]

@@ -6382,6 +6382,15 @@ do
         if rawget(frame, "boss") and rawget(frame, "pills") and frame:IsShown() and not bossRow then bossRow = frame end
     end
     check("the full panel lists the bosses", bossRow ~= nil)
+    local tipRow
+    for _, frame in ipairs(state.made) do
+        if rawget(frame, "pills") and frame:IsShown() and frame.boss and J.Tip(frame.boss) and not tipRow then tipRow = frame end
+    end
+    local hoverLines = {}
+    rawset(state.tooltip, "AddLine", function(_, text) hoverLines[#hoverLines + 1] = text end)
+    tipRow.scripts.OnEnter(tipRow)
+    rawset(state.tooltip, "AddLine", nil)
+    check("hovering a boss shows Naowh's tip", hoverLines[1] == "Naowh's tip" and hoverLines[2] == J.Tip(tipRow.boss))
     local openLoot, openPage = J.View.OpenBossLoot, J.OpenBossPage
     local lootFor, pageFor
     J.View.OpenBossLoot = function(boss, dungeon) lootFor = { boss, dungeon } end
