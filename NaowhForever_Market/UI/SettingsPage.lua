@@ -317,7 +317,8 @@ page:Card({
         { key = "cratesWrits", label = "Crates & Writs", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "An Orders list on Buy: every crate and writ, least gold per Favor or rep first, with what you hold." },
         { key = "ordersHandIn", label = "Accept and Hand In", toggle = true, needs = OrdersOn, why = OrdersWhy,
-          help = "Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them." },
+          help = "Accepts a writ when you open it, and hands writs and sealed crates in when you talk to who takes them. "
+              .. "Takes the camp's You're Hired! first, so the crates count toward it." },
         { key = "writPanel", label = "Writs to Hand In", toggle = true, needs = OrdersOn, why = OrdersWhy,
           help = "A small panel while you carry writs: what each still needs, its time left, your reputation, Open Next and Route." },
         { key = "shopperStep", label = "Buy Up To", slider = STEP_RANGE, unit = "%", needs = OrdersOn, why = OrdersWhy,
