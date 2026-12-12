@@ -991,7 +991,10 @@ NaowhForever_Market/
   writ or crate you carry whose missing goods are not in your scans is left out, as it cannot be priced.
 - Accept and Hand In (`ordersHandIn`, off by default) answers only the writ and sealed crate quests
   (`WRIT_QUEST`, `CRATE_QUEST`), on the gossip and the older quest greeting frames alike, so it works without QoL's
-  quest automation and leaves every other quest to it.
+  quest automation and leaves every other quest to it. The one exception is the camp's You're Hired! (100360
+  Alliance, 100361 Horde): it counts the stocked crates delivered while it is in the log, so it is accepted
+  before any crate quest is handed in or picked, and handed in when done. Special Deliveries, after it, offers a
+  choice of writ, so it is left to the player.
 - Its sort (`sortOrders`) is gold per Favor or rep by default (`Orders.each`, cost over reward), least first; Cost
   sorts by what is left to buy. A crate or writ with no reward known has no rate and goes last by it.
 - The goal (`goalCrates`, `goalWrits`) is the Favor or reputation to earn, not a total to reach: reputation has no
