@@ -402,11 +402,11 @@ for _, id in ipairs({ 5821, 263435, 263436, 270039, 270046, 272996, 276727, 2772
     -- The level-60 pre-raid lists of 24 Nov 2026: no source on them, nor on Wowhead's item pages.
     9484, 12970, 14550, 17223, 18023, 19989, 21135, 22230, 22273, 272451, 272524, 272536, 276340, 276632,
     280083, 280084, 282027, 282071, 284102, 284270,
-    -- Wowhead's BiS guides of 11 Dec 2026: mostly new raid gear they mark "Unknown" or "Unconfirmed",
+    -- Wowhead's BiS guides of 11 and 12 Dec 2026: mostly new raid gear they mark "Unknown" or "Unconfirmed",
     -- and no source on Wowhead's item pages.
     862, 20525, 278223, 278395, 278408, 278441, 278448, 278454, 278455, 278463, 278495, 278498, 278522,
     279487, 280450, 280451, 280452, 280454, 280455, 280920, 280922, 280958, 280963, 280965, 280971,
-    280993, 280994, 280995, 280996, 280997 }) do UNSOURCED[id] = true end
+    280993, 280994, 280995, 280996, 280997, 278460, 281000, 281002, 281003 }) do UNSOURCED[id] = true end
 
 Case("every ranked item has a source, from the Journal's dungeons or wowsrc", function()
     local dungeons = {}

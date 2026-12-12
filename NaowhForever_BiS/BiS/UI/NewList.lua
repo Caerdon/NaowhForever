@@ -25,15 +25,15 @@ local SPEC_Y = FIELDS_Y + (FIELD_H + GAP) + (TOGGLE_H + GAP) + (FIELD_H + GAP)
 local BUTTON_W, BUTTON_H, BUTTON_GAP = 120, 26, 4
 local MIN_H = SPEC_Y + BUTTON_H + PAD
 local EMPTY = 0
-local PRE_RAID, NAOWH = "preRaid", "naowh"
-local PRE_RAID_SOURCE = { id = PRE_RAID }
+local PRE_RAID, RAID, NAOWH = "preRaid", "raid", "naowh"
+local READY = { [PRE_RAID] = { id = PRE_RAID, read = "PreRaid" }, [RAID] = { id = RAID, read = "Raid" } }
 local NONE = {}
 local TEXT_TITLE = ns.L("New List")
 local TEXT_NAME = ns.L("Name")
 local TEXT_ONLY_FOR = ns.L("Only for %s")
 local TEXT_FROM, TEXT_SPEC = ns.L("Start From"), ns.L("Spec's Picks")
 local TEXT_EMPTY, TEXT_CLASS_LISTS, TEXT_SPEC_ONLY = ns.L("Empty"), ns.L("Class lists"), ns.L("%s only")
-local TEXT_READY, TEXT_PRE_RAID = ns.L("Ready-made"), ns.L("Pre-raid BiS")
+local TEXT_READY, TEXT_PRE_RAID, TEXT_RAID = ns.L("Ready-made"), ns.L("Pre-raid BiS"), ns.L("Raid BiS")
 local TEXT_NAOWH = ns.L("Naowh Picks (coming soon)")
 local TEXT_SLOT_COUNT, TEXT_NOTHING = ns.L("%d slots"), ns.L("nothing picked")
 local TEXT_COPY = ns.L("Copy %d of %d slots")
@@ -50,7 +50,7 @@ local Paint
 
 local function Source()
     if chosen.from == EMPTY then return nil end
-    if chosen.from == PRE_RAID then return PRE_RAID_SOURCE end
+    if READY[chosen.from] then return READY[chosen.from] end
     for _, l in ipairs(L.All()) do
         if l.id == chosen.from then return l end
     end
@@ -61,7 +61,7 @@ local function SourceSpec(source)
 end
 
 local function Picked(source, key)
-    if source == PRE_RAID_SOURCE then return R.PreRaid(key) end
+    if source.read then return R[source.read](key) end
     local slots, extra = L.PicksOn(source.id, key)
     return slots, extra
 end
@@ -98,6 +98,7 @@ local function FromMenu(desc)
     desc:CreateRadio(TEXT_EMPTY, IsFrom, SetFrom, EMPTY)
     desc:CreateTitle(TEXT_READY)
     desc:CreateRadio(TEXT_PRE_RAID, IsFrom, SetFrom, PRE_RAID)
+    desc:CreateRadio(TEXT_RAID, IsFrom, SetFrom, RAID)
     desc:CreateRadio(TEXT_NAOWH, IsFrom, SetFrom, NAOWH):SetEnabled(false)
     desc:CreateTitle(TEXT_CLASS_LISTS)
     for _, l in ipairs(L.All()) do
@@ -262,7 +263,7 @@ local function Create()
     if source then
         local picked, extra = Picked(source, SourceSpec(source))
         from = { id = source.id, spec = SourceSpec(source), slots = {} }
-        if source == PRE_RAID_SOURCE then from.picks, from.extra = picked, extra end
+        if source.read then from.picks, from.extra = picked, extra end
         for slot in pairs(picked or NONE) do
             if not chosen.off[slot] then from.slots[slot] = true end
         end

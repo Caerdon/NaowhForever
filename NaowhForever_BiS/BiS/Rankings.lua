@@ -314,20 +314,20 @@ function R.Candidates(slot, spec)
     return ids
 end
 
-function R.PreRaid(key)
-    local preRaid
+local function ReadyMade(key, field)
+    local ready
     for _, spec in ipairs(ns.BiSData.specs) do
         if spec.key == key then
-            preRaid = spec.preRaid
+            ready = spec[field]
             break
         end
     end
-    if not preRaid then return nil end
+    if not ready then return nil end
     local slots, extra = {}, {}
     for _, gear in ipairs(Items.GEAR_SLOTS) do
         local slot = gear[1]
         local partner = slots[Items.PAIR[slot]]
-        for _, id in ipairs(preRaid[slot] or EMPTY) do
+        for _, id in ipairs(ready[slot] or EMPTY) do
             if id ~= partner and C_Item.GetItemInfoInstant(id) and not R.OtherSide(id)
                 and not R.OtherClassQuest(id) and not R.Hidden(id) then
                 if not slots[slot] then
@@ -351,6 +351,14 @@ function R.PreRaid(key)
     return slots, extra
 end
 
+function R.PreRaid(key) return ReadyMade(key, "preRaid") end
+
+function R.Raid(key)
+    local slots, extra = ReadyMade(key, "raid")
+    if slots then return slots, extra end
+    return B.Auto.Raid(key)
+end
+
 local function Offered(pool, slot, ranked, near)
     local level, class = SW.Level(), SW.Class()
     local skip = {}
@@ -370,6 +378,15 @@ end
 function R.DungeonDrops(slot, ranked, near)
     Drops()
     return Offered(dropIDs or EMPTY, slot, ranked, near)
+end
+
+function R.RaidDrops(slot)
+    Drops()
+    local raid = {}
+    for _, id in ipairs(dropIDs or EMPTY) do
+        if dropDungeon[id].raid then raid[#raid + 1] = id end
+    end
+    return Offered(raid, slot, EMPTY)
 end
 
 function R.Crafts(slot, ranked, near)

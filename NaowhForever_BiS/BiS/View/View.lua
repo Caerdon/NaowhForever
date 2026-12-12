@@ -43,6 +43,16 @@ local TEXT_WORLD_NEAR = ns.L("World drops near your level")
 local TEXT_NO_WORLD = ns.L("No world drops for this slot that you can use.")
 local TEXT_NO_WORLD_NEAR = ns.L("No world drops for this slot within 10 levels of yours.")
 local TEXT_QUESTS = ns.L("Quests for your BiS")
+local TEXT_USE_LIST = ns.L("Use This List")
+local READY = {
+    preRaid = { read = "PreRaid", title = ns.L("Pre-raid BiS for %s"),
+        about = ns.L("The best gear you can get before you raid, best first. Click one to add it to your list."),
+        none = ns.L("No pre-raid list for this spec yet.") },
+    raid = { read = "Raid", title = ns.L("Raid BiS for %s"),
+        about = ns.L("The best gear once you raid, best first. Click one to add it to your list."),
+        weighted = ns.L("No raid list is out for this spec yet: these are the raid drops and pre-raid picks your stat weights rank best. Click one to add it to your list."),
+        none = ns.L("No raid list for this spec yet.") },
+}
 local TEXT_QUESTS_OFF = ns.L("Turn on the Dungeon Journal to see the quests that reward your picks, "
     .. "with their chains and waypoints.")
 local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
@@ -57,6 +67,8 @@ local NOTHING_LEFT = {
     wear = "Nothing to put on: you wear every BiS you have.",
     enchant = "Everything you wear has the best enchant for your level.",
 }
+
+local NONE = {}
 
 local function KeepAll() return true end
 local function KeepToGet(_, bis) return bis ~= nil and not Items.Owned(bis) end
@@ -346,6 +358,46 @@ function ViewMixin:DrawPicker(slot)
     self:Fit(EVENTS)
 end
 
+local function UseReady(view)
+    ns.LoadBisReady(view.page)
+    if view.onReadyUsed then view.onReadyUsed() end
+end
+
+function ViewMixin:DrawReady(field)
+    self.page = field
+    self:Begin()
+    self.list = L.List()
+    local ready, spec = READY[field], L.CurrentSpec()
+    local slots, extra, loading = R[ready.read](spec and spec.key)
+    if not slots then
+        self:Note(ready.none)
+        self:Fit(EVENTS)
+        if self.onDrawn then self.onDrawn() end
+        return
+    end
+    self:SectionLink(ready.title:format(spec.name), TEXT_USE_LIST, UseReady, self)
+    self:Note(ready.weighted and not spec[field] and ready.weighted or ready.about)
+    for _, id in ipairs(loading or NONE) do
+        self.waiting, self.waitingFor[id] = true, true
+    end
+    self:Space(SECTION_SPACE)
+    for _, group in ipairs(GROUPS) do
+        for _, slot in ipairs(group.slots) do
+            if slots[slot] then
+                local ids = { slots[slot] }
+                for _, id in ipairs(extra[slot] or NONE) do ids[#ids + 1] = id end
+                local mine, picked = B.Picks(self.list, slot, self.picks), wipe(self.picked)
+                for rank = 1, #mine do picked[mine[rank]] = rank end
+                self:Section(Items.SlotName(slot))
+                self:DrawItems(slot, ids, "add", nil, true)
+                self:Space(SECTION_SPACE)
+            end
+        end
+    end
+    self:Fit(EVENTS)
+    if self.onDrawn then self.onDrawn() end
+end
+
 function ViewMixin:DrawQuestsOff()
     self.page = "questsOff"
     self:Begin()
@@ -361,6 +413,8 @@ function ViewMixin:Redraw()
         self:DrawQuestsOff()
     elseif self.page == "route" then
         self:DrawRoute()
+    elseif READY[self.page] then
+        self:DrawReady(self.page)
     else
         self:DrawList()
     end

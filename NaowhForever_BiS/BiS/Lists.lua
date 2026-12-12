@@ -19,6 +19,10 @@ local TEXT_NOT_GEAR = ns.L("That is not an item you can equip.")
 local TEXT_ADDED = ns.L("Added %s to your BiS %s.")
 local TEXT_ADDED_AS = ns.L("Added %s to your BiS %s as #%d.")
 local TEXT_AUTO_NAME = ns.L("Auto %s")
+local READY = {
+    preRaid = { read = "PreRaid", name = ns.L("Pre-raid BiS %s") },
+    raid = { read = "Raid", name = ns.L("Raid BiS %s") },
+}
 local FREE_NAME = "%s %d"
 local SPEC_SHORT = "^(.-)%s+%S+$"
 local NONE = {}
@@ -443,6 +447,24 @@ function ns.LoadBisAuto()
     list.kept = nil
     Use(list)
     B.Auto.Fill(list)
+    Changed()
+end
+
+function ns.LoadBisReady(field)
+    local spec = L.CurrentSpec()
+    if not spec then return end
+    local ready = READY[field]
+    local slots, extra = R[ready.read](spec.key)
+    if not slots then return end
+    local store = ClassLists()
+    local list
+    for _, l in ipairs(store.lists) do
+        if l.ready == field and l.spec == spec.key and SpecOnly(l) then list = l end
+    end
+    list = list or AddList(store, { spec = spec.key, specOnly = true, ready = field,
+        name = FreeName(store, ready.name:format(L.SpecShort(spec))) })
+    list.slots, list.extra = slots, extra
+    Use(list)
     Changed()
 end
 

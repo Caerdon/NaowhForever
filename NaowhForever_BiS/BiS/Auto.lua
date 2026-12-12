@@ -203,6 +203,58 @@ function Auto.Fill(list)
     return changed
 end
 
+local function RaidWorth(id, slot, weights, loading)
+    if not R.Wieldable(id, slot) then return nil end
+    local stats = SW.Stats(id)
+    if stats then return SW.Worth(stats, weights, SW.DpsShare(slot)) end
+    loading[#loading + 1] = id
+    RequestLoadItemDataByID(id)
+end
+
+function Auto.Raid(key)
+    local weights = SW.For(key)
+    local pre, preExtra = R.PreRaid(key)
+    if not (weights and pre) then return nil end
+    local loading, worth, order = {}, {}, {}
+    for _, gear in ipairs(Items.GEAR_SLOTS) do
+        local slot = gear[1]
+        local candidates, byID, ids = R.RaidDrops(slot), {}, {}
+        for _, from in ipairs({ slot, PAIR[slot] }) do
+            candidates[#candidates + 1] = pre[from]
+            for _, id in ipairs(preExtra[from] or NONE) do candidates[#candidates + 1] = id end
+        end
+        for _, id in ipairs(candidates) do byID[id] = RaidWorth(id, slot, weights, loading) end
+        for id in pairs(byID) do ids[#ids + 1] = id end
+        sortBy = byID
+        table.sort(ids, ByScore)
+        worth[slot], order[slot] = byID, ids
+    end
+    local off = order[OFF_HAND]
+    for _, id in ipairs(order[MAIN_HAND]) do
+        local other = off[1]
+        if other == id then other = off[2] end
+        if other and not Items.IsTwoHand(id) then worth[MAIN_HAND][id] = worth[MAIN_HAND][id] + worth[OFF_HAND][other] end
+    end
+    sortBy = worth[MAIN_HAND]
+    table.sort(order[MAIN_HAND], ByScore)
+    local slots, extra = {}, {}
+    for _, gear in ipairs(Items.GEAR_SLOTS) do
+        local slot = gear[1]
+        local picks = Take(order[slot], AFTER[slot] and slots[AFTER[slot]], {})
+        slots[slot] = picks[1]
+        if picks[2] then extra[slot] = { select(2, unpack(picks)) } end
+    end
+    for slot, partner in pairs(PAIR) do
+        local backups = extra[slot] or NONE
+        for i = #backups, 1, -1 do
+            if backups[i] == slots[partner] then table.remove(backups, i) end
+        end
+        if extra[slot] and #extra[slot] == 0 then extra[slot] = nil end
+    end
+    if slots[MAIN_HAND] and Items.IsTwoHand(slots[MAIN_HAND]) then slots[OFF_HAND], extra[OFF_HAND] = nil, nil end
+    return slots, extra, loading
+end
+
 local function Refresh()
     queued = false
     local list = watching and L.List()

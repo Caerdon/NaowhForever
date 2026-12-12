@@ -11,6 +11,9 @@ on the left, a card per slot with its picks on the right, where to run next (a w
 whoever has your BiS out in the world) and the best enchant for what you wear; and a Quests
 page, the quests that reward a pick you do not have yet, as the Dungeon Journal shows its own;
 and Generate BiS List, an Auto list that keeps your best gear for your level as you level.
+Pre-raid and Raid pages show your spec's ready-made lists (`preRaid` and `raid` in the BiS data),
+slot by slot, with Use This List to make one your list. A spec with no raid list out yet gets one
+ranked by its stat weights from the raid drops and its pre-raid picks (`B.Auto.Raid`).
 With Route Page on (off by default), a Route page lists every place your picks come from,
 backups included, in the order you put them in.
 Listed items say so on their tooltip, and call out when they drop. Lists are shared by every
@@ -55,7 +58,7 @@ BiS/
   Sources.lua         where a click on an item's source goes: Journal, quest, waypoint, recipe, map, Wowhead (B.Sources)
   View/
     Style.lua         what only the BiS List draws, over Shared/Style.lua (B.Style)
-    View.lua          the list page and a slot's picker, on the shared engine (B.View)
+    View.lua          the list page, a slot's picker and the Pre-raid and Raid pages, on the shared engine (B.View)
     Cells.lua         what the rows share: the gain cell, where an item drops, the hover zones (B.View.Cells)
     Summary.lua       how many are yours, the filter, the bar of your slots, pinned over the list
     EnchantBadge.lua  the enchant dot on a slot's icon and its advice (B.View.EnchantBadge), a pick's planned enchant and its menu

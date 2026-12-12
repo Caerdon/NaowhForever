@@ -61,6 +61,8 @@ local function Fixture(o)
         OtherSide = function(id) return (o.otherSide or {})[id] == true end,
         OtherClassQuest = function(id) return (o.otherClass or {})[id] == true end,
         Hidden = function(id) return (o.hidden or {})[id] == true end,
+        PreRaid = function() if o.preRaid then return o.preRaid, o.preExtra or {} end end,
+        RaidDrops = function(slot) local ids = {} for i, id in ipairs((o.raidDrops or {})[slot] or {}) do ids[i] = id end return ids end,
     }
     B.Lists = { CurrentSpec = function() return spec end, List = function() return o.list or list end,
         Changed = function() end }
@@ -269,6 +271,21 @@ Case("switching to another Auto list refills it", function()
     o.list = { id = 3, slots = {}, extra = {} }
     m.B.ListChanged()
     assert(not m.frame.events.PLAYER_LEVEL_UP, "an own list stops the listening")
+end)
+
+Case("with no raid list out, the raid drops and pre-raid picks are ranked by the weights, level aside", function()
+    local m = Fixture({ level = 20, req = { [4] = 60 }, preRaid = { [1] = 1, [11] = 10, [16] = 20, [17] = 22 },
+        preExtra = { [1] = { 2 } }, raidDrops = { [1] = { 4, 3 }, [12] = { 11 }, [16] = { 21 } },
+        worth = { [1] = 2, [2] = 1, [3] = 3, [4] = 9, [10] = 1, [11] = 5, [20] = 3, [21] = 7, [22] = 3 } })
+    local slots, extra, loading = m.Auto.Raid("holy-paladin")
+    assert(slots[1] == 4 and Join(extra[1]) == "3,1" and #loading == 0, Join(extra[1]))
+    assert(slots[11] == 10 and slots[12] == 11, "Ring 2 has the raid ring, Ring 1 the pre-raid one")
+    assert(slots[16] == 21 and slots[17] == nil, "a two-hander that beats both hands leaves the off hand empty")
+    m = Fixture({ preRaid = { [1] = 1 }, raidDrops = { [1] = { 4 } }, worth = { [1] = 2, [4] = 9 }, loading = { [4] = true } })
+    local _
+    slots, _, loading = m.Auto.Raid("holy-paladin")
+    assert(slots[1] == 1 and loading[1] == 4 and m.requested[4], "an item not loaded yet is asked for, the rest shown")
+    assert(Fixture({ worth = {} }).Auto.Raid("holy-paladin") == nil, "no pre-raid list, no raid list")
 end)
 
 print(("bis auto: %d cases passed"):format(count))

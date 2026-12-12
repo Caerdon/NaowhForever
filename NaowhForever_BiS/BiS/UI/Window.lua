@@ -17,7 +17,7 @@ local CONTENT_LEFT = SIDE_W + PAD + 14
 local CARD_IN = 6
 local CONTENT_RIGHT = 4
 local DOLL_GAP = 12
-local PAGES_W, PAGES_ROUTE_W = 240, 360
+local PAGES_W, PAGES_ROUTE_W = 480, 600
 local GENERATE_W, GENERATE_GAP = 120, 8
 local PAGES_TOP = 4
 local PAGES_GAP = 8
@@ -44,9 +44,12 @@ local TEXT_GENERATE_TIP = ns.L("A list of your best gear for your level, which k
 local PAGES = {
     { key = "list", label = "Your List", tip = "Your picks for every slot, and where to run next." },
     { key = "quests", label = "Quests", tip = "The quests that reward a pick you do not have yet." },
+    { key = "preRaid", label = "Pre-raid", tip = "Your spec's best gear before you raid." },
+    { key = "raid", label = "Raid", tip = "Your spec's best gear with raid drops." },
 }
 local PAGES_ROUTE = { PAGES[1], PAGES[2],
-    { key = "route", label = "Route", tip = "Where your picks come from, in the order you go." } }
+    { key = "route", label = "Route", tip = "Where your picks come from, in the order you go." }, PAGES[3], PAGES[4] }
+local READY_PAGES = { preRaid = true, raid = true }
 
 local window, view, doll, specTabs
 local scroll, questsView
@@ -141,6 +144,10 @@ local function DrawPage()
         view:DrawRoute()
         return
     end
+    if READY_PAGES[page] then
+        view:DrawReady(page)
+        return
+    end
     PaintSide()
     if questsView then
         questsView:Redraw()
@@ -164,7 +171,7 @@ local function ShowPage(key)
     local hidden = shown == view and questsView or view
     if hidden then hidden:Hide() end
     shown:Show()
-    local summary = shown == view and key ~= "route"
+    local summary = shown == view and key ~= "route" and not READY_PAGES[key]
     view.summary:SetShown(summary)
     scroll:SetPoint("TOPLEFT", scrollLeft, -(scrollTop + (summary and B.View.SUMMARY_H or 0)))
     scroll:SetScrollChild(shown)
@@ -247,6 +254,7 @@ local function Pages()
     view.summary:SetPoint("TOPLEFT", left, -top)
     view.summary:SetWidth(view:GetWidth())
     view.onDrawn = PaintSide
+    view.onReadyUsed = function() ShowPage("list") end
 end
 
 local function Build()

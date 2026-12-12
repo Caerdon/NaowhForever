@@ -1096,8 +1096,8 @@ do
     for i = 1, #window.pages.buttons do
         if window.pages.buttons[i]:IsShown() then keys[#keys + 1] = window.pages.buttons[i].key end
     end
-    check("the tabs are Your List and Quests, with Generate BiS List beside them",
-        table.concat(keys, ",") == "list,quests" and window.generate.label == "Generate BiS List")
+    check("the tabs are Your List, Quests, Pre-raid and Raid, with Generate BiS List beside them",
+        table.concat(keys, ",") == "list,quests,preRaid,raid" and window.generate.label == "Generate BiS List")
     window.pages.onPick("quests")
     window.generate.onClick()
     local auto = B.Lists.List()
@@ -1121,7 +1121,7 @@ do
         return table.concat(keys, ",")
     end
     S.Set("bisRoute", true)
-    check("Route Page on, a Route tab follows Quests", Tabs() == "list,quests,route")
+    check("Route Page on, a Route tab follows Quests", Tabs() == "list,quests,route,preRaid,raid")
     window.pages.onPick("route")
     local route = view.route
     check("its page starts at the next stop, one row a step, without the list's summary", view.page == "route"
@@ -1133,9 +1133,44 @@ do
     check("and Go here later moves it down", view.page == "route" and B.Lists.List().route[2] == moved
         and view.route[2].name == moved)
     S.Set("bisRoute", false)
-    check("turned off, the tab goes and Your List shows", Tabs() == "list,quests" and view.page == "list"
+    check("turned off, the tab goes and Your List shows", Tabs() == "list,quests,preRaid,raid" and view.page == "list"
         and window.pages.shown == "list")
     B.Lists.List().route = nil
+end
+do
+    local mine, spec = B.Lists.List(), B.Lists.CurrentSpec()
+    for _, ready in ipairs({ { key = "preRaid", title = "Pre-raid BiS for ", read = "PreRaid", name = "Pre-raid BiS " },
+        { key = "raid", title = "Raid BiS for ", read = "Raid", name = "Raid BiS " } }) do
+        local slots, extra = B.Rankings[ready.read](spec.key)
+        window.pages.onPick(ready.key)
+        local title = SectionIn(view, ready.title .. spec.name)
+        local top = view.pools.pick[1]
+        check(ready.key .. ": the spec's picks slot by slot, best first, without the list's summary",
+            view.page == ready.key and title and SectionIn(view, "Head") and top.slot == 1 and top.itemID == slots[1]
+            and top.mode == "add" and view.pools.pick.used > 16 and not view.summary:IsShown())
+        title.onLink(title.linkArg)
+        local made = B.Lists.List()
+        check(ready.key .. ": Use This List makes a list of them for the spec and shows it", made ~= mine
+            and made.ready == ready.key and made.spec == spec.key and made.name:find(ready.name, 1, true) == 1
+            and made.slots[1] == slots[1] and #(made.extra[1] or {}) == #(extra[1] or {}) and view.page == "list")
+        made.slots[1] = nil
+        window.pages.onPick(ready.key)
+        title = SectionIn(view, ready.title .. spec.name)
+        title.onLink(title.linkArg)
+        check(ready.key .. ": used again, it is the same list, refreshed", B.Lists.List() == made and made.slots[1] == slots[1])
+        ns.DeleteBisList()
+        ns.SelectBisList(mine.id)
+    end
+    local data = B.Lists.CurrentSpec()
+    local raid = data.raid
+    data.raid = nil
+    window.pages.onPick("raid")
+    local slots = B.Rankings.Raid(data.key)
+    check("a spec with no raid list out ranks its own by its stat weights, and says so",
+        NoteIn(view, "No raid list is out for this spec yet") and slots and view.pools.pick.used > 0
+        and view.pools.pick[1].itemID == slots[1])
+    data.raid = raid
+    window.pages.onPick("list")
 end
 -- The first place to run whose source is not a faction's or a quest's: those open their own link.
 local plain = 1
@@ -1261,12 +1296,14 @@ do
     picked.pick(source.id)
     check("with picks on two specs, Spec's Picks starts on the tab's", specPick._get() == other.key)
     B.Actions.New()
-    local preRaid, naowh
+    local preRaid, raid, naowh
     for _, radio in ipairs(Menu(from).radios) do
-        if radio.data == "preRaid" then preRaid = radio elseif radio.data == "naowh" then naowh = radio end
+        if radio.data == "preRaid" then preRaid = radio elseif radio.data == "raid" then raid = radio
+        elseif radio.data == "naowh" then naowh = radio end
     end
-    check("Pre-raid BiS is offered, and Naowh Picks greyed as coming soon", preRaid and preRaid.enabled
-        and preRaid.text == "Pre-raid BiS" and naowh and not naowh.enabled and naowh.text:find("coming soon", 1, true))
+    check("Pre-raid BiS and Raid BiS are offered, and Naowh Picks greyed as coming soon", preRaid and preRaid.enabled
+        and preRaid.text == "Pre-raid BiS" and raid and raid.enabled and raid.text == "Raid BiS"
+        and naowh and not naowh.enabled and naowh.text:find("coming soon", 1, true))
     preRaid.pick("preRaid")
     local now = L.CurrentSpec()
     local picks, backups = B.Rankings.PreRaid(now.key)
