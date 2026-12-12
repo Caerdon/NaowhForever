@@ -1,6 +1,40 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
+
+### Added
+- Raid Reminders: Only While Tanking the Boss, in a reminder's Load tab, shows it only if you're
+  tanking the boss as it comes up, so tank reminders follow a tank swap.
+- Run Panel: hover a boss to see Naowh's tip for it.
+- Auction Prices: Page by Page Only skips the fast scan and reads the auction house page by page
+  straight away (/nf → QoL → Loot & Items → Auction Prices).
+- BiS: Pre-raid and Raid pages show your spec's list slot by slot, with Use This List to make it a
+  list of your own. Specs with no published raid list get one weighted from their stats.
+
+### Changed
+- Raid Reminders: Size & Edit, right under the Reminders switch, opens the reminders' size and
+  position.
+- BiS: lists follow the set at the top of each Wowhead guide where it differs from the tables below
+  it.
+
+### Fixed
+- Raid Reminders: a reminder's Settings in the HUD Editor no longer cover its X, Y and Anchor
+  controls (/nf move).
+- Raid Reminders: ticking a class in a reminder's Load tab no longer throws an error.
+- HUD Editor: Reminders Only now also hides the alerts (like Low Durability and Unspent Talent
+  Points) and blinking elements like the Undermine Real reminder (/nf move).
+- Enchant Text: head and shoulder enchants show beside their slots, in short like the rest (+8 SP),
+  on the character and inspect panels.
+- The Market: Accept and Hand In takes the camp's You're Hired! before handing in crates, so they
+  count toward its 3,000 reputation instead of going in without it.
+- Dungeon Journal: Barkskin Burrow is listed on the Reputation tab, with its Mount Hyjal reputation
+  quests.
+- Journeys: routes now reach Black Lotus and other spots on cut-off ridges instead of stopping with
+  "No way found", and in combat a route still moves on to the next stop.
+- Raid Tools: a reminder's Load tab no longer shows a Specs row that only repeated the class (/nf →
+  Reminders → a reminder → Load).
+- Raid Tools: Onyxia's abilities match what your boss mod warns for, with Blast Nova and Ignite
+  Weapon added and Breath as a message reminder (/nf > Reminders > Onyxia's Lair).
 
 ## 2.0.1
 
