@@ -14,7 +14,6 @@ local GetInventoryItemLink = GetInventoryItemLink
 local GetDetailedItemLevelInfo = C_Item.GetDetailedItemLevelInfo
 
 local MAIN, OFF = 16, 17
-local LEGS = 7
 -- The game's inspect slot buttons carry no IsLeftSide, unlike the character panel's.
 local LEFT = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [9] = true, [15] = true, [19] = true }
 local BARE_TIP = ns.L("No enchant")
@@ -128,7 +127,7 @@ local function Install()
         if button then
             local over = CP.SlotOver(button, slot)
             over.bare = B.View.EnchantBadge(over, { color = St.WARN_RGB, tip = BARE_TIP })
-            if B.Enchants.SLOTS[slot] or slot == LEGS then
+            if B.Enchants.TEXT_SLOTS[slot] then
                 over.enchant = B.View.EnchantText(over)
                 CP.PlaceText(over.enchant, button, slot, LEFT[slot])
             end
