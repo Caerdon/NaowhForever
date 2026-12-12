@@ -45,11 +45,12 @@ local function PaintMarks(item)
     end
 end
 
--- A faded element keeps the alpha its module last asked for, per frame, to give back when it shows again.
+-- A faded element keeps the alpha its module last asked for, per frame, to give back when it shows again. Which
+-- frames are faded is kept apart from their alphas: an alpha can be a secret value (Pet Tracker's is the pet's
+-- health), only ever handed back to SetAlpha, never compared.
 local function HoldFade(item, frame, alpha)
-    local kept = item.fadeAlpha
-    if kept and kept[frame] ~= nil and not item.fading then
-        kept[frame] = alpha
+    if item.fadeAlpha and item.faded[frame] and not item.fading then
+        item.fadeAlpha[frame] = alpha
         item.fading = true
         frame:SetAlpha(0)
         item.fading = nil
@@ -97,19 +98,20 @@ end
 local function Fade(item, faded)
     if faded == (item.fadeAlpha ~= nil) then return end
     if not faded then
-        local kept = item.fadeAlpha
-        item.fadeAlpha = nil
-        for frame, alpha in pairs(kept) do frame:SetAlpha(alpha) end
+        local kept, frames = item.fadeAlpha, item.faded
+        item.fadeAlpha, item.faded = nil, nil
+        for frame in pairs(frames) do frame:SetAlpha(kept[frame]) end
         for _, group in ipairs(item.paused) do
             if group:IsPaused() then group:Play() end
         end
         item.paused = nil
         return
     end
-    item.fadeAlpha, item.paused = {}, {}
+    item.fadeAlpha, item.faded, item.paused = {}, {}, {}
     item.fading = true
     for _, frame in ipairs(Frames(item)) do
         Hook(item, frame)
+        item.faded[frame] = true
         item.fadeAlpha[frame] = frame:GetAlpha()
         for _, group in ipairs({ frame:GetAnimationGroups() }) do Pause(item, group) end
         frame:SetAlpha(0)

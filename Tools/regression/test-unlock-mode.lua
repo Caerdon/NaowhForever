@@ -861,12 +861,15 @@ blinker.GetAnimationGroups = function() return flash end
 toolbar._reminders.set(false)
 toolbar._reminders.set(true)
 Check(alerts:GetAlpha() == 0 and member:GetAlpha() == 0, "an alert shown beside the Alerts mover fades with it")
-member:SetAlpha(1)
+local health = {}
+member:SetAlpha(health)
 Check(member:GetAlpha() == 0, "and stays faded when its module shows it")
 flash:Play()
 Check(flash.state == "paused", "a blink its module starts while faded is paused, so it can't show through")
 toolbar._reminders.set(false)
-Check(member:GetAlpha() == 1 and flash.state == "playing", "shown again, the alert is back and the blink plays")
+Check(member:GetAlpha() == health and flash.state == "playing",
+    "shown again, the alert gets back the alpha its module set, untouched (it may be secret), and the blink plays")
+member:SetAlpha(1)
 flash:Stop()
 toolbar._reminders.set(true)
 toolbar._reminders.set(false)
