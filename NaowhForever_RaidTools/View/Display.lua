@@ -31,7 +31,7 @@ local TICK_WIDTH, TICK_ALPHA = 2, 0.8
 local PREVIEW_LOOP = 8
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
 local POWER_TEXT = "%d / %d"
-local MOVE_CARD, POWER_CARD = RT.PAGE .. ":move", RT.PAGE .. ":power"
+local POWER_CARD = RT.PAGE .. ":power"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
 local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power" }
@@ -394,7 +394,7 @@ local function Build()
         if kind == "Power" then
             anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, POWER_CARD)
         else
-            anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, MOVE_CARD)
+            anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE)
             UI.SetMoverSettings(anchor.mover, function() Display.Edit(kind) end)
         end
         UI.SetMoverReminder(anchor.mover, function() CloseEdit(kind) end)

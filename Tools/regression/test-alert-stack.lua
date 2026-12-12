@@ -51,7 +51,8 @@ local function Fixture(qol, aura)
         mover.shown = false
         mover.label, mover.onMoved, mover.page, mover.parent = label, onMoved, page, frame
         return mover
-    end, SetMoverChoices = function(mover, choices) mover.choices = choices end }
+    end, SetMoverChoices = function(mover, choices) mover.choices = choices end,
+        SetMoverExtras = function(mover, extras) mover.extras = extras end }
     env.NaowhForever = ns
     env._G = env
     env.UIParent = Frame("UIParent")
@@ -98,6 +99,9 @@ do
     Check(mover.label == "Alerts" and mover.page ~= nil, "one mover, named Alerts, with an options page")
     Check(#mover.choices == 3 and mover.choices[1].name == "Camp Nearby" and mover.choices[2].name == "Talent Points"
         and mover.choices[3].feature == "QoL/Combat:petTracker", "its Settings lists every alert in stack order, each with its card")
+    local extras = mover.extras()
+    Check(#extras == 3 and extras[1] == camp and extras[3] == pet,
+        "every alert fades with the mover in the HUD Editor, not only the empty frame they sit on")
     Check(mover.shown == false, "the mover stays hidden outside Unlock Mode")
     ns.ShowUnlockMode()
     Check(mover.shown == true, "Unlock Mode shows the mover while a member is up")

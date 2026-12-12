@@ -120,6 +120,7 @@ local function Fixture(class, saved)
             end,
             AttachMover = function(frame) return Frame(frame) end,
             SetMoverChoices = NOTHING,
+            SetMoverExtras = NOTHING,
             ModuleSettings = function(_, given)
                 for key, value in pairs(given) do defaults[key] = value end
                 return S

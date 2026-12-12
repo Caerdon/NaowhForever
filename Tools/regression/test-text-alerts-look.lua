@@ -128,6 +128,7 @@ local function Fixture(saved)
                 return mover
             end,
             SetMoverChoices = function(mover, choices) state.movers[mover.label].choices = choices end,
+            SetMoverExtras = function() end,
             ModuleSettings = function(_, given)
                 for key, value in pairs(given) do defaults[key] = value end
                 return S

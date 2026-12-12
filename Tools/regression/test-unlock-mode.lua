@@ -847,16 +847,44 @@ Check(not timerMover._placement.selected and not timerMover._placement.hovered a
     "a faded plate still covers its element but cannot be hovered, picked or dragged")
 timer:SetAlpha(0.5)
 Check(timer:GetAlpha() == 0, "the module setting its own alpha does not bring a faded element back")
+local alerts, alertsMover = Display("Alerts", 40, 20, 0, -200)
+local member = NewFrame("Frame", UIParent)
+UI.SetMoverExtras(alertsMover, function() return { member } end)
+local flash = { state = "stopped" }
+function flash:IsPlaying() return self.state == "playing" end
+function flash:IsPaused() return self.state == "paused" end
+function flash:Pause() self.state = "paused" end
+function flash:Play() self.state = "playing" end
+function flash:Stop() self.state = "stopped" end
+local blinker, blinkerMover = Display("Blinker", 40, 20, 0, -300)
+blinker.GetAnimationGroups = function() return flash end
+toolbar._reminders.set(false)
+toolbar._reminders.set(true)
+Check(alerts:GetAlpha() == 0 and member:GetAlpha() == 0, "an alert shown beside the Alerts mover fades with it")
+member:SetAlpha(1)
+Check(member:GetAlpha() == 0, "and stays faded when its module shows it")
+flash:Play()
+Check(flash.state == "paused", "a blink its module starts while faded is paused, so it can't show through")
+toolbar._reminders.set(false)
+Check(member:GetAlpha() == 1 and flash.state == "playing", "shown again, the alert is back and the blink plays")
+flash:Stop()
+toolbar._reminders.set(true)
+toolbar._reminders.set(false)
+Check(flash.state == "stopped", "a blink its module stopped stays stopped")
+toolbar._reminders.set(true)
+alertsMover:Hide()
+blinkerMover:Hide()
 local late, lateMover = Display("Late Element", 40, 40, 100, 100)
 Check(late:GetAlpha() == 0 and #Rows() == 1, "an element made while it is on is faded too")
 lateMover:Hide()
 local late2, late2Mover = Display("Late Element", 40, 40, 100, 100)
 Check(late:GetAlpha() == 1 and late2:GetAlpha() == 0, "a mover bound again under its label hands the fade over")
+local fadedBefore = barsFaded
 toolbar._reminders.set(false)
 Flush()
 Check(#Rows() == 5 and timer:GetAlpha() == 0.5 and late2:GetAlpha() == 1 and not RowOf("Bar Reminders"),
     "turned off, the HUD is back at the alpha its modules last asked for, without the reminders")
-Check(bars:GetAlpha() == 0 and barsFaded == 2, "and the reminders fade again, told each time")
+Check(bars:GetAlpha() == 0 and barsFaded == fadedBefore + 1, "and the reminders fade again, told each time")
 Check(blink.state == "playing", "and the paused animations play on")
 timer.GetAnimationGroups = nil
 timer:SetAlpha(1)

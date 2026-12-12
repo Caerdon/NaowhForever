@@ -29,10 +29,19 @@ local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a bos
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
 local NEEDS_POWER = "Needs Encounter Power Bar"
 local TEXT_HUD = "HUD Editor"
-local ORDER = { move = 5, speech = 10, power = 52, probe = 60 }
+local TEXT_SIZE_EDIT = "Size & Edit"
+local TEXT_PLACE = "Reminder size and position are set in Size & Edit."
+local TEXT_PLACE_DETAIL = "Opens the HUD Editor on just the reminders. Click one there, then Settings, for its look."
+local ORDER = { speech = 10, power = 52, probe = 60 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
+
+local function PlaceHeadline() return RT.On() and TEXT_PLACE or OFF end
+
+local function SizeAndEdit()
+    if RT.On() then ns.ShowReminderPlacement() end
+end
 
 local function TextLook(prefix, needs, why)
     return Look(prefix, { text = true, size = SIZE_RANGE, needs = needs or On, why = why or OFF })
@@ -56,15 +65,7 @@ if not RT.STANDALONE_ON then
 
     local looks = Settings.Page(RT.LOOKS_PAGE, S)
 
-    page:Card({
-        id = "move", name = "Place and Size", order = ORDER.move,
-        help = "Text, bar, icon and circle reminders are moved in the HUD Editor. Click one there, then "
-            .. "Settings, to change its size and look.",
-        rows = {
-            { label = "Place the Reminders", buttonText = TEXT_HUD, button = function() ns.ShowReminderPlacement() end,
-              needs = On, why = OFF },
-        },
-    })
+    page:Window({ text = TEXT_SIZE_EDIT, open = SizeAndEdit, headline = PlaceHeadline, detail = TEXT_PLACE_DETAIL })
 
     page:Card({
         id = "speech", name = "Speech", order = ORDER.speech, switch = "ttsOn",

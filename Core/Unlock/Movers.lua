@@ -45,43 +45,75 @@ local function PaintMarks(item)
     end
 end
 
+-- A faded element keeps the alpha its module last asked for, per frame, to give back when it shows again.
 local function HoldFade(item, frame, alpha)
-    if item.fadeAlpha and not item.fading then
-        item.fadeAlpha = alpha
+    local kept = item.fadeAlpha
+    if kept and kept[frame] ~= nil and not item.fading then
+        kept[frame] = alpha
         item.fading = true
         frame:SetAlpha(0)
         item.fading = nil
     end
 end
 
+-- Alpha animations don't go through SetAlpha, so a blink would show through: one playing as it fades is paused,
+-- and one its module starts while it is faded is paused again, both played on when it shows.
+local function Pause(item, group)
+    if not group:IsPlaying() then return end
+    group:Pause()
+    for _, held in ipairs(item.paused) do
+        if held == group then return end
+    end
+    item.paused[#item.paused + 1] = group
+end
+
+local function HoldPlay(item, group)
+    if item.fadeAlpha and not item.fading then Pause(item, group) end
+end
+
+local function Frames(item)
+    local frames = { item.frame }
+    if item.extras then
+        for _, frame in ipairs(item.extras()) do frames[#frames + 1] = frame end
+    end
+    return frames
+end
+
+local function Hook(item, frame)
+    item.hooked = item.hooked or {}
+    local hooked = item.hooked
+    if not hooked[frame] then
+        hooked[frame] = true
+        hooksecurefunc(frame, "SetAlpha", function(_, alpha) HoldFade(item, frame, alpha) end)
+    end
+    for _, group in ipairs({ frame:GetAnimationGroups() }) do
+        if not hooked[group] then
+            hooked[group] = true
+            hooksecurefunc(group, "Play", function() HoldPlay(item, group) end)
+        end
+    end
+end
+
 local function Fade(item, faded)
     if faded == (item.fadeAlpha ~= nil) then return end
-    local frame = item.frame
     if not faded then
-        local alpha = item.fadeAlpha
+        local kept = item.fadeAlpha
         item.fadeAlpha = nil
-        frame:SetAlpha(alpha)
+        for frame, alpha in pairs(kept) do frame:SetAlpha(alpha) end
         for _, group in ipairs(item.paused) do
             if group:IsPaused() then group:Play() end
         end
         item.paused = nil
         return
     end
-    if not item.fadeHooked then
-        item.fadeHooked = true
-        hooksecurefunc(frame, "SetAlpha", function(_, alpha) HoldFade(item, frame, alpha) end)
-    end
-    item.fadeAlpha = frame:GetAlpha()
-    -- Alpha animations don't go through SetAlpha, so a blinking element would show through.
-    item.paused = {}
-    for _, group in ipairs({ frame:GetAnimationGroups() }) do
-        if group:IsPlaying() then
-            group:Pause()
-            item.paused[#item.paused + 1] = group
-        end
-    end
+    item.fadeAlpha, item.paused = {}, {}
     item.fading = true
-    frame:SetAlpha(0)
+    for _, frame in ipairs(Frames(item)) do
+        Hook(item, frame)
+        item.fadeAlpha[frame] = frame:GetAlpha()
+        for _, group in ipairs({ frame:GetAnimationGroups() }) do Pause(item, group) end
+        frame:SetAlpha(0)
+    end
     item.fading = nil
     if item.onFaded then item.onFaded() end
 end
@@ -194,6 +226,11 @@ end
 
 function UI.SetMoverSettings(mover, open)
     mover._placement.openSettings = open
+end
+
+-- Frames shown with an element but not inside it (the alerts beside the Alerts mover) fade with it.
+function UI.SetMoverExtras(mover, extras)
+    mover._placement.extras = extras
 end
 
 function UI.SetMoverReminder(mover, onFaded)
