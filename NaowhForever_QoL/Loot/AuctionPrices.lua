@@ -53,6 +53,7 @@ local TEXT_AGE = ns.L("Last scan %s ago%s")
 local TEXT_EMPTY = ns.L("The auction house returned no listings. Try again in a moment.")
 local TEXT_PAGED = ns.L("the fast scan is free again in %dm, so this one reads the auction house page by page.")
 local TEXT_TIMEOUT = ns.L("no answer from the auction house to the fast scan, so this one reads it page by page.")
+local TEXT_PAGED_ONLY = ns.L("reading the auction house page by page.")
 local TEXT_NO_ANSWER = ns.L("scan stopped: no answer from the auction house. Try again in a moment.")
 local TEXT_REPLACED = ns.L("scan stopped: another search took its place.")
 local TEXT_CLOSED = ns.L("scan stopped: the auction house closed.")
@@ -743,6 +744,7 @@ end
 
 local function Scan()
     if scanning then return end
+    if S.Get("ahPagedOnly") then return Browse(TEXT_PAGED_ONLY) end
     local wait = Wait()
     if wait and wait > 0 then return Browse(TEXT_PAGED:format(math.ceil(wait / SECONDS_PER_MINUTE))) end
     scanning, ownScan = true, true
@@ -1016,6 +1018,8 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
         { key = "ahAutoScanMinutes", label = "Scan When Older Than", slider = AUTO_RANGE, unit = " min",
           needs = AutoOn, why = "Needs Scan on Opening",
           help = "How many minutes old your last scan must be to scan on opening." },
+        { key = "ahPagedOnly", label = "Page by Page Only", toggle = true,
+          help = "Scans skip the fast scan and read the auction house page by page straight away." },
         { key = "ahShare", label = "Prices for Other Addons", toggle = true,
           needs = ns.PriceShareFree, why = "Auctionator is installed",
           help = "Addons that read Auctionator's prices get these prices while Auctionator is not installed." },

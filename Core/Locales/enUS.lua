@@ -4955,6 +4955,7 @@ L["Scan Prices Button"] = true
 L["scan stopped: the auction house closed."] = true
 L["the fast scan is free again in %dm, so this one reads the auction house page by page."] = true
 L["no answer from the auction house to the fast scan, so this one reads it page by page."] = true
+L["reading the auction house page by page."] = true
 L["scan stopped: no answer from the auction house. Try again in a moment."] = true
 L["scan stopped: another search took its place."] = true
 L["Keeps the lowest buyout of every item on the auction house, shown on item tooltips. Blizzard allows one fast scan every 15 minutes; between them it reads page by page.\n\n"] = true
@@ -7995,6 +7996,8 @@ L["Scans by itself when you open the auction house and your last scan is old."] 
 L["Scan When Older Than"] = true
 L["Needs Scan on Opening"] = true
 L["How many minutes old your last scan must be to scan on opening."] = true
+L["Page by Page Only"] = true
+L["Scans skip the fast scan and read the auction house page by page straight away."] = true
 L["Also keeps auction house prices from scans other addons start, such as Auctionator or TSM, full or summary, and from the searches you run and the items you post."] = true
 L["With the Gamepad interface style, the game's own recipe window is used."] = true
 L["%d %b %H:%M"] = true

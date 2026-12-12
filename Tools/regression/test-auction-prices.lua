@@ -806,6 +806,19 @@ t.Fire("AUCTION_HOUSE_SHOW")
 t.Run(1)
 Check("and on Blizzard's own window it scans", t.Requests() == 3)
 
+t = Setup(true, false, true)
+Check("Page by Page Only follows the age row", t.card.rows[9].key == "ahPagedOnly")
+t.settings.Set("ahPagedOnly", true)
+t.Fire("AUCTION_HOUSE_SHOW")
+t.Button().click()
+Check("on, a click with the fast scan free pages straight away", t.Requests() == 0 and t.Browses() == 1
+    and t.Paging() and t.messages[#t.messages] == "Naowh AH: reading the auction house page by page.")
+t.Fire("AUCTION_HOUSE_CLOSED")
+t.settings.Set("ahAutoScan", true)
+t.Fire("AUCTION_HOUSE_SHOW")
+t.Run(1)
+Check("and so does Scan on Opening", t.Requests() == 0 and t.Browses() == 2)
+
 local BAY = {}
 for i = 1, 25 do BAY[2000 + i] = 300 + i end
 BAY[10] = 120

@@ -768,6 +768,10 @@ NaowhForever_QoL/
   did read are already in the table as seen prices.
 - A page by page scan does not start the fast scan's 15 minutes, which Blizzard counts on its own
   requests, and the button's line no longer says "next in": there is no wait to count down.
+- Page by Page Only (`ahPagedOnly`, off) sends every scan, the button's and Scan on Opening's, straight
+  to the page by page scan. It is for a player whose fast scan always goes unanswered, such as one
+  another addon uses up without capture on, who otherwise waits `TIMEOUT` on every scan. With it on,
+  your own scans write no new medians, so the Price Graph and Market Value lean on the release's prices.
 - Scan on Opening (`ahAutoScan`, off, with `ahAutoScanMinutes`, 15) starts the same scan `AUTO_DELAY`
   (1s) after the auction house opens when the last finished scan of this house is older than its
   minutes, or there is none. The delay lets Blizzard's own favourites search, sent as its window
