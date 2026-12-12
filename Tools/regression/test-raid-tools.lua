@@ -519,6 +519,8 @@ do
         "a hidden boss counts by its world boss skull, and hidden threat by the boss targeting you")
     units.raid2target.onMe = false
     Check(Emote() == "New reminder", "and not while it targets someone else")
+    units.raid2target = { guid = KING, class = "elite", onMe = true }
+    Check(Emote() == "New reminder", "off its threat table, the boss turning to you does not count")
 end
 
 -- Older reminders, and Naowh's presets

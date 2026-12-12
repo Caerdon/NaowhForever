@@ -51,7 +51,7 @@ end
 
 -- Forever has no boss1 units, so a boss is found where the player can see it: their target, focus or mouseover,
 -- a nameplate, or what the group targets. It is this fight's boss by its NPC ID, or by its world boss skull when
--- the ID can't be read or the raid data has none.
+-- the ID can't be read or the raid data has none. Held: tanking it, or with threat hidden, its target.
 local function BossesOf(encounterID)
     wipe(bossNpcs)
     for _, raid in ipairs(RT.Raids) do
@@ -75,7 +75,7 @@ local function Holds(unit)
     local exists = UnitExists(unit)
     if not (Readable(exists) and exists and IsBoss(unit)) then return false end
     local tanking = UnitDetailedThreatSituation("player", unit)
-    if Readable(tanking) then return tanking == true end
+    if not issecretvalue(tanking) then return tanking == true end
     local onMe = UnitIsUnit(unit .. "target", "player")
     return Readable(onMe) and onMe == true
 end
@@ -84,7 +84,7 @@ function Engine.HasBoss()
     for _, unit in ipairs(LOOK_AT) do
         if Holds(unit) then return true end
     end
-    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+    for _, plate in ipairs(C_NamePlate and C_NamePlate.GetNamePlates() or {}) do
         if plate.namePlateUnitToken and Holds(plate.namePlateUnitToken) then return true end
     end
     local raid = IsInRaid()
