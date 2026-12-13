@@ -147,6 +147,10 @@ check("the first item's line still takes its loot", #Lines() == 2 and row.name.t
 row.anim.scripts.OnFinished()
 Loot(WOOL)
 check("a faded line is not merged into", row.shown and row.name.text:find("x1", 1, true) ~= nil)
+S.Set("lootFeedCountFirst", true)
+Loot(WOOL)
+check("Amount Before Name puts the amount first", row.name.text == "|cff20ff202x|r |cffffffffItem2592|r")
+S.Set("lootFeedCountFirst", false)
 
 check("Quality Border starts off", not row.qualityBorder._frame.shown)
 env.ColorManager = { GetColorDataForBagItemQuality = function(q) return q > 0 and { r = q / 10, g = 0, b = 0 } or nil end }

@@ -103,6 +103,7 @@ local S = UI.ModuleSettings("qol", {
     hideLootWindow = F.hideLootWindow, fastLoot = F.fastLoot, fastLootSkipBop = false,
     lootFeedWidth = 340, lootFeedHeight = 36, lootFeedSpacing = -1, lootFeedGrowth = "up",
     lootFeedFont = "", lootFeedFontSize = 11, lootFeedCountSize = false, lootFeedOutline = "OUTLINE",
+    lootFeedCountFirst = false,
     lootFeedPos = { point = "CENTER", relPoint = "CENTER", x = -508, y = 322 },
     lootFeedGPHPos = { point = "CENTER", relPoint = "CENTER", x = -508, y = 282 },
     alertsPos = { point = "CENTER", relPoint = "CENTER", x = -519, y = 167 },

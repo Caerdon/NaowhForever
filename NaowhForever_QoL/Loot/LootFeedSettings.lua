@@ -389,10 +389,11 @@ local function PaintPreview(preview, state)
         samples[3]:Hide()
     end
     local cloth = S.Get("lootFeedBank") and SAMPLE_CLOTH_BANK or SAMPLE_CLOTH_BAGS
-    Look.Fill(samples[2], CLOTH_ICON, SAMPLE_CLOTH_NAME, nil, cloth, values and SAMPLE_CLOTH or nil, Enum.ItemQuality.Common)
+    Look.Fill(samples[2], CLOTH_ICON, Look.SampleName(SAMPLE_CLOTH_NAME), nil, cloth, values and SAMPLE_CLOTH or nil,
+        Enum.ItemQuality.Common)
     shown[#shown + 1] = samples[2]
-    Look.Fill(samples[1], PANTS_ICON, SAMPLE_PANTS_NAME, nil, SAMPLE_PANTS_BAGS, values and SAMPLE_PANTS or nil,
-        Enum.ItemQuality.Uncommon)
+    Look.Fill(samples[1], PANTS_ICON, Look.SampleName(SAMPLE_PANTS_NAME), nil, SAMPLE_PANTS_BAGS,
+        values and SAMPLE_PANTS or nil, Enum.ItemQuality.Uncommon)
     shown[#shown + 1] = samples[1]
     for i, row in ipairs(shown) do
         Look.StyleRow(row)
@@ -473,6 +474,8 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "A line for the experience from each kill. Quest experience is on the quest's "
               .. "own line." },
         { key = "lootFeedQuality", label = "Lowest Quality Shown", choice = QUALITY },
+        { key = "lootFeedCountFirst", label = "Amount Before Name", toggle = true,
+          help = "Shows 2x Linen Cloth in place of Linen Cloth x2, so a narrow feed cuts the name, not the amount." },
         { key = "lootFeedCount", label = "Lines Shown", slider = COUNT_RANGE },
         { key = "lootFeedFade", label = "Display Time", slider = DISPLAY_TIME_RANGE, unit = "s",
           help = "How long each line stays before it fades." },

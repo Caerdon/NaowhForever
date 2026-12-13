@@ -44,6 +44,7 @@ local EVENTS = { "CHAT_MSG_LOOT", "CHAT_MSG_MONEY", "CHAT_MSG_COMBAT_XP_GAIN",
 local TEXT_COINS = ns.L("Coins")
 local TEXT_PER_HOUR = ns.L("%dg %ds %dc/Hr")
 local TEXT_ITEM = "|c%s%s|r |cff20ff20x%d|r"
+local TEXT_ITEM_COUNT_FIRST = "|cff20ff20%dx|r |c%s%s|r"
 local TEXT_QUEST = ns.L("Quest Complete")
 local TEXT_QUEST_XP = ns.L(" XP|r")
 local TEXT_REP = ns.L(" Rep|r")
@@ -242,6 +243,11 @@ function Look.Fill(row, icon, name, value, bags, copper, quality, quest)
     row.value:SetText(value or "")
     row.bags:SetText(bags or "")
     Look.Coins(row, copper)
+end
+
+function Look.SampleName(name)
+    if not S.Get("lootFeedCountFirst") then return name end
+    return (name:gsub("^(.-) |cff20ff20x(%d+)|r$", "|cff20ff20%2x|r %1"))
 end
 
 function Look.Gap(holder)
@@ -512,7 +518,8 @@ local function OnItem(link, count)
         bags = bags > 0 and bags or nil
         local _, _, _, hex = C_Item.GetItemQualityColor(quality)
         local function Named(total)
-            local name = TEXT_ITEM:format(hex, item:GetItemName(), total)
+            local name = S.Get("lootFeedCountFirst") and TEXT_ITEM_COUNT_FIRST:format(total, hex, item:GetItemName())
+                or TEXT_ITEM:format(hex, item:GetItemName(), total)
             local pick = ns.IsBisItem and ns.IsBisItem(item:GetItemID())
             if pick then name = name .. "  " .. ns.Color("accent", "BiS" .. (pick > 1 and " #" .. pick or "")) end
             return name
@@ -834,7 +841,8 @@ hooksecurefunc(ns, "ShowUnlockMode", function()
     if On() then
         Apply()
         Push(COIN_ICON, TEXT_COINS, nil, nil, nil, SAMPLE_COINS)
-        Push(PANTS_ICON, SAMPLE_PANTS_NAME, nil, SAMPLE_PANTS_BAGS, nil, SAMPLE_PANTS, Enum.ItemQuality.Uncommon)
+        Push(PANTS_ICON, Look.SampleName(SAMPLE_PANTS_NAME), nil, SAMPLE_PANTS_BAGS, nil, SAMPLE_PANTS,
+            Enum.ItemQuality.Uncommon)
     end
 end)
 hooksecurefunc(ns, "HideUnlockMode", function()
