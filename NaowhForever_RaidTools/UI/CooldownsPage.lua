@@ -91,7 +91,7 @@ listPage:Info({ id = "warning", name = "Where It Works", order = 1, open = true,
 listPage:Card({
     id = "list", name = "Raid Cooldowns", order = 10, switch = "enabled",
     switchWhy = function() return SwitchWhy() or (CD.CDUnavailable() and UNAVAILABLE_WHY or nil) end,
-    help = "Defensives, externals, taunts and interrupts for everyone in the group, with their cooldowns.",
+    help = "Defensives, externals, combat res, taunts and interrupts for everyone in the group, with their cooldowns.",
     rows = {
         { key = "sort", label = "Sort By", choice = SORT },
         { key = "showSelf", label = "Include My Own", toggle = true },

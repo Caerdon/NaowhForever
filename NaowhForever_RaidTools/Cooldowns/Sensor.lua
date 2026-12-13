@@ -212,7 +212,7 @@ do
             if mod.spec and mod.spec ~= spec then rank = 0 end
             if rank > 0 then cd, mul = cd + (mod.add or 0) * rank, mul * (1 + (mod.pct or 0) * rank / 100) end
         end
-        return math.floor(math.max(5, math.min(1800, cd * mul)) + 0.5)
+        return math.floor(math.max(5, math.min(3600, cd * mul)) + 0.5)
     end
 
     function CD.TalentConfig()

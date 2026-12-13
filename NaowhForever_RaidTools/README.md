@@ -152,6 +152,11 @@ NaowhForever_RaidTools/
   rank's buff and cast ID. castOnly spells (interrupts, stuns, AOE taunts) leave no buff, so other
   members' are timed from their casts, which the game can hide in boss fights. Frost Trap shares
   Freezing Trap's cooldown.
+- Combat res (Taka's ask) is castOnly too: Rebirth (30 minutes), a Soulstone use (Soulstone Resurrection
+  20707 and 20762 to 20765; the 30 minutes are the stone item's cooldown) and Reincarnation (used as 21169,
+  60 minutes, 10 less per rank of Improved Reincarnation 16184, 2 ranks), from wago.tools SpellCooldowns and ItemEffect,
+  product wowf. Reincarnation is why `CD_MAX` is an hour. A Soulstone has no spell cooldown to read, so a
+  warlock never shares it; their row is timed from the cast.
 - A buff that cannot be tied to its caster (Blessing of Protection, Innervate, Power Infusion) goes to
   the player if they just cast it, else to a member who shared that target, else to the member it
   landed on if their spell was ready, else to the first member with it ready, else the closest to ready.
