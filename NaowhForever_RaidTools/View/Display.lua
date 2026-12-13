@@ -25,6 +25,8 @@ local NAOWH_COUNT_MAX = 10
 local TEXT_WIDTH = 400
 local BAR_INSET = 10
 local ICON_CROP = 0.08
+-- An inline spell icon before a text reminder's words, cropped like the other icons (64 * 0.08 = 5).
+local TEXT_ICON = "|T%s:%d:%d:0:0:64:64:5:59:5:59|t "
 local NAME_GAP = 3
 local DECIMALS_UNDER = 3
 local TICK_WIDTH, TICK_ALPHA = 2, 0.8
@@ -39,7 +41,7 @@ local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", P
 local MOVER_LABEL = { Text = "Text Reminders", Bar = "Bar Reminders", Icon = "Icon Reminders",
     Circle = "Circle Reminders", Power = "Encounter Power Bar" }
 local PREVIEW = {
-    { text = "Personals", display = "Text" },
+    { text = "Personals", display = "Text", spellID = 871 },
     { text = "Stack on {cross}", display = "Text", offset = 1.5 },
     { text = "Breath", display = "Bar" },
     { text = "Dodge", display = "Bar", offset = 2 },
@@ -123,9 +125,19 @@ function build.Text(parent)
         Parts.HudFont(self.label, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
         self.back:SetMode(Get(style, "textBackground"))
         self.stepY = size + Get(style, "textSpacing")
+        self.iconSize = Get(style, "textIcon") and size or false
+        self.iconText = false
+    end
+    function f:Start(item)
+        self.iconText = false
     end
     function f:Paint(item, left, style)
-        self.label:SetText(item.text .. " " .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
+        if self.iconText == false then
+            local size = self.iconSize
+            self.iconText = (size and item.icon) and TEXT_ICON:format(item.icon, size, size) or ""
+        end
+        self.label:SetText(self.iconText .. item.text .. " "
+            .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
         local c = item.ink or item.colour or Get(style, "textColor")
         self.label:SetTextColor(c.r, c.g, c.b, c.a or 1)
     end

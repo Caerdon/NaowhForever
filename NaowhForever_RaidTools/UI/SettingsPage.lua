@@ -94,6 +94,8 @@ if not RT.STANDALONE_ON then
             { key = "textColor", label = "Color", colour = true, needs = On, why = OFF },
             { key = "textSpacing", label = "Spacing", slider = SPACING_RANGE, needs = On, why = OFF },
             { key = "textGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
+            { key = "textIcon", label = "Spell Icon", toggle = true, needs = On, why = OFF,
+              help = "A reminder with a spell shows its icon before the words, sized to the text." },
             Decimals("text"),
             TextLook("text"),
             Look("text", { background = "card", needs = On, why = OFF }),
