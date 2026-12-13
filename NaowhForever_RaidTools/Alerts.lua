@@ -115,7 +115,7 @@ function Alerts.New()
         type = "Text", text = "", lead = 8, hideTimer = false, hideSwipe = false, ticks = {},
         barIcon = true,
         tts = true, say = "", countdown = 0, sound = "",
-        roles = {}, classes = {}, specs = {}, names = "", onBoss = false,
+        roles = {}, classes = {}, specs = {}, names = "", onBoss = false, offBoss = false,
         trigger = "bar", casts = "", modKey = "", soundAfter = 0,
         custom = false, phases = { 1 }, times = {}, castID = 0, emote = "",
     }
@@ -173,6 +173,7 @@ function Alerts.Line(alert)
         "specs:" .. SetText(alert.specs),
         "names:" .. Clean(alert.names),
         "onboss:" .. (alert.onBoss and 1 or 0),
+        "offboss:" .. (alert.offBoss and 1 or 0),
         "when:" .. alert.trigger,
         "casts:" .. Clean(alert.casts),
         "modkey:" .. Clean(alert.modKey),
@@ -220,6 +221,7 @@ function Alerts.Parse(line)
     alert.classes = Set(fields.classes)
     alert.names = fields.names or ""
     alert.onBoss = fields.onboss == "1"
+    alert.offBoss = fields.offboss == "1" and not alert.onBoss
     alert.trigger = fields.when
     alert.castID = tonumber(fields.castid) or 0
     alert.casts = fields.casts or ""
@@ -282,6 +284,7 @@ function Alerts.Reminder(alert, time, phase)
         display = alert.type,
         barIcon = alert.barIcon,
         onBoss = alert.onBoss or nil,
+        offBoss = alert.offBoss or nil,
     }
 end
 

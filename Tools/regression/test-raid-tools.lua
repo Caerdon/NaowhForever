@@ -557,6 +557,83 @@ do
     Check(Emote() == "New reminder", "off its threat table, the boss turning to you does not count")
 end
 
+-- Only While Off-Tanking the Boss: a tank whose boss is in sight and on someone else, the one to taunt on a swap.
+do
+    local shown, units = {}, {}
+    local role = "TANK"
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    env.issecretvalue = function(v) return v == "secret" end
+    env.C_Timer = { NewTimer = function(_, fn) return { fn = fn, Cancel = none } end, After = function(_, fn) fn() end }
+    env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
+    env.UnitClass = function() return "Warrior", "WARRIOR" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return role end
+    local dead = false
+    env.UnitIsDeadOrGhost = function() return dead end
+    env.strsplit = function(sep, text)
+        local out = {}
+        for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
+        return unpack(out)
+    end
+    env.UnitExists = function(u) return units[u] ~= nil end
+    env.UnitGUID = function(u) return units[u] and units[u].guid end
+    env.UnitClassification = function(u) return units[u] and units[u].class or "normal" end
+    env.UnitDetailedThreatSituation = function(_, u) return units[u] and units[u].tanking end
+    env.UnitIsUnit = function(a, b)
+        local unit = a:match("^(.+)target$")
+        if not (b == "player" and unit and units[unit]) then return false end
+        return units[unit].onMe
+    end
+    env.C_NamePlate = { GetNamePlates = function() return {} end }
+    env.IsInRaid = function() return true end
+    env.GetNumGroupMembers = function() return 2 end
+    env.GetNumSubgroupMembers = function() return 0 end
+    RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none, IsUnlocked = none }
+
+    local KING = "Creature-0-1-2-3-250079-0000"
+    local swap = Alerts.New()
+    swap.name, swap.boss, swap.encounterID, swap.trigger, swap.custom = "Taunt", "The Wild King", 3349, "emote", true
+    swap.offBoss = true
+    local back = Alerts.Parse(Alerts.Line(swap))
+    Check(back.offBoss == true and not back.onBoss and Alerts.Parse("alert:Old;enc:3349;").offBoss == false,
+        "Only While Off-Tanking the Boss survives Export and Import, and older lines load without it")
+    Check(Alerts.Parse("alert:Both;enc:3349;onboss:1;offboss:1;").offBoss == false,
+        "a line with both kept as tanking the boss")
+    Alerts.Add(swap)
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Emote()
+        for i = #shown, 1, -1 do shown[i] = nil end
+        events.script(events, "CHAT_MSG_RAID_BOSS_EMOTE", "The Wild King roars!", "The Wild King")
+        return #shown
+    end
+    events.script(events, "ENCOUNTER_START", 3349, "The Wild King")
+    Check(Emote() == 0, "with no boss in sight it stays down")
+    units.target = { guid = KING, class = "elite", tanking = false }
+    Check(Emote() == 1, "a tank with the boss on someone else gets it")
+    units.target.tanking = true
+    Check(Emote() == 0, "not the tank holding the boss")
+    units.target.tanking = false
+    role = "DAMAGER"
+    Check(Emote() == 0, "nor anyone without the tank role")
+    role = "TANK"
+    dead = true
+    Check(Emote() == 0, "nor a dead tank")
+    dead = false
+    units.target = { guid = "Creature-0-1-2-3-12345-0000", class = "elite", tanking = false }
+    Check(Emote() == 0, "an add of the fight is not the boss")
+    units.target = nil
+    units.raid2target = { guid = "secret", class = "worldboss", tanking = "secret", onMe = false }
+    Check(Emote() == 1, "with threat hidden, the boss targeting someone else counts")
+    units.raid2target.onMe = true
+    Check(Emote() == 0, "and not while it targets you")
+    units.raid2target.onMe = "secret"
+    Check(Emote() == 0, "and with its target hidden too, it can't be told so it stays down")
+end
+
 -- Older reminders, and Naowh's presets
 do
     local RT = Fixture(false)

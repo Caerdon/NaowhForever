@@ -69,33 +69,56 @@ function Engine.IsBoss(unit)
     return Readable(class) and class == WORLD_BOSS
 end
 
+-- nil: no boss of the fight here, or who it's on can't be told; otherwise whether the player holds it.
 local function Holds(unit)
     local exists = UnitExists(unit)
-    if not (Readable(exists) and exists and Engine.IsBoss(unit)) then return false end
+    if not (Readable(exists) and exists and Engine.IsBoss(unit)) then return nil end
     local tanking = UnitDetailedThreatSituation("player", unit)
     if not issecretvalue(tanking) then return tanking == true end
     local onMe = UnitIsUnit(unit .. "target", "player")
-    return Readable(onMe) and onMe == true
+    if not Readable(onMe) then return nil end
+    return onMe == true
 end
 
-function Engine.HasBoss()
+-- true: the player holds a boss of the fight; false: one is in sight but nobody has it on the player; nil: none seen.
+function Engine.BossOnMe()
+    local seen = nil
+    local function Look(unit)
+        local held = Holds(unit)
+        if held ~= nil then seen = seen or held end
+        return held == true
+    end
     for _, unit in ipairs(LOOK_AT) do
-        if Holds(unit) then return true end
+        if Look(unit) then return true end
     end
     for _, plate in ipairs(C_NamePlate and C_NamePlate.GetNamePlates() or {}) do
-        if plate.namePlateUnitToken and Holds(plate.namePlateUnitToken) then return true end
+        if plate.namePlateUnitToken and Look(plate.namePlateUnitToken) then return true end
     end
     local raid = IsInRaid()
     local prefix = raid and "raid" or "party"
     for i = 1, raid and GetNumGroupMembers() or GetNumSubgroupMembers() do
-        if Holds(prefix .. i .. "target") then return true end
+        if Look(prefix .. i .. "target") then return true end
     end
-    return false
+    return seen
+end
+
+function Engine.HasBoss()
+    return Engine.BossOnMe() == true
+end
+
+-- A living tank (by group role) with the boss in sight and on someone else: the one who should taunt on a swap.
+function Engine.OffTanking()
+    local role = UnitGroupRolesAssigned("player")
+    if not (Readable(role) and role == "TANK") then return false end
+    local dead = UnitIsDeadOrGhost("player")
+    if not Readable(dead) or dead then return false end
+    return Engine.BossOnMe() == false
 end
 
 -- Checked as it comes up, not at the pull, so a tank swap moves the reminder to whoever has the boss then.
 local function Show(reminder, duration)
     if reminder.onBoss and not Engine.HasBoss() then return end
+    if reminder.offBoss and not Engine.OffTanking() then return end
     RT.Display.Show(reminder, duration)
 end
 

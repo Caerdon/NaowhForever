@@ -56,6 +56,10 @@ local TEXT_SOUND_HELP = "A sound plays instead of the spoken words, at the same 
 local TEXT_LOAD_HELP = "Leave a row unticked or empty and it does not limit who sees the reminder."
 local TEXT_ON_BOSS = "Only While Tanking the Boss"
 local TEXT_ON_BOSS_HELP = "Comes up only if you're tanking the boss at that moment, so it follows a tank swap."
+local TEXT_OFF_BOSS = "Only While Off-Tanking the Boss"
+local TEXT_OFF_BOSS_HELP = "Comes up only if you have the tank role and the boss is on someone else at that moment: "
+    .. "your cue to taunt on a swap. The boss has to be in sight: your target, focus, a nameplate, or what "
+    .. "your group targets."
 
 local E = {}
 RT.Editor = E
@@ -374,11 +378,26 @@ function build.Load(parent)
             function(alert, value) alert.roles[key] = value or nil end)
     end
     y = y - Rows(#ROLES) - W.GAP
-    local onBoss = CheckAt(parent, 0, y, WIDTH, TEXT_ON_BOSS,
+    local onBoss, offBoss
+    local half = (WIDTH - W.GAP) / 2
+    onBoss = CheckAt(parent, 0, y, half, TEXT_ON_BOSS,
         function(alert) return alert.onBoss end,
-        function(alert, value) alert.onBoss = value end)
+        function(alert, value)
+            alert.onBoss = value
+            if value then alert.offBoss = false end
+            offBoss._refreshValue()
+        end)
     refresh[#refresh + 1] = onBoss._refreshValue
     ns.Tooltip(onBoss, TEXT_ON_BOSS, TEXT_ON_BOSS_HELP)
+    offBoss = CheckAt(parent, half + W.GAP, y, half, TEXT_OFF_BOSS,
+        function(alert) return alert.offBoss end,
+        function(alert, value)
+            alert.offBoss = value
+            if value then alert.onBoss = false end
+            onBoss._refreshValue()
+        end)
+    refresh[#refresh + 1] = offBoss._refreshValue
+    ns.Tooltip(offBoss, TEXT_OFF_BOSS, TEXT_OFF_BOSS_HELP)
     y = y - TOGGLE_STEP - W.GAP
     Heading(parent, y, "CLASSES")
     y = y - W.LABEL_HEIGHT
