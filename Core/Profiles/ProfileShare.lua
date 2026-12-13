@@ -78,6 +78,7 @@ local TEXT_BAR_SETS = ns.L("%d bar sets")
 local TEXT_RAID_REMINDERS = ns.L("%d reminders")
 local TEXT_NOTHING_TO_READ = ns.L("Nothing to read.")
 local TEXT_IMPORT_FAILED = ns.L("Naowh Forever import failed: ")
+local TEXT_NO_RAID_REMINDERS = ns.L("This string has no raid reminders.")
 local TEXT_SPEC_SWITCH_OFF = ns.L("Per-spec profile switching is off while every character shares '%s'; your spec "
     .. "choices are kept if you switch it back on.")
 
@@ -874,6 +875,7 @@ local function ImportRaidReminders(lines)
         ns.RaidTools.Alerts.List()
         ns.RaidTools.Alerts.AskUpdates()
     end
+    return #keep
 end
 
 local function ImportTarget(payload, name, overwrite)
@@ -934,6 +936,17 @@ function API:ImportProfile(str, profileName)
     if set and specKey then ns.SpecProfileMap()[specKey] = specWas end
     if set and autoOff then ns.Print(TEXT_SPEC_SWITCH_OFF:format(landed)) end
     return true, landed
+end
+
+function API:ImportRaidReminders(str)
+    local payload, why = ns.DecodeProfile(str)
+    local lines = payload and payload.parts.raidReminders
+    if type(lines) ~= "table" or not lines[1] then
+        why = payload and TEXT_NO_RAID_REMINDERS or why or TEXT_NOTHING_TO_READ
+        ns.Print(TEXT_IMPORT_FAILED .. tostring(why))
+        return false, why
+    end
+    return true, ImportRaidReminders(lines)
 end
 
 function API:ExportProfile(profileKey)

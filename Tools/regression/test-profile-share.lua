@@ -517,8 +517,15 @@ Case("Raid reminders go out with the profile and come in through the installer f
     ns.RaidTools = nil
     w.db.account.raidTools = nil
     assert(API:ImportProfile(text, "Naowh"))
-    assert(API:ImportProfile(text, "Naowh"))
+    local ok, count = API:ImportRaidReminders(text)
+    assert(ok and count == 2, "the installer's own reminders step brings in just the reminders")
     assert(#w.db.account.raidTools.packLines == 2, "with Raid Tools off each import waits its turn")
+    ns.RaidTools = { Alerts = { PackLines = function() return {} end } }
+    ns.Print = function() end
+    local bare = assert(API:ExportProfile("Default"))
+    local landed, why = API:ImportRaidReminders(bare)
+    assert(not landed and why == "This string has no raid reminders.", tostring(why))
+    ns.RaidTools = nil
 end)
 
 Case("Library macros join yours; a name you have, or one that is no macro, stays out", function()
