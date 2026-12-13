@@ -10179,3 +10179,7 @@ L["%sRequires %s and %s %d|r   %s(you: %d/%d)|r"] = true
 L["Needs a specialization"] = true
 L["%s, skill %d"] = true
 L["Requires %s"] = true
+L["Boss Shield Bar"] = true
+L["In raids, shows a boss's shield as a bar that empties as you break it."] = true
+L["Needs Boss Shield Bar"] = true
+L["Boss Shield"] = true

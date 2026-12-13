@@ -1,4 +1,4 @@
--- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, speech, the Encounter Power Bar, the fight probe, the marker bar, the Raid List, and the four reminder looks the HUD Editor opens.
+-- SettingsPage.lua: Raid Tools' settings pages, declared as cards: placing the reminders, speech, the Encounter Power Bar, the Boss Shield Bar, the fight probe, the marker bar, the Raid List, and the four reminder looks the HUD Editor opens.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -28,11 +28,12 @@ local TEXT_PROBE_TITLE = "Fight Probe"
 local TEXT_PROBE_EMPTY = "Nothing recorded yet. Turn on the probe and pull a boss."
 local TEXT_PROBE_CLEAR = "Clear every fight the probe has recorded?"
 local NEEDS_POWER = "Needs Encounter Power Bar"
+local NEEDS_SHIELD = "Needs Boss Shield Bar"
 local TEXT_HUD = "HUD Editor"
 local TEXT_SIZE_EDIT = "Size & Edit"
 local TEXT_PLACE = "Reminder size and position are set in Size & Edit."
 local TEXT_PLACE_DETAIL = "Opens the HUD Editor on just the reminders. Click one there, then Settings, for its look."
-local ORDER = { speech = 10, power = 52, probe = 60 }
+local ORDER = { speech = 10, power = 52, shield = 54, probe = 60 }
 
 local function On() return RT.On() end
 local function Needs(key) return function() return RT.On() and S.Get(key) == true end end
@@ -168,6 +169,15 @@ if not RT.STANDALONE_ON then
         rows = {
             { label = "Place the Bar", buttonText = TEXT_HUD, button = function() ns.ShowReminderPlacement() end,
               needs = Needs("powerBar"), why = NEEDS_POWER },
+        },
+    })
+
+    page:Card({
+        id = "shield", name = "Boss Shield Bar", order = ORDER.shield, switch = "shieldBar",
+        help = "In raids, shows a boss's shield as a bar that empties as you break it.",
+        rows = {
+            { label = "Place the Bar", buttonText = TEXT_HUD, button = function() ns.ShowReminderPlacement() end,
+              needs = Needs("shieldBar"), why = NEEDS_SHIELD },
         },
     })
 

@@ -5,6 +5,7 @@
     <Script file="Alerts.lua"/>
     <Script file="View\Display.lua"/>
     <Script file="View\PowerBar.lua"/>
+    <Script file="View\ShieldBar.lua"/>
     <Script file="Engine.lua"/>
     <Script file="Probe.lua"/>
     <Script file="SpeechMute.lua"/>
