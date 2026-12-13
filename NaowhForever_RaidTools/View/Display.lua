@@ -34,12 +34,14 @@ local PREVIEW_LOOP = 8
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
 local POWER_TEXT = "%d / %d"
 local POWER_CARD = RT.PAGE .. ":power"
+local SHIELD_CARD = RT.PAGE .. ":shield"
 
 local KINDS = { "Text", "Bar", "Icon", "Circle" }
-local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power" }
-local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power" }
+local MOVERS = { "Text", "Bar", "Icon", "Circle", "Power", "Shield" }
+local PREFIX = { Text = "text", Bar = "bar", Icon = "icon", Circle = "circle", Power = "power", Shield = "shield" }
 local MOVER_LABEL = { Text = "Text Reminders", Bar = "Bar Reminders", Icon = "Icon Reminders",
-    Circle = "Circle Reminders", Power = "Encounter Power Bar" }
+    Circle = "Circle Reminders", Power = "Encounter Power Bar", Shield = "Boss Shield Bar" }
+local MOVER_SWITCH = { Power = "powerBar", Shield = "shieldBar" }
 local PREVIEW = {
     { text = "Personals", display = "Text", spellID = 871 },
     { text = "Stack on {cross}", display = "Text", offset = 1.5 },
@@ -381,7 +383,7 @@ end
 
 local function AnchorSize(kind)
     if kind == "Text" then return TEXT_WIDTH, S.Get("textFontSize") end
-    if kind == "Bar" or kind == "Power" then return S.Get("barWidth"), S.Get("barHeight") end
+    if kind == "Bar" or kind == "Power" or kind == "Shield" then return S.Get("barWidth"), S.Get("barHeight") end
     local size = S.Get(PREFIX[kind] .. "Size")
     return size, size
 end
@@ -409,6 +411,8 @@ local function Build()
         local function Save(pos) S.Set(key, pos) end
         if kind == "Power" then
             anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, POWER_CARD)
+        elseif kind == "Shield" then
+            anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE, SHIELD_CARD)
         else
             anchor.mover = UI.AttachMover(anchor, MOVER_LABEL[kind], Save, RT.PAGE)
             UI.SetMoverSettings(anchor.mover, function() Display.Edit(kind) end)
@@ -463,9 +467,9 @@ function Display.Show(reminder, duration, quiet)
     root:SetScript("OnUpdate", OnUpdate)
 end
 
-function Display.PowerBar()
+function Display.PowerBar(kind)
     Build()
-    local f = build.Bar(anchors.Power)
+    local f = build.Bar(anchors[kind or "Power"])
     f:SetPoint("CENTER")
     return f
 end
@@ -524,7 +528,8 @@ end
 
 local function ShowMovers()
     for _, kind in ipairs(MOVERS) do
-        anchors[kind].mover:SetShown(unlocked and (kind ~= "Power" or S.Get("powerBar") == true))
+        local switch = MOVER_SWITCH[kind]
+        anchors[kind].mover:SetShown(unlocked and (not switch or S.Get(switch) == true))
     end
 end
 
@@ -611,10 +616,10 @@ local function OnSet(key)
     if key == "enabled" and not RT.On() then
         Display.Lock()
         Display.Clear()
-    elseif key == "powerBar" then
+    elseif key == "powerBar" or key == "shieldBar" then
         if unlocked then ShowMovers() end
     elseif key:find("^text") or key:find("^bar") or key:find("^icon") or key:find("^circle")
-        or key:find("^power") then
+        or key:find("^power") or key:find("^shield") then
         Restyle()
     end
 end

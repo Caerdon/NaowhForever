@@ -415,6 +415,7 @@ ns.FEATURES = {
         markerBar = false,
         raidList = false,
         powerBar = true,
+        shieldBar = false,
     },
     raidCooldowns = {
         enabled = false,

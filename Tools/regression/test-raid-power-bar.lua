@@ -212,6 +212,11 @@ do
     Check(power.shown, "and turning it back on brings the mover back")
     Check(power.page == f.RT.PAGE and power.feature == f.RT.PAGE .. ":power" and rawget(power, "open") == nil,
         "the power bar's Settings goes to its card")
+    local shield = f.movers["Boss Shield Bar"]
+    Check(shield and not shield.shown and shield.reminder, "the shield bar's mover waits for its switch, which starts off")
+    f.RT.Settings.Set("shieldBar", true)
+    Check(shield.shown and shield.feature == f.RT.PAGE .. ":shield" and rawget(shield, "open") == nil,
+        "turned on, its mover shows and its Settings goes to its card")
     text.open()
     local r = f.rendered[#f.rendered]
     Check(text.page == f.RT.PAGE and r.page == f.RT.LOOKS_PAGE and r.only.cards[f.RT.LOOKS_PAGE .. ":text"],
@@ -236,7 +241,8 @@ do
     text.onMoved({ point = "CENTER", relPoint = "CENTER", x = 12, y = 34 })
     Check(f.RT.Settings.Get("textPos").x == 12, "moving it saves its spot")
     f.ns.HideUnlockMode()
-    Check(not power.shown and not text.shown and not f.RT.Display.IsUnlocked(), "leaving the HUD Editor hides them")
+    Check(not power.shown and not shield.shown and not text.shown and not f.RT.Display.IsUnlocked(),
+        "leaving the HUD Editor hides them")
 end
 
 print(("test-raid-power-bar: %d checks passed"):format(checks))

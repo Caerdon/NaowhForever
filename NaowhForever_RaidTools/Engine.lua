@@ -59,7 +59,7 @@ local function BossesOf(encounterID)
     end
 end
 
-local function IsBoss(unit)
+function Engine.IsBoss(unit)
     local guid = UnitGUID(unit)
     if Readable(guid) then
         local kind, _, _, _, _, entry = strsplit("-", guid)
@@ -71,7 +71,7 @@ end
 
 local function Holds(unit)
     local exists = UnitExists(unit)
-    if not (Readable(exists) and exists and IsBoss(unit)) then return false end
+    if not (Readable(exists) and exists and Engine.IsBoss(unit)) then return false end
     local tanking = UnitDetailedThreatSituation("player", unit)
     if not issecretvalue(tanking) then return tanking == true end
     local onMe = UnitIsUnit(unit .. "target", "player")

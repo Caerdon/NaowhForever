@@ -1,4 +1,4 @@
--- Probe.lua: the fight probe, off unless turned on: logs each boss fight's ID and name, its yells, emotes, boss casts and timeline events, timed from the pull, for building reminders (RT.Probe).
+-- Probe.lua: the fight probe, off unless turned on: logs each boss fight's ID and name, its yells, emotes, boss casts, shields and timeline events, timed from the pull, for building reminders (RT.Probe).
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -6,11 +6,13 @@ local S = RT.Settings
 
 local MAX_LINES = 3000
 local BOSS_UNIT = "^boss%d$"
+local SHIELD_EVERY = 1
+local SHIELD_UNITS = { "^target$", "^focus$", "^nameplate%d+$", "^boss%d$" }
 local SECRET = "<secret>"
 local FIGHT_EVENTS = {
     "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_RAID_BOSS_EMOTE",
     "CHAT_MSG_RAID_BOSS_WHISPER", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START",
-    "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "ENCOUNTER_TIMELINE_EVENT_ADDED",
+    "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "ENCOUNTER_TIMELINE_EVENT_ADDED", "UNIT_ABSORB_AMOUNT_CHANGED",
 }
 local CHAT_KIND = {
     CHAT_MSG_MONSTER_YELL = "yell", CHAT_MSG_MONSTER_EMOTE = "emote", CHAT_MSG_MONSTER_SAY = "say",
@@ -25,6 +27,7 @@ RT.Probe = Probe
 
 local events
 local pulled
+local shieldSeen = {}
 
 local function Show(v)
     if issecretvalue(v) then return SECRET end
@@ -56,6 +59,13 @@ local function Bosses()
     end
 end
 
+local function ShieldUnit(unit)
+    for _, pattern in ipairs(SHIELD_UNITS) do
+        if unit:match(pattern) then return true end
+    end
+    return false
+end
+
 local function Fight(on)
     for _, event in ipairs(FIGHT_EVENTS) do
         if on then events:RegisterEvent(event) else events:UnregisterEvent(event) end
@@ -71,6 +81,7 @@ local function OnEvent(_, event, ...)
         Add(("== %s ENCOUNTER_START id=%s name=%s difficulty=%s size=%s zone=%s instance=%s client=%s.%s"):format(
             date("%Y-%m-%d %H:%M:%S"), Show(encounterID), Show(name), Show(difficulty), Show(size), Show(zone),
             Show(instanceID), version, build))
+        wipe(shieldSeen)
         Fight(true)
         Bosses()
     elseif not pulled then
@@ -88,6 +99,14 @@ local function OnEvent(_, event, ...)
         if issecretvalue(unit) or not unit:match(BOSS_UNIT) then return end
         local name = not issecretvalue(spellID) and C_Spell.GetSpellName(spellID) or SECRET
         Log(CAST_KIND[event], unit, UnitName(unit), spellID, name, Health(unit))
+    elseif event == "UNIT_ABSORB_AMOUNT_CHANGED" then
+        local unit = ...
+        if issecretvalue(unit) or not ShieldUnit(unit) then return end
+        local now, amount = GetTime(), UnitGetTotalAbsorbs(unit)
+        local broken = not issecretvalue(amount) and (amount or 0) <= 0
+        if not broken and shieldSeen[unit] and now - shieldSeen[unit] < SHIELD_EVERY then return end
+        shieldSeen[unit] = now
+        Log("shield", unit, UnitName(unit), RT.Engine.IsBoss(unit) and "boss" or "not boss", amount)
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
         Bosses()
     elseif event == "ENCOUNTER_TIMELINE_EVENT_ADDED" then

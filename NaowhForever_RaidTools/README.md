@@ -28,6 +28,8 @@ NaowhForever_RaidTools/
                                movers with the look panel their Settings opens (RT.Display)
     PowerBar.lua               the Encounter Power Bar: a boss fight's extra power bar for you, in raids
                                (RT.PowerBar)
+    ShieldBar.lua              the Boss Shield Bar: a raid boss's shield as a bar that empties as it breaks
+                               (RT.ShieldBar)
   Engine.lua                   fires a boss's reminders from BigWigs and DBM bars and messages, and custom
                                ones also from the pull, BigWigs' stages, boss casts and emotes (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
@@ -113,10 +115,10 @@ NaowhForever_RaidTools/
   asked by enable state as it loads, since it may load before or after this one. Its saved
   reminders do not move over: Export them there and Import them here.
 - The fight probe exists because the game gives no boss timings to read: with it on, each fight's encounter
-  ID and name, yells, emotes, boss casts and timeline events are saved with their time from the pull
+  ID and name, yells, emotes, boss casts, boss shields and timeline events are saved with their time from the pull
   (`raidTools.probe`, the newest 3000 lines), to set reminder times and fill in `Data/Raids.lua`. It
   listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`.
-- The text, bar, icon and circle reminders and the Encounter Power Bar are HUD Editor elements, with sample
+- The text, bar, icon and circle reminders, the Encounter Power Bar and the Boss Shield Bar are HUD Editor elements, with sample
   reminders looping while it is open. A reminder mover's Settings opens its look card in a panel beside it,
   so size and look are changed in place; the look cards are on no options page. A boss pull stops the samples.
 - The Encounter Power Bar is the game's alternate power (`Enum.PowerType.Alternate`) shown while
@@ -126,6 +128,21 @@ NaowhForever_RaidTools/
   they go straight to the StatusBar's `SetMinMaxValues` and `SetValue` and the text's
   `SetFormattedText`, which all accept secrets. It takes the Bar Reminders' look and has its own spot in
   the HUD Editor (`powerPos`). Its switch (`powerBar`) is on by default, since it does nothing outside a raid.
+- The Boss Shield Bar is the boss's damage absorb, `UnitGetTotalAbsorbs`, on `UNIT_ABSORB_AMOUNT_CHANGED`. It
+  listens for that only between `ENCOUNTER_START` and `ENCOUNTER_END` in a raid instance, and takes a unit only
+  when it is this fight's boss by the reminders' own boss check (`RT.Engine.IsBoss`), since Forever has no `boss1`.
+  Only enemy-side tokens (target, focus, nameplates, boss) are looked at, so the raid's own absorbs cost nothing.
+  One shield shows at a time, held to its boss by GUID, or by name when the GUID is hidden. A readable amount
+  starts the bar full, moves the full mark up only past it (a regenerating or topped-up shield doesn't reset it),
+  and hides it at zero. A secret amount can't be compared, so the first one of a fight sets the full bar, the
+  amounts go straight to `SetMinMaxValues`, `SetValue` and `SetFormattedText`, and the bar stays up, emptying,
+  until the fight ends; if that first amount was already a shield breaking, the bar shows empty all fight. The
+  curve API that could turn the amount into an alpha takes secrets only from untainted code. Turned on or
+  reloaded mid-fight, it starts listening at once (`C_InstanceEncounter.IsEncounterInProgress`). Whether Forever hides boss absorbs mid-fight is
+  not known yet: the fight probe logs the shield amount of the target, focus and nameplates (at most once a second
+  per unit, but always a readable zero), and whether each passed the boss check, to find out.
+  It takes the Bar Reminders' look and has its own spot in the HUD Editor (`shieldPos`). Its switch
+  (`shieldBar`) is off by default.
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.
