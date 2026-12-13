@@ -517,8 +517,8 @@ Case("Raid reminders go out with the profile and come in through the installer f
     ns.RaidTools = nil
     w.db.account.raidTools = nil
     assert(API:ImportProfile(text, "Naowh"))
-    local ok, count = API:ImportRaidReminders(text)
-    assert(ok and count == 2, "the installer's own reminders step brings in just the reminders")
+    local ok, imported = API:ImportRaidReminders(text)
+    assert(ok and imported == 2, "the installer's own reminders step brings in just the reminders")
     assert(#w.db.account.raidTools.packLines == 2, "with Raid Tools off each import waits its turn")
     ns.RaidTools = { Alerts = { PackLines = function() return {} end } }
     ns.Print = function() end
