@@ -1,10 +1,36 @@
 # Changelog
 
-## Unreleased
+## 2.1.2
 
 ### Added
 - Raid Reminders: text reminders with a spell show its icon before the words, sized to the text.
   Turn it off with Spell Icon in the Text Reminders' settings (HUD Editor → Text Reminders → Settings).
+- Loot Feed: Quest Item Border marks quest items with the bags' quest border, and a ! on items that
+  start a quest. Turn it on in /nf > Bags, Loot & Mail > Loot > Loot Feed, or right-click the
+  preview there.
+- Loot Feed: Amount Before Name shows the looted amount before the item's name, so a narrow feed
+  cuts the name instead of the amount. Turn it on in /nf > Bags, Loot & Mail > Loot > Loot Feed.
+- Skip Bind on Pickup Confirmation (QoL > Loot & Items > Looting): answers the will-bind prompt for
+  you when you loot or roll on a Bind on Pickup item.
+- Buffs & Consumables: a Soulstone reminder for warlocks that shows while nobody in your group has
+  your Soulstone. With Show Timers on, its tooltip names who has it (off by default, /nf > Buffs &
+  Consumables > Personal Buffs to Remind).
+- Buffs & Consumables: a Feed Pet reminder for hunters that shows while your pet is below Happy.
+  Click it to feed the first food from your Pet Food list; drag a food onto it to put that food
+  first (off by default, /nf > Buffs & Consumables > Personal Buffs to Remind).
+- Raid Buff Reminders: Windfury Totem, for melee in your party when a shaman in that party could
+  give it (off by default, /nf > Combat > Buffs & Consumables > Raid Buffs to Remind).
+- Raid Cooldowns: Rebirth, Soulstone and Reincarnation, so you can see who has a combat res ready
+  (tick them in /nf > Raid Tools > Raid Cooldowns > Spells to Track).
+- Raid Tools: the Boss Shield Bar shows a raid boss's shield as a bar that starts full and empties
+  as you break it. Off by default; place it in the HUD Editor (/nf raid, Reminder Options, Boss
+  Shield Bar).
+
+### Changed
+- Professions: recipes that need a specialization you don't have (like Tribal Leatherworking's
+  Chimeric Vest) now show greyed under Needs a specialization, naming what they need, in Unlearned
+  Recipes and Recipes to Learn, instead of being left out. Recipes for a rival of the specialization
+  you took stay hidden.
 
 ### Fixed
 - Raid Reminders: a text reminder's words stay still as its timer counts down; only the words are
@@ -16,6 +42,9 @@
   Fire or Frost Mages get their own consumables.
 - Raid Reminders: Export All no longer opens an empty box when a reminder holds a broken character;
   the broken character exports as a ? instead.
+- Training Planner > Builds now remembers which build you follow on each spec and stops applying one
+  spec's build to the other.
+- The guide arrow no longer draws over the Market, the auction house and other windows.
 
 ## 2.1.1
 

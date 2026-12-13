@@ -2,7 +2,7 @@
 ## Title: |cff0091edNaowh|r Forever: BiS Data
 ## Notes: The ranked best-in-slot lists and item sources, loaded when the BiS List first needs them.
 ## Author: Naowh
-## Version: 2.1.1
+## Version: 2.1.2
 ## Dependencies: NaowhForever, NaowhForever_BiS
 ## LoadOnDemand: 1
 ## Group: NaowhForever

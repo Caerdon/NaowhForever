@@ -2,7 +2,7 @@
 ## Title: |cff0091edNaowh|r Forever: Dungeon Journal Text
 ## Notes: Each dungeon quest's objective in every language, loaded when the Dungeon Journal first shows one.
 ## Author: Naowh
-## Version: 2.1.1
+## Version: 2.1.2
 ## Dependencies: NaowhForever, NaowhForever_DungeonJournal
 ## LoadOnDemand: 1
 ## Group: NaowhForever
