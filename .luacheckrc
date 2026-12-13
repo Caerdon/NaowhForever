@@ -69,7 +69,7 @@ read_globals = {
     "PANEL_INSET_BOTTOM_OFFSET", "PANEL_INSET_RIGHT_OFFSET", "CHARACTER_FRAME_WIDTH", "CHARACTER_FRAME_HEIGHT",
     "ChatEdit_InsertLink", "ChatFrame1EditBox", "ChatFrameUtil", "ChatFrame_AddMessageEventFilter", "ChatFrame_RemoveMessageEventFilter", "CinematicFrame_CancelCinematic",
     "ClearCursor", "CloseQuest", "ColorPickerFrame", "CombatTextFont",
-    "CombatTextFontOutline", "CompleteQuest", "ConfirmAcceptQuest",
+    "CombatTextFontOutline", "CompleteQuest", "ConfirmAcceptQuest", "ConfirmLootRoll", "ConfirmLootSlot",
     "Constants", "COPPER_AMOUNT", "CopyTable", "C_EditMode", "CreateAndInitFromMixin", "CreateAtlasMarkup", "CreateColor",
     "CreateFrame", "CreateFromMixins", "CreateMacro", "CreateVector2D", "CUSTOM_CLASS_COLORS",
     "C_AddOns", "C_AuctionHouse", "C_BattleNet",

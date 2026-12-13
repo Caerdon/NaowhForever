@@ -76,5 +76,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           needs = function() return S.Get("fastLoot") or S.Get("hideLootWindow") end,
           why = "Needs Faster Auto Loot or Hide Blizzard Loot Window",
           help = "Leaves Bind on Pickup items in the loot window. The game's own Auto Loot still takes them." },
+        { key = "lootBindConfirm", label = "Skip Bind on Pickup Confirmation", toggle = true,
+          help = "Answers the will-bind prompt for you when you loot or roll on a Bind on Pickup item." },
     },
 })
