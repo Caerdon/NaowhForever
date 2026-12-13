@@ -14,6 +14,8 @@
   and Holy Paladins count as ranged even without the Healer role.
 - Raid List: a new character's list follows its talents too, so healers, tanks, Shadow Priests and
   Fire or Frost Mages get their own consumables.
+- Raid Reminders: Export All no longer opens an empty box when a reminder holds a broken character;
+  the broken character exports as a ? instead.
 
 ## 2.1.1
 

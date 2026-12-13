@@ -105,6 +105,12 @@ do
         and last.lead == 5 and last.spellID == 18435 and last.classes.MAGE, "an imported reminder keeps its settings")
     Check(table.concat(last.ticks, ",") == "2,4" and last.barIcon == false, "and its bar ticks and icon")
     Check(last.id ~= alert.id, "with an id of its own")
+    local broken = Alerts.New()
+    broken.name, broken.text, broken.say = "Sch\195\182n \226\128\148 \240\159\146\128", "cut \195 off \255", "\237\160\128"
+    local line = Alerts.Line(broken)
+    Check(line:find("alert:Sch\195\182n \226\128\148 \240\159\146\128;", 1, true) and line:find("text:cut ? off ?;", 1, true)
+        and line:find("say:???;", 1, true),
+        "Export keeps whole characters and swaps a broken byte for ?")
 end
 
 -- Matching a boss

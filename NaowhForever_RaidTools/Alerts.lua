@@ -37,8 +37,29 @@ local function Trim(s)
     return (s:match("^%s*(.-)%s*$"))
 end
 
+-- An edit box shows nothing at all when its text holds one broken UTF-8 character, so Export All came up empty.
+local function WholeCharacters(run)
+    local out, i = {}, 1
+    while i <= #run do
+        local b = run:byte(i)
+        local n = b >= 245 and 1 or b >= 240 and 4 or b >= 224 and 3 or b >= 194 and 2 or 1
+        local char = run:sub(i, i + n - 1)
+        local second = char:byte(2) or 0
+        if n > 1 and #char == n and not char:find("[\192-\255]", 2)
+            and (b ~= 224 or second >= 160) and (b ~= 237 or second < 160)
+            and (b ~= 240 or second >= 144) and (b ~= 244 or second < 144) then
+            out[#out + 1] = char
+            i = i + n
+        else
+            out[#out + 1] = "?"
+            i = i + 1
+        end
+    end
+    return table.concat(out)
+end
+
 local function Clean(value)
-    return Trim((tostring(value):gsub("[;\r\n]", " ")))
+    return Trim((tostring(value):gsub("[\128-\255]+", WholeCharacters):gsub("[;\r\n]", " ")))
 end
 
 local function Set(text)
