@@ -19,6 +19,7 @@ local S = ns.UI.ModuleSettings("auraBuffs", {
     hideBlessingsOnPaladin = F.hideBlessingsOnPaladin,
     raidBuffPicks = { intellect = true, stamina = true, spirit = true, wild = true, blessing = false },
     personalBuffs = F.personalBuffs, personalBuffPicks = {}, personalBuffExtra = "", thornsTankOnly = F.thornsTankOnly,
+    petFoods = "",
     weaponEnhancements = F.weaponEnhancements, otherBuffs = F.otherBuffs, consumableTimers = F.consumableTimers,
     personalBuffTimers = F.personalBuffTimers,
     professionCooldowns = F.professionCooldowns, professionCooldownHours = 0, professionCooldownAlts = true,

@@ -249,6 +249,10 @@ D.PERSONAL = {
     { key = "huntersMark", name = "Hunter's Mark on Elites", class = "HUNTER", target = true,
         help = "A hostile elite, rare elite or boss targeted out of combat without Hunter's Mark.",
         spells = { 14325, 14324, 14323, 1130 } },
+    { key = "feedPet", name = "Feed Pet", class = "HUNTER", pet = true, off = true,
+        help = "Reminds you while your pet is not happy. A click feeds it the first food from your Pet Food list "
+            .. "in your bags; hover it to pick another, or drop a food on it to add that one first.",
+        spells = { 6991 } },
     { key = "thorns", name = "Thorns", class = "DRUID", others = true, spells = { 9910, 9756, 8914, 1075, 782, 467 } },
     { key = "righteousFury", name = "Righteous Fury", class = "PALADIN", tankTalent = 20127, off = true,
         help = "Only with Redoubt learned, or while you are your group's tank.",

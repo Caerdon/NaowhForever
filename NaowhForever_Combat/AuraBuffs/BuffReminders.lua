@@ -41,6 +41,8 @@ local ATTRACTOR_ZONES = { none = true, party = true }
 local HOUR = 3600
 local STORE_SLOP = 60
 local SKILL_LINE = 7
+local PET_HAPPY = 3
+local FEED_PET_EFFECT = 1539
 local TEXT_HOURS = "%dh"
 local TEXT_MINUTES = "%dm"
 local TEXT_HOURS_MINUTES = "%dh %dm"
@@ -93,6 +95,7 @@ local lastArmor
 local leveledTo
 local hidden = {}
 local custom, customText = {}, ""
+local petFoods, petFoodText = {}, ""
 local skillLines, otherChars, ownLeft = {}, {}, {}
 local forgetChar, forgetCooldown = {}, {}
 
@@ -786,6 +789,54 @@ local function OnGroup(list, family, buffs, warn, spell)
     list[#list + 1] = entry
 end
 
+local function PetFoods()
+    local text = S.Get("petFoods")
+    if text == petFoodText then return petFoods end
+    petFoodText, petFoods = text, {}
+    local seen = {}
+    for id in tostring(text or ""):gmatch("%d+") do
+        id = tonumber(id)
+        if not seen[id] then
+            seen[id] = true
+            petFoods[#petFoods + 1] = id
+        end
+    end
+    return petFoods
+end
+
+local function PetEating()
+    for i = 1, MAX_AURAS do
+        local aura = C_UnitAuras.GetAuraDataByIndex("pet", i, "HELPFUL")
+        if not aura or Secret(aura.spellId) then return nil end
+        if aura.spellId == FEED_PET_EFFECT then return aura end
+    end
+end
+
+local function OnPet(list, family, spell)
+    if not UnitExists("pet") or UnitIsDeadOrGhost("pet") then return end
+    local happiness = C_PetInfo.GetPetHappiness()
+    if not happiness or happiness >= PET_HAPPY then return end
+    local eating = PetEating()
+    if eating then
+        local left = Left(eating)
+        if left then Wake(left) end
+        return
+    end
+    local foods = PetFoods()
+    local item = FirstCarried(foods)
+    local entry = { icon = C_Spell.GetSpellTexture(spell), key = family, feed = true }
+    if item then
+        entry.items, entry.item = foods, item
+        local name = C_Item.GetItemNameByID(item)
+        if not name then ItemIcon(item) end
+        entry.tip = ns.L("Feed Pet: %s", name or item)
+    else
+        entry.spell = spell
+        entry.tip = ns.L("No food from your Pet Food list in your bags: a click casts Feed Pet. Drag a food here to add it.")
+    end
+    list[#list + 1] = entry
+end
+
 local function CustomBuffs()
     local text = S.Get("personalBuffExtra")
     if text == customText then return custom end
@@ -816,6 +867,10 @@ local function PersonalBuffs(list, buffs)
         end
         if spell and family.group then
             if GetNumGroupMembers() > 0 then OnGroup(list, family, buffs, warn, spell) end
+            spell = nil
+        end
+        if spell and family.pet then
+            OnPet(list, family, spell)
             spell = nil
         end
         if spell then
@@ -877,6 +932,7 @@ Reminders.Picked = Picked
 Reminders.PersonalPicked = PersonalPicked
 Reminders.PersonalWarn = PersonalWarn
 Reminders.CustomBuffs = CustomBuffs
+Reminders.PetFoods = PetFoods
 Reminders.Secret = Secret
 Reminders.ShowsHere = ShowsHere
 
@@ -950,6 +1006,25 @@ function Reminders.WatchesGroup()
         if (family.group or TankOnly(family)) and family.class == class and PersonalPicked(family) then return true end
     end
     return false
+end
+
+function Reminders.WatchesPet()
+    if not S.Get("personalBuffs") then return false end
+    local _, class = UnitClass("player")
+    for _, family in ipairs(D.PERSONAL) do
+        if family.pet and family.class == class and PersonalPicked(family) then return true end
+    end
+    return false
+end
+
+function Reminders.AddPetFood(itemID)
+    if select(6, C_Item.GetItemInfoInstant(itemID)) ~= Enum.ItemClass.Consumable then return false end
+    local keep = { itemID }
+    for _, id in ipairs(PetFoods()) do
+        if id ~= itemID then keep[#keep + 1] = id end
+    end
+    S.Set("petFoods", table.concat(keep, ", "))
+    return true
 end
 
 function Reminders.WatchesRole()

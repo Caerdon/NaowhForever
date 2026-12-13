@@ -54,6 +54,11 @@ local TEXT_TYPED = "Your Spell"
 local TEXT_REMOVE = "Remove"
 local TEXT_UNKNOWN = ns.L("Unknown spell")
 local MAX_TYPED = 8
+local TEXT_PET_FOODS = "Pet Food"
+local TEXT_PET_FOOD = "Your Pet's Food"
+local TEXT_UNKNOWN_ITEM = ns.L("Unknown item")
+local NEEDS_FEED_PET = ns.L("Needs Feed Pet")
+local MAX_PET_FOODS = 8
 
 local PERSONAL, ALL_PERSONAL = {}, {}
 local _, playerClass = UnitClass("player")
@@ -259,6 +264,39 @@ local function TypedRow(i)
         end }
 end
 
+local function FeedPetOn(family)
+    return function() return PersonalBuffsOn() and R.PersonalPicked(family) end
+end
+
+local function PetFoodRows(family)
+    local list = {
+        ClassRow({ key = "petFoods", label = TEXT_PET_FOODS, text = true, wide = true,
+            needs = FeedPetOn(family), why = NEEDS_FEED_PET,
+            help = "Item IDs of the foods to feed your pet, first choice first, separated by spaces or commas. "
+                .. "Dropping a food on the Feed Pet reminder adds it here." }, family),
+    }
+    for i = 1, MAX_PET_FOODS do
+        list[#list + 1] = { label = TEXT_PET_FOOD, buttonText = TEXT_REMOVE, needs = FeedPetOn(family),
+            why = NEEDS_FEED_PET, help = "Stops feeding your pet this food.",
+            hidden = function() return R.PetFoods()[i] == nil end,
+            note = function()
+                local id = R.PetFoods()[i]
+                if not id then return "" end
+                local name = C_Item.GetItemNameByID(id)
+                if not name then C_Item.RequestLoadItemDataByID(id) end
+                return (name or TEXT_UNKNOWN_ITEM) .. " (" .. id .. ")"
+            end,
+            button = function()
+                local keep = {}
+                for n, id in ipairs(R.PetFoods()) do
+                    if n ~= i then keep[#keep + 1] = id end
+                end
+                S.Set("petFoods", table.concat(keep, ", "))
+            end }
+    end
+    return list
+end
+
 local rows = {
     Group("Consumables"),
     { key = "consumablesWorld", label = "Show in the World", toggle = true, needs = Enabled, why = OFF },
@@ -358,6 +396,9 @@ rows[#rows + 1] = Group(TEXT_PERSONAL_PICKS, true)
 for _, family in ipairs(ALL_PERSONAL) do
     rows[#rows + 1] = PersonalRow(family)
     if family.key == "thorns" then rows[#rows + 1] = TankRow(family) end
+    if family.pet then
+        for _, row in ipairs(PetFoodRows(family)) do rows[#rows + 1] = row end
+    end
 end
 rows[#rows + 1] = { key = "personalBuffExtra", label = "Spell IDs", text = true, wide = true,
     needs = PersonalBuffsOn, why = NEEDS_PERSONAL,

@@ -55,6 +55,8 @@ local function Fixture(opts)
         classes = opts.classes or {},               -- itemID -> its class, when not a weapon
         instanceID = opts.instanceID,               -- GetInstanceInfo's instance ID
         target = opts.target,                       -- nil, or the target's classification
+        pet = opts.pet,                             -- nil for none, or { happiness = 1 to 3, dead = bool }
+        cursor = nil,                               -- the item ID held on the cursor
         itemSpells = opts.itemSpells or {},         -- itemID -> use spell, once the item is cached
         levels = opts.levels or {},                 -- itemID -> required level
         icons = opts.icons or {},                   -- itemID -> its icon, once the item is cached
@@ -180,6 +182,11 @@ local function Fixture(opts)
                 button:SetAttribute("type1", "macro")
                 button:SetAttribute("item1", nil)
                 button:SetAttribute("macrotext1", "/use item:" .. itemID .. "\n/use " .. slot)
+            end, SetPetFood = function(button, itemID)
+                button.itemID, button.weaponSlot = itemID, nil
+                button:SetAttribute("type1", "macro")
+                button:SetAttribute("item1", nil)
+                button:SetAttribute("macrotext1", "/cast Feed Pet\n/use item:" .. itemID)
             end },
             Parts = { HUD_OUTLINES = { { NONE = "None", [""] = "Shadow", OUTLINE = "Outline" }, { "NONE", "", "OUTLINE" } },
             Press = function(button) rawset(button, "pressLook", true) end,
@@ -218,7 +225,7 @@ local function Fixture(opts)
             return color
         end }),
         LOCALIZED_CLASS_NAMES_MALE = setmetatable({}, { __index = function(_, class) return class:lower() end }),
-        Enum = { ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Axe1H = 0, Axe2H = 1, Mace1H = 4, Mace2H = 5,
+        Enum = { ItemClass = { Consumable = 0, Weapon = 2 }, ItemWeaponSubclass = { Axe1H = 0, Axe2H = 1, Mace1H = 4, Mace2H = 5,
                 Polearm = 6, Sword1H = 7, Sword2H = 8, Staff = 10, Unarmed = 13, Dagger = 15, Fishingpole = 20 },
             ItemEnchantType = { Temporary = 2, Imbue = 3 } },
         GetTime = function() return state.now end,
@@ -235,14 +242,23 @@ local function Fixture(opts)
         UnitClass = function(unit) return "x", state.units[unit] end,
         UnitLevel = function() return state.level end,
         UnitIsConnected = function() return true end,
-        UnitIsDeadOrGhost = function(unit) return unit == "player" and state.dead == true end,
+        UnitIsDeadOrGhost = function(unit)
+            if unit == "pet" then return state.pet ~= nil and state.pet.dead == true end
+            return unit == "player" and state.dead == true
+        end,
+        C_PetInfo = { GetPetHappiness = function() return state.pet and state.pet.happiness end },
+        GetCursorInfo = function() if state.cursor then return "item", state.cursor end end,
+        ClearCursor = function() state.cursor = nil end,
         UnitGroupRolesAssigned = function(unit) return state.roles[unit] or "NONE" end,
         GetPartyAssignment = function(_, unit) return state.mainTanks[unit] end,
         UnitIsVisible = function() return true end,
         UnitIsUnit = function(a, b) return a == b end,
         UnitName = function(unit) return unit == "player" and "Tester" or unit end,
         UnitFullName = function(unit) return unit == "player" and "Tester" or unit, unit == "player" and "Surname" or nil end,
-        UnitExists = function(unit) return unit ~= "target" or state.target ~= nil end,
+        UnitExists = function(unit)
+            if unit == "pet" then return state.pet ~= nil end
+            return unit ~= "target" or state.target ~= nil
+        end,
         UnitCanAttack = function() return true end,
         UnitClassification = function() return state.target end,
         GetInventoryItemID = function(_, slot)
@@ -1950,6 +1966,79 @@ do
     Check("back once the stone is ready", t.Shown(), "spell:20752")
 end
 
+-- Feed Pet: shows while the pet is out and not happy; a click feeds the first listed food carried, or casts Feed Pet.
+do
+    local function Click(t)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown and rawget(f, "attributes") then
+                local a = f.attributes
+                return (a.type1 or "") .. " " .. tostring(a.macrotext1 or a.spell1 or a.item1)
+            end
+        end
+    end
+    local function Drop(t, itemID)
+        t.state.cursor = itemID
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown and f.scripts.OnReceiveDrag then return f.scripts.OnReceiveDrag(f) end
+        end
+    end
+    local known = { [6991] = true }
+    local t = Fixture({ units = { player = "HUNTER" }, known = known, pet = { happiness = 2 } })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t = Fixture({ settings = { personalBuffPicks = { feedPet = true } }, units = { player = "HUNTER" }, known = known })
+    t.Login()
+    Check("no pet out: nothing", t.Shown(), "")
+    t = Fixture({ settings = { personalBuffPicks = { feedPet = true } }, units = { player = "HUNTER" }, known = known,
+        pet = {} })
+    t.Login()
+    Check("a pet with no happiness (charmed, quest pet): nothing", t.Shown(), "")
+    t = Fixture({ settings = { personalBuffPicks = { feedPet = true } }, units = { player = "HUNTER" }, known = known,
+        pet = { happiness = 3 }, classes = { [4599] = 0, [117] = 0 } })
+    t.Login()
+    Check("happy pet: nothing", t.Shown(), "")
+    Check("listens for happiness", t.Listening("UNIT_HAPPINESS") and t.Listening("UNIT_PET"), true)
+    t.state.pet.happiness = 2
+    t.Fire("UNIT_HAPPINESS", "pet")
+    t.Advance(0.5)
+    Check("content pet: reminder", t.Shown(), "spell:6991")
+    Check("no food listed: a click casts Feed Pet", Click(t), "spell 6991")
+    Drop(t, 1)
+    Check("a dropped weapon is not food", t.Get("petFoods") or "", "")
+    Check("and stays on the cursor", t.state.cursor, 1)
+    Drop(t, 4599)
+    Check("a dropped food joins the list", t.Get("petFoods"), "4599")
+    Check("and leaves the cursor", t.state.cursor, nil)
+    Drop(t, 117)
+    Check("the latest drop goes first", t.Get("petFoods"), "117, 4599")
+    Drop(t, 4599)
+    Check("dropping a listed food moves it first", t.Get("petFoods"), "4599, 117")
+    t.state.bags = { 117 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("feeds the first listed food carried", Click(t), "macro /cast Feed Pet\n/use item:117")
+    t.state.auras.pet = { { 1539, 10, 20 } }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("eating: hidden", t.Shown(), "")
+    t.state.auras.pet = {}
+    t.Fire("UNIT_AURA", "pet")
+    t.Advance(0.5)
+    Check("stopped eating and still not happy: back", t.Shown(), "spell:6991")
+    t.state.pet.happiness = 3
+    t.Fire("UNIT_HAPPINESS", "pet")
+    t.Advance(0.5)
+    Check("happy again: gone", t.Shown(), "")
+    t.state.pet = { happiness = 1 }
+    t.Fire("UNIT_HAPPINESS", "pet")
+    t.Advance(0.5)
+    Check("unhappy: back", t.Shown(), "spell:6991")
+    t.state.pet.dead = true
+    t.Fire("UNIT_HEALTH", "pet")
+    t.Advance(0.5)
+    Check("dead pet: nothing", t.Shown(), "")
+end
+
 -- Every reminder does something on a click: a poison or stone goes on the weapon that lacks one, a buff is cast.
 do
     local function Clicks(t)
@@ -2321,7 +2410,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury paladinAura")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark feedPet thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end

@@ -7,7 +7,7 @@ defaults come from `ns.FEATURES.auraBuffs`.
 - **Buffs & Consumables:** a row of icons for missing food, flask, elixir and scroll buffs, the Dire Maul
   drinks, Jujus, Zanza, Blasted Lands items, hit foods, Bogling Root and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
   class buffs missing in your group, and your own class buff (armor, Inner
-  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, or their Soulstone on no one in the group, a hunter's aspect, a paladin's aura) when it is
+  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, or their Soulstone on no one in the group, a hunter's aspect or an unhappy pet, a paladin's aura) when it is
   missing, and the Cozy Sleeping Bag
   out in the world when it is ready and Well-Rested is missing (Sleeping Bag Reminder, off by default), and the
   Elemental Attractor in the world and dungeons while Magical Awareness is missing (Elemental Attractor Reminder,
@@ -286,6 +286,14 @@ NaowhForever_Combat/AuraBuffs/
   A click uses the best stone carried, as using it from the bags would, or with none carried casts the best
   Create rank (`conjure`). After a stone is used its item cooldown runs on, so the reminder waits for it.
   With Show Timers on it stays up while the stone is out, and its tooltip names who has it.
+- Feed Pet (`feedPet`, Neixi's ask) is `pet`: off until picked, it shows while the hunter's pet is out, alive and
+  below Happy (C_PetInfo.GetPetHappiness under 3), and not while the pet eats (Feed Pet Effect, 1539, whose time
+  left wakes it again). Feeding is a protected cast plus a bag use, so it can only happen on a click: the click runs
+  `/cast Feed Pet` then `/use item:` on the first carried food from Pet Food (`petFoods`, item IDs in order), and
+  hovering lists the other carried ones. Dragging a consumable onto the icon puts it first in that list; anything
+  else stays on the cursor. The list is per character, not per pet: the game has no item-to-diet lookup, so a
+  food this pet will not eat is skipped by hand from the hover list. With none carried the click casts Feed Pet
+  alone, leaving the pick in the bags to you. A pet with no happiness (charmed, quest pets) never shows it.
 - Demonic Sacrifice (`demonicSacrifice`, Zodi's ask) is cast as spell 18788 but leaves one of four buffs, one per
   demon (18789 Burning Shadow, 18790 Fel Stamina, 18791 Touch of Fire, 18792 Fel Energy, wago.tools build
   1.60.1.71037), so the family lists those as `auras` and `Has` looks for them instead of `spells`. It is off until

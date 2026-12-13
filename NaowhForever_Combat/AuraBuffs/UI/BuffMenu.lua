@@ -80,7 +80,7 @@ local function Button(count)
     return button
 end
 
-local function Fill(items, slot)
+local function Fill(items, slot, feed)
     local count = 0
     wipe(seen)
     for _, id in ipairs(items) do
@@ -91,7 +91,13 @@ local function Fill(items, slot)
             button.spellID = nil
             button:SetAttribute("spell1", nil)
             button:SetAttribute("unit1", nil)
-            if slot then ItemBar.SetWeapon(button, id, slot) else ItemBar.SetItem(button, id) end
+            if feed then
+                ItemBar.SetPetFood(button, id)
+            elseif slot then
+                ItemBar.SetWeapon(button, id, slot)
+            else
+                ItemBar.SetItem(button, id)
+            end
             button.icon:SetTexture(R.ItemIcon(id))
             Cell.PaintEdge(button)
             button:Show()
@@ -154,7 +160,7 @@ function Menu.Open(cell)
     end
     if not popup then Build() end
     popup.owner = cell
-    local count = cell.items and Fill(cell.items, cell.slot) or FillSpells(cell.spells)
+    local count = cell.items and Fill(cell.items, cell.slot, cell.feed) or FillSpells(cell.spells)
     Anchor(cell, Lay(count, SIZE))
     popup:SetShown(count > 0)
 end
