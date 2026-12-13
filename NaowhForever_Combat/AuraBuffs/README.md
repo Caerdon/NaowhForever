@@ -237,6 +237,11 @@ NaowhForever_Combat/AuraBuffs/
   seen.
 - Shadow Protection (`shadow`, off until picked, `off` on its `D.RAID` entry) is for fights where shadow
   resistance matters: any rank or Prayer of Shadow Protection covers a member.
+- Windfury Totem (`windfury`, Taka's ask) is `party`: the totem reaches only the shaman's own party, so in a
+  raid only members of your raid group count (`GetRaidRosterInfo` subgroup), and it fires only with a shaman in
+  that group. Members match on the totem's party aura (`auras`: 8515, 10609, 10612, wago.tools SpellEffect,
+  product wowf), not the totem spells, and casters and hunters are skipped. Show Buff Range leaves it alone,
+  since a totem has no target to range-check.
 - A camp buff stands in for the class buff of its stat (`camp` on the `D.RAID` family), so a member wearing it
   is not missing that buff: First Aid Kit (1230124) for Fortitude, Incense Candle (1229513) for Arcane
   Intellect, Faction Banner (1229718) for Divine Spirit and Enchanted Lute (1230653) for Mark of the Wild.

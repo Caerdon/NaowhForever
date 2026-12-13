@@ -47,6 +47,8 @@ local function Fixture(opts)
         known = opts.known or {},
         roles = opts.roles or {},                   -- unit -> its assigned group role
         mainTanks = opts.mainTanks or {},           -- unit -> true when flagged main tank
+        subgroups = opts.subgroups or {},           -- raid unit -> its raid group, 1 when unset
+        me = opts.me,                               -- the raid unit that is the player
         shields = opts.shields or {},               -- slot -> true for a shield in that slot
         weapons = opts.weapons or {},               -- slot -> poison or imbue seconds left, false for none
         stones = opts.stones or {},                 -- slot -> stone or oil seconds left
@@ -252,7 +254,10 @@ local function Fixture(opts)
         UnitGroupRolesAssigned = function(unit) return state.roles[unit] or "NONE" end,
         GetPartyAssignment = function(_, unit) return state.mainTanks[unit] end,
         UnitIsVisible = function() return true end,
-        UnitIsUnit = function(a, b) return a == b end,
+        UnitIsUnit = function(a, b)
+            return a == b or state.me ~= nil and (a == state.me and b == "player" or a == "player" and b == state.me)
+        end,
+        GetRaidRosterInfo = function(i) return "raid" .. i, 0, state.subgroups["raid" .. i] or 1 end,
         UnitName = function(unit) return unit == "player" and "Tester" or unit end,
         UnitFullName = function(unit) return unit == "player" and "Tester" or unit, unit == "player" and "Surname" or nil end,
         UnitExists = function(unit)
@@ -1506,6 +1511,42 @@ do
     t.state.known = { [1460] = true }
     t.Set("raidBuffsOwn", true)
     Check("own and not picked: nothing", t.Shown(), "")
+end
+
+-- Windfury Totem, off until picked: melee only, matched by the totem's party aura, and in a raid only your own raid group counts.
+do
+    local t = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
+        group = "party", units = { player = "WARRIOR", party1 = "SHAMAN", party2 = "MAGE", party3 = "ROGUE" },
+        auras = { player = {}, party1 = {}, party2 = {}, party3 = {} } })
+    t.Login()
+    Check("off by default: only the mage's Intellect", t.Shown(), "spell:10157x2")
+    t.Set("raidBuffPicks", { intellect = false, stamina = false, spirit = false, wild = false, windfury = true })
+    Check("melee and the shaman missing it, not the mage", t.Shown(), "spell:10614x3")
+    t.state.auras.player = { { 10609, 10, 10 } }
+    t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
+    Check("any rank of the party aura covers a member", t.Shown(), "spell:10614x2")
+    local none = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
+        group = "party", units = { player = "WARRIOR", party1 = "ROGUE" }, auras = { player = {}, party1 = {} } })
+    none.Login()
+    none.Set("raidBuffPicks", { windfury = true })
+    Check("no shaman, no reminder", none.Shown(), "")
+
+    local raid = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false }, group = "raid", me = "raid1",
+        units = { player = "WARRIOR", raid1 = "WARRIOR", raid2 = "ROGUE", raid3 = "SHAMAN", raid4 = "ROGUE" },
+        subgroups = { raid1 = 1, raid2 = 1, raid3 = 2, raid4 = 2 },
+        auras = { player = {}, raid1 = {}, raid2 = {}, raid3 = {}, raid4 = {} } })
+    raid.Login()
+    raid.Set("raidBuffPicks", { intellect = false, stamina = false, spirit = false, wild = false, windfury = true })
+    Check("a shaman in another raid group: no reminder", raid.Shown(), "")
+    raid.state.subgroups.raid3 = 1
+    raid.Fire("GROUP_ROSTER_UPDATE"); raid.Advance(0.5)
+    Check("a shaman in your raid group: only that group counts", raid.Shown(), "spell:10614x3")
+    local shaman = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = true, raidBuffRange = true },
+        group = "party", units = { player = "SHAMAN", party1 = "WARRIOR" }, known = { [8512] = true },
+        auras = { player = {}, party1 = {} } })
+    shaman.Login()
+    shaman.Set("raidBuffPicks", { windfury = true })
+    Check("the shaman's own reminder skips casting range", shaman.Shown(), "spell:10614x2")
 end
 
 -- Shadow Protection is off until picked, and either the spell or its Prayer covers a member.

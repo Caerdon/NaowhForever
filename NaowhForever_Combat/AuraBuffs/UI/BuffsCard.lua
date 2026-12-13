@@ -178,7 +178,7 @@ end
 local function PickRow(family)
     return { key = "raidBuffPicks", field = family.key, label = family.name, toggle = true,
         needs = RaidBuffsOn, why = NEEDS_RAID,
-        help = family.class == "PALADIN" and TEXT_BLESSINGS or nil,
+        help = family.help or family.class == "PALADIN" and TEXT_BLESSINGS or nil,
         get = function() return R.Picked(family) end,
         set = function(on)
             local picks = {}

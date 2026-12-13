@@ -82,7 +82,7 @@ end
 local CLASSIC_WEAPON_ICON = {}
 for _, icon in pairs(D.WEAPON_ICONS) do CLASSIC_WEAPON_ICON[icon] = true end
 
-local buffPool, members, memberCount, classes = {}, {}, 0, {}
+local buffPool, members, memberCount, classes, partyClasses = {}, {}, 0, {}, {}
 local fresh = {}
 local missingUnits = {}
 local requested = {}
@@ -391,28 +391,38 @@ local function Knows(spells)
     end
 end
 
-local function AddMember(unit, playerBuffs)
+local function AddMember(unit, playerBuffs, near)
     local _, class = UnitClass(unit)
     if not class or Secret(class) then return end
     classes[class] = true
+    if near then partyClasses[class] = true end
     if not Seen(unit) then return end
     local buffs = UnitIsUnit(unit, "player") and playerBuffs or Buffs(unit)
     if not buffs then return end
     memberCount = memberCount + 1
     local member = members[memberCount]
     if not member then member = {}; members[memberCount] = member end
-    member.class, member.buffs, member.unit = class, buffs, unit
+    member.class, member.buffs, member.unit, member.near = class, buffs, unit, near
 end
 
 local function AddGroup(playerBuffs)
     memberCount = 0
     wipe(classes)
+    wipe(partyClasses)
     local n = GetNumGroupMembers()
     if IsInRaid() then
-        for i = 1, n do AddMember(RAID_UNITS[i] or ("raid" .. i), playerBuffs) end
+        local mine
+        for i = 1, n do
+            if UnitIsUnit(RAID_UNITS[i] or ("raid" .. i), "player") then mine = select(3, GetRaidRosterInfo(i)) end
+        end
+        if Secret(mine) then mine = nil end
+        for i = 1, n do
+            local subgroup = select(3, GetRaidRosterInfo(i))
+            AddMember(RAID_UNITS[i] or ("raid" .. i), playerBuffs, mine ~= nil and not Secret(subgroup) and subgroup == mine)
+        end
     else
-        AddMember("player", playerBuffs)
-        for i = 1, n - 1 do AddMember(PARTY_UNITS_LIST[i] or ("party" .. i), playerBuffs) end
+        AddMember("player", playerBuffs, true)
+        for i = 1, n - 1 do AddMember(PARTY_UNITS_LIST[i] or ("party" .. i), playerBuffs, true) end
     end
 end
 
@@ -429,7 +439,8 @@ local function Missing(family, units, spell)
     for m = 1, memberCount do
         local member = members[m]
         if not (family.skip and family.skip[member.class]) and not (family.skipTanks and IsTank(member.unit))
-            and not Find(member.buffs, family.spells) and not (family.camp and member.buffs[family.camp])
+            and not (family.party and not member.near)
+            and not Find(member.buffs, family.auras or family.spells) and not (family.camp and member.buffs[family.camp])
             and not (stronger and Find(member.buffs, stronger)) then
             missing = missing + 1
             first = first or member.unit
@@ -446,9 +457,9 @@ local function RaidBuffs(list, playerBuffs)
     for _, family in ipairs(D.RAID) do
         local picked = Picked(family) and not (hideBlessings and family.class == "PALADIN")
         local spell = picked and Knows(family.spells)
-        if picked and (spell or not (own or family.talent) and classes[family.class]) then
+        if picked and (spell or not (own or family.talent) and (family.party and partyClasses or classes)[family.class]) then
             local units
-            if S.Get("raidBuffRange") then
+            if S.Get("raidBuffRange") and not family.party then
                 units = missingUnits[family.key]
                 if not units then units = {}; missingUnits[family.key] = units end
             end

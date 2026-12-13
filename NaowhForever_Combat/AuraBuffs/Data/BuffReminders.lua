@@ -116,6 +116,10 @@ D.RAID = {
         spells = { 25291, 19838, 19837, 19836, 19835, 19834, 19740, 25916, 25782,
             25290, 19854, 19853, 19852, 19850, 19742, 25918, 25894,
             20217, 25898, 19979, 19978, 19977, 25890 } },
+    { key = "windfury", name = "Windfury Totem", class = "SHAMAN", party = true, off = true,
+        skip = { MAGE = true, PRIEST = true, WARLOCK = true, HUNTER = true },
+        help = "Melee in your own party, when a shaman in that party could give it.",
+        spells = { 10614, 10613, 8512 }, auras = { 10612, 10609, 8515 } },
 }
 
 local raidFamily = {}

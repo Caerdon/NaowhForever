@@ -270,6 +270,7 @@ do
         UnitIsDeadOrGhost = function() return false end,
         UnitIsVisible = function() return true end,
         UnitIsUnit = function(a, b) return a == b or (b == "player" and a == "raid1") end,
+        GetRaidRosterInfo = function(i) return nil, 0, math.ceil(i / 5) end,
         C_Secrets = { ShouldAurasBeSecret = function() return false end },
         C_UnitAuras = { GetAuraDataByIndex = function(unit, i)
             state.reads = state.reads + 1
