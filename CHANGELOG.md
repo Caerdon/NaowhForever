@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Raid Reminders: text reminders with a spell show its icon before the words, sized to the text.
+  Turn it off with Spell Icon in the Text Reminders' settings (HUD Editor → Text Reminders → Settings).
+
 ## 2.1.1
 
 ### Fixed
