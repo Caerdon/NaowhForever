@@ -37,6 +37,9 @@ local STANDALONE_ON = C_AddOns.DoesAddOnExist(STANDALONE) and C_AddOns.GetAddOnE
 local TEXT_STANDALONE = "The separate NF Raid Tools addon is on, so Raid Tools here stays off. "
     .. "Disable NF Raid Tools in the AddOns list to use this one."
 local TEXT_PREFIX = "Raid Tools: "
+local NONE = {}
+
+local talentTree
 
 local GetSetting = S.Get
 
@@ -121,6 +124,42 @@ end
 function RT.CanLead()
     return UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
 end
+
+-- Forever has one spec per class; its three talent trees are the talent tree's groups, in the class's tab order.
+local function ReadTalentTree()
+    local configID = C_ClassTalents.GetActiveConfigID()
+    local config = configID and C_Traits.GetConfigInfo(configID)
+    local treeID = config and config.treeIDs and config.treeIDs[1]
+    if not treeID then return nil end
+    local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID) or NONE
+    local ids, spent = {}, {}
+    for i, group in ipairs(groups) do ids[i] = group.groupID end
+    for _, info in ipairs(C_Traits.GetGroupCurrencyInfo(configID, ids) or NONE) do
+        local currency = info.currencyInfos and info.currencyInfos[1]
+        spent[info.traitNodeGroupID] = currency and currency.spent or 0
+    end
+    local best, most = nil, 0
+    for i, group in ipairs(groups) do
+        local points = spent[group.groupID] or 0
+        if points > most then best, most = i, points end
+    end
+    return best
+end
+
+-- Read out of combat and kept, since reminders ask for it on ENCOUNTER_START.
+function RT.TalentTree()
+    if talentTree == nil and not InCombatLockdown() then talentTree = ReadTalentTree() end
+    return talentTree
+end
+
+local talentWatch = CreateFrame("Frame")
+talentWatch:RegisterEvent("TRAIT_CONFIG_UPDATED")
+talentWatch:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+talentWatch:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
+talentWatch:SetScript("OnEvent", function()
+    talentTree = nil
+    RT.TalentTree()
+end)
 
 local function OnLogin(self)
     self:UnregisterAllEvents()

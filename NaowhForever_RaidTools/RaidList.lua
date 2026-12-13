@@ -46,10 +46,11 @@ local BY_ROLE = {
 local SCHOOL = { MAGE = { [2] = "fire", [3] = "frost" }, WARLOCK = { "shadow", "shadow", "shadow" },
     PRIEST = { [3] = "shadow" }, DRUID = { "nature" }, SHAMAN = { "nature" } }
 local CASTER_CLASS = { MAGE = true, WARLOCK = true }
-local CASTER_SPEC = { DRUID = 1, SHAMAN = 1, PRIEST = 3 }
+local CASTER_TREE = { DRUID = 1, SHAMAN = 1, PRIEST = 3 }
+local HEALER_TREE = { PALADIN = { true }, PRIEST = { true, true }, DRUID = { [3] = true }, SHAMAN = { [3] = true } }
+local TANK_TREE = { WARRIOR = 3, PALADIN = 2 }
 local AGILITY_CLASS = { ROGUE = true, HUNTER = true, DRUID = true }
 local NO_WEAPON_BUFF = { HUNTER = true }
-local ROLE_FIELD = 5
 
 local events
 local inRaid, resting = false, false
@@ -64,24 +65,24 @@ function RaidList.On()
     return RT.On() and S.Get("raidList") == true
 end
 
-local function Role(class, index)
-    local role = index and select(ROLE_FIELD, C_SpecializationInfo.GetSpecializationInfo(index))
-    if role == "TANK" or role == "HEALER" then return role:lower() end
-    if CASTER_CLASS[class] or (index and CASTER_SPEC[class] == index) then return "caster" end
+local function Role(class, tree)
+    if (tree and TANK_TREE[class] == tree) or UnitGroupRolesAssigned("player") == "TANK" then return "tank" end
+    if tree and HEALER_TREE[class] and HEALER_TREE[class][tree] then return "healer" end
+    if CASTER_CLASS[class] or (tree and CASTER_TREE[class] == tree) then return "caster" end
     if AGILITY_CLASS[class] then return "agility" end
     return "strength"
 end
 
 local function Preset()
     local _, class = UnitClass("player")
-    local index = C_SpecializationInfo.GetSpecialization()
-    local role = Role(class, index)
+    local tree = RT.TalentTree()
+    local role = Role(class, tree)
     local keys = {}
     for _, key in ipairs(COMMON) do keys[#keys + 1] = key end
     for _, key in ipairs(BY_ROLE[role]) do
         if not (NO_WEAPON_BUFF[class] and key == "stones") then keys[#keys + 1] = key end
     end
-    local school = role == "caster" and index and SCHOOL[class] and SCHOOL[class][index]
+    local school = role == "caster" and tree and SCHOOL[class] and SCHOOL[class][tree]
     if school then table.insert(keys, #COMMON + 2, school) end
     local mana = ns.UsesMana()
     local list = {}
@@ -94,11 +95,16 @@ local function Preset()
     return list
 end
 
-local function Char()
+local function Char(save)
     local lists = RT.Data().raidLists
     local key = ns.CharKey(lists)
-    lists[key] = lists[key] or { entries = Preset() }
-    return lists[key]
+    local list = lists[key]
+    if not list then
+        list = { entries = Preset() }
+        -- Talents can be unreadable early in a login; a preset built then is kept only once it is edited.
+        if save or RT.TalentTree() then lists[key] = list end
+    end
+    return list
 end
 
 function RaidList.Entries()
@@ -106,7 +112,7 @@ function RaidList.Entries()
 end
 
 function RaidList.ResetToPreset()
-    Char().entries = Preset()
+    Char(true).entries = Preset()
     RT.Fire("RaidListChanged")
 end
 
@@ -121,7 +127,7 @@ function RaidList.Count(entry)
 end
 
 function RaidList.Add(id)
-    local list = RaidList.Entries()
+    local list = Char(true).entries
     for _, entry in ipairs(list) do
         if entry.item == id then return end
     end
@@ -130,7 +136,7 @@ function RaidList.Add(id)
 end
 
 function RaidList.Remove(index)
-    table.remove(RaidList.Entries(), index)
+    table.remove(Char(true).entries, index)
     RT.Fire("RaidListChanged")
 end
 

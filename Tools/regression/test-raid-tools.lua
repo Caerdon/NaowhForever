@@ -14,6 +14,21 @@ local Load = dofile("Tools/regression/load_files.lua")
 local checks = 0
 local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 
+local function Talents(env, frames, spent)
+    local groups, infos = {}, {}
+    for i, points in ipairs(spent) do
+        groups[i] = { groupID = 100 + i }
+        infos[i] = { traitNodeGroupID = 100 + i, currencyInfos = { { spent = points } } }
+    end
+    env.C_ClassTalents = { GetActiveConfigID = function() return 1 end }
+    env.C_Traits = { GetConfigInfo = function() return { treeIDs = { 7 } } end,
+        GetGroupDisplayInfoByTreeID = function() return groups end,
+        GetGroupCurrencyInfo = function() return infos end }
+    for _, frame in ipairs(frames) do
+        if frame.events.TRAIT_CONFIG_UPDATED then frame.script(frame, "TRAIT_CONFIG_UPDATED") end
+    end
+end
+
 local none = function() end
 
 local fixtures = 0
@@ -37,6 +52,7 @@ local function Fixture(standalone, extra, shared)
         return frame
     end
     env.C_SpellBook = { IsSpellKnown = function() return false end }
+    env.InCombatLockdown = function() return false end
     env.time = os.time
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
     local ns = { Print = none, AccountSettings = function() return account end, OnApply = none,
@@ -174,8 +190,6 @@ do
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
     RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
         Clear = none, Lock = none, IsUnlocked = none }
     local function Live()
@@ -281,8 +295,6 @@ do
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
     RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none, IsUnlocked = none }
     local function Add(phases, time)
         local alert = Alerts.New()
@@ -344,8 +356,6 @@ do
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
     RT.Display = { Show = function(r) shown[#shown + 1] = r end, Clear = none, Lock = none, IsUnlocked = none }
 
     local alert = Alerts.New()
@@ -413,8 +423,6 @@ do
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
     env.UnitGroupRolesAssigned = function() return "DAMAGER" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return 64 end }
     RT.Display = { Show = none, Clear = none, Lock = none, IsUnlocked = none }
 
     local long = Alerts.Parse("alert:Long;enc:3349;custom:1;when:long;castlen:10;")
@@ -443,6 +451,27 @@ do
     Check(not Waiting(4) and not events.events.CHAT_MSG_MONSTER_YELL, "the fight's end cancels them and stops listening")
 end
 
+-- Forever has one spec per class, so a Druid or Shaman is ranged by the talent tree with the most points.
+do
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    env.UnitClass = function() return "Druid", "DRUID" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    Talents(env, frames, { 11, 30, 10 })
+    Check(RT.Engine.Me().range == "melee", "a feral druid is melee")
+    Talents(env, frames, { 31, 0, 20 })
+    Check(RT.Engine.Me().range == "ranged", "a balance druid is ranged")
+    Talents(env, frames, { 0, 11, 40 })
+    Check(RT.Engine.Me().range == "ranged", "a resto druid is ranged without the healer role")
+    env.InCombatLockdown = function() return true end
+    Talents(env, frames, { 31, 0, 20 })
+    Check(RT.Engine.Me().range == "melee", "talents are not read in combat")
+    env.InCombatLockdown = function() return false end
+    Check(RT.Engine.Me().range == "ranged", "but are once it ends")
+    Talents(env, frames, {})
+    Check(RT.Engine.Me().range == "melee", "and one with no talent points is melee")
+end
+
 -- Only While Tanking the Boss: checked as the reminder comes up, against a boss of the fight the player holds,
 -- found on their target, focus, mouseover, a nameplate or what the group targets (Forever has no boss1).
 do
@@ -455,8 +484,6 @@ do
     env.UnitClass = function() return "Warrior", "WARRIOR" end
     env.UnitName = function() return "Tester" end
     env.UnitGroupRolesAssigned = function() return "TANK" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 3 end,
-        GetSpecializationInfo = function() return 73 end }
     env.strsplit = function(sep, text)
         local out = {}
         for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
@@ -726,8 +753,11 @@ do
     local List, S = RT.RaidList, RT.Settings
     local raid, shown = false, 0
     env.UnitClass = function() return "Mage", "MAGE" end
-    env.C_SpecializationInfo = { GetSpecialization = function() return 2 end,
-        GetSpecializationInfo = function() return nil, nil, nil, nil, "DAMAGER" end }
+    env.UnitGroupRolesAssigned = function() return "NONE" end
+    Talents(env, frames, {})
+    Check(#List.Entries() > 0 and RT.Data().raidLists["Tester-Realm"] == nil,
+        "a preset built before talents are readable is not saved")
+    Talents(env, frames, { 0, 31, 20 })
     env.IsInRaid = function() return raid end
     local resting = false
     env.IsResting = function() return resting end
