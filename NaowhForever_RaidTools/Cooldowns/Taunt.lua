@@ -95,6 +95,7 @@ function CD.TauntAlert(who, name, class, spell, left)
     local cfg = Cfg()
     local taunt = TAUNTS[spell]
     if not taunt or not cfg.enabled or (not CD.IsSecret(name) and name == nil) then return end
+    if who ~= "sample" and not CD.ShowHere(cfg.showIn) then return end
     local key = who .. ":" .. spell
     local now = GetTime()
     if last[key] and now - last[key] < REPEAT_GAP then return end

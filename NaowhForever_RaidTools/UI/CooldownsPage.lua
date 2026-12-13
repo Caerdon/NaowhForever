@@ -45,6 +45,8 @@ local SORT = Choices({ "Class", "Spell", "Player" })
 local WATCH = Choices({ "Kick block", "My focus" }, { "Kick Block", "My Focus" })
 local SIDES = Choices({ "Top", "Bottom", "Left", "Right" })
 local SOUNDS = Choices(CD.Media.SOUND_NAMES)
+local WHERE = Choices({ "raid", "group", "always" }, { "Raids", "Any Group", "Anywhere" })
+local TAUNT_WHERE = Choices({ "party", "raid", "both" }, { "Groups", "Raids", "Groups & Raids" })
 
 local OFF_WHY = "Turn on Raid Tools"
 local UNAVAILABLE_WHY = "Your game client can't read cooldown timers exactly, so the list can't run"
@@ -95,7 +97,7 @@ listPage:Card({
     rows = {
         { key = "sort", label = "Sort By", choice = SORT },
         { key = "showSelf", label = "Include My Own", toggle = true },
-        { key = "groupOnly", label = "Only in a Group", toggle = true },
+        { key = "showIn", label = "Show In", choice = WHERE },
         { key = "talents", label = "Read Talents", toggle = true,
           help = "Shortens a cooldown by the talents its caster has." },
         { key = "tooltip", label = "Spell Tooltips", toggle = true },
@@ -186,6 +188,8 @@ Settings.Page(CD.TAUNT_PAGE, CD.SettingsStore("taunt")):Card({
     help = "Counts down the seconds an AOE taunt holds the mobs. Other players' taunts need the Raid Cooldowns list on with Challenging Shout and Challenging Roar ticked. Place it in the HUD Editor.",
     rows = {
         { key = "textSize", label = "Text Size", slider = TAUNT_TEXT_RANGE },
+        { key = "showIn", label = "Show In", choice = TAUNT_WHERE,
+          help = "Groups means a party. Raids means inside a raid." },
         { key = "anyone", label = "Anyone's Taunt", toggle = true,
           help = "Plays the sound and words for anyone's AOE taunt, not only yours." },
         { key = "sound", label = "Sound", choice = SOUNDS },

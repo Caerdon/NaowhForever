@@ -27,14 +27,15 @@ local PAGE_NAME = "Raid Cooldowns"
 local STORES = {
     cds = UI.ModuleSettings("raidCooldowns", { enabled = F.raidCooldowns.enabled,
         pos = { point = "TOPLEFT", relPoint = "CENTER", x = -420, y = 160 }, scale = 1, size = 24, spacing = 2,
-        textSize = 12, rows = 20, showSelf = true, groupOnly = true, showTimer = true, tooltip = false,
+        textSize = 12, rows = 20, showSelf = true, showIn = "raid", showTimer = true, tooltip = false,
         clickWhisper = true, talents = true, off = {}, order = {}, sort = "Class" }),
     pi = UI.ModuleSettings("raidPowerInfusion", { enabled = F.raidPowerInfusion.enabled, sound = true, showTime = 10,
         target = "", priest = "", pos = { point = "TOP", relPoint = "TOP", x = 0, y = -180 } }),
     innervate = UI.ModuleSettings("raidInnervate", { enabled = F.raidInnervate.enabled, sound = true, showTime = 10,
         target = "", druid = "", pos = { point = "TOP", relPoint = "TOP", x = 0, y = -280 } }),
     taunt = UI.ModuleSettings("raidTaunts", { enabled = F.raidTaunts.enabled, textSize = 26, speak = false,
-        speakText = "Taunt", sound = NONE, anyone = true, pos = { point = "TOP", relPoint = "TOP", x = 0, y = -260 } }),
+        speakText = "Taunt", sound = NONE, anyone = true, showIn = "raid",
+        pos = { point = "TOP", relPoint = "TOP", x = 0, y = -260 } }),
     interrupt = UI.ModuleSettings("raidInterrupts", { enabled = F.raidInterrupts.enabled, note = "",
         watch = "Kick block", plate = false, plateAnchor = "Top", plateX = 0, plateY = 0, sound = "Raid warning",
         speak = false, speakText = "Kick", showBar = false, showName = true, font = "", texture = "", width = 100,
@@ -101,6 +102,17 @@ end
 
 function CD.Settings()
     return settings
+end
+
+function CD.ShowHere(where)
+    if where == "always" then return true end
+    if where == "group" then return IsInGroup() end
+    local _, kind = IsInInstance()
+    local inRaid = kind == "raid"
+    local inParty = IsInGroup() and not IsInRaid()
+    if where == "party" then return inParty end
+    if where == "both" then return inParty or inRaid end
+    return inRaid
 end
 
 function CD.SettingsStore(name)

@@ -2485,8 +2485,7 @@ end
 
 local function Live(cfg)
     if not cfg.enabled or unavailable or failed or not built then return false end
-    if cfg.groupOnly ~= false and not IsInGroup() then return false end
-    return true
+    return CD.ShowHere(cfg.showIn)
 end
 
 local function Member(s)
@@ -2605,6 +2604,9 @@ end
 local ApplySoon = CD.Coalesce(Apply)
 
 CD.OnReady(function()
+    local db = CD.SettingsStore("cds").DB()
+    if db.groupOnly == false and db.showIn == nil then db.showIn = "always" end
+    db.groupOnly = nil
     evt:RegisterEvent("PLAYER_ENTERING_WORLD")
     ApplySoon()
 end)
