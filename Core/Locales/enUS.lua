@@ -5871,6 +5871,7 @@ L["This profile is too big to share."] = true
 L["This rare dropped it for you."] = true
 L["This session is already rolling."] = true
 L["This set holds %s."] = true
+L["This string has no raid reminders."] = true
 L["This string is from a newer Naowh Forever: update first."] = true
 L["This string is too big."] = true
 L["This week you can reach rank %d of %d; the faint ranks open in the weeks to come."] = true
