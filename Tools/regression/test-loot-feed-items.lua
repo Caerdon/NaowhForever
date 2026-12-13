@@ -30,6 +30,7 @@ function methods:IsShown() return self.shown end
 function methods:GetParent() return self.parent end
 function methods:SetText(t) self.text = t end
 function methods:SetColor(r, g, b) self.color = { r, g, b } end
+function methods:SetTexture(t) self.texture = t end
 function methods:CreateTexture() return New("Texture", self) end
 function methods:CreateFontString() return New("FontString", self) end
 function methods:CreateAnimationGroup() return New("AnimationGroup", self) end
@@ -318,5 +319,65 @@ Click()
 ctrl = false
 check("Ctrl+Right-click starts again", not Tip():find("Items at auction", 1, true))
 S.Set("lootFeedGPHBox", false)
+
+local QUEST_BANG = "Interface\\ContainerFrame\\UI-Icon-QuestBang"
+local QUEST_BORDER = "Interface\\ContainerFrame\\UI-Icon-QuestBorder"
+local QUEST_CLASS = 12
+local bagItems, questInfo, classes, lookups = {}, {}, {}, 0
+env.Enum.ItemClass = { Questitem = QUEST_CLASS }
+env.BACKPACK_CONTAINER, env.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0, 4
+env.ColorManager = { GetColorDataForBagItemQuality = function() return { r = 1, g = 1, b = 1 } end }
+env.C_Container = {
+    GetContainerNumSlots = function(id) return id == 0 and 16 or 0 end,
+    GetContainerItemID = function(_, slot) lookups = lookups + 1 return bagItems[slot] end,
+    GetContainerItemQuestInfo = function(_, slot) return questInfo[slot] or { isQuestItem = false } end,
+}
+env.C_Item.GetItemInfoInstant = function(link)
+    local id = tonumber(link:match("item:(%d+)"))
+    return id, nil, nil, nil, nil, classes[id] or 7
+end
+local function Line(link)
+    for _, f in ipairs(Lines()) do if f.link == link then return f end end
+end
+local function Settle() events.scripts.OnEvent(events, "BAG_UPDATE_DELAYED") end
+local STARTER, OBJECTIVE, PLAIN, LATE = "|Hitem:9001::::|h[Starter]|h", "|Hitem:9002::::|h[Objective]|h",
+    "|Hitem:9003::::|h[Plain]|h", "|Hitem:9004::::|h[Late]|h"
+bagItems[3], questInfo[3] = 9001, { isQuestItem = false, questID = 50, isActive = false }
+bagItems[4], questInfo[4] = 9002, { isQuestItem = true, isActive = false }
+bagItems[5] = 9003
+classes[9004] = QUEST_CLASS
+S.Set("lootFeedQualityBorder", true)
+
+Loot(STARTER)
+check("Quest Item Border off: no quest mark", not Line(STARTER).questMark.shown)
+check("and the bags are not searched", lookups == 0)
+check("the quality border shows as before", Line(STARTER).qualityBorder._frame.shown)
+
+S.Set("lootFeedQuestBorder", true)
+Loot(OBJECTIVE)
+Loot(PLAIN)
+Loot(LATE)
+local objective = Line(OBJECTIVE)
+check("an item needed for a quest gets the quest border",
+    objective.questMark.shown and objective.questMark.texture == QUEST_BORDER)
+check("in place of the quality border", not objective.qualityBorder._frame.shown)
+check("an ordinary item keeps only its quality border",
+    not Line(PLAIN).questMark.shown and Line(PLAIN).qualityBorder._frame.shown)
+check("a Quest item not in the bags yet is marked from its class",
+    Line(LATE).questMark.shown and Line(LATE).questMark.texture == QUEST_BORDER)
+
+bagItems[6], questInfo[6] = 9004, { isQuestItem = false, questID = 51, isActive = false }
+Settle()
+check("once the bags settle, a quest it starts shows the !", Line(LATE).questMark.texture == QUEST_BANG)
+check("the line loaded before the switch is marked then too",
+    Line(STARTER).questMark.shown and Line(STARTER).questMark.texture == QUEST_BANG)
+
+questInfo[6].isActive = true
+Settle()
+check("a quest already taken shows the border", Line(LATE).questMark.texture == QUEST_BORDER)
+
+S.Set("lootFeedQuestBorder", false)
+check("turning it off takes the marks away", not Line(LATE).questMark.shown and not objective.questMark.shown)
+check("and the quality borders come back", objective.qualityBorder._frame.shown)
 
 print(("test-loot-feed-items: %d checks passed"):format(checks))

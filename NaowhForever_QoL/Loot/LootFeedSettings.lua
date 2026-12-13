@@ -28,6 +28,7 @@ local TEXT_EDIT = ns.L("Edit the Feed")
 local TEXT_LINES_SHOW = ns.L("Lines Show")
 local TEXT_GLOW = ns.L("Glow")
 local TEXT_QUALITY_BORDER = ns.L("Quality Border")
+local TEXT_QUEST_BORDER = ns.L("Quest Item Border")
 
 local Group = ns.Shared.Settings.Group
 local QUALITY = { { [0] = "Poor", [1] = "Common", [2] = "Uncommon", [3] = "Rare", [4] = "Epic" }, { 0, 1, 2, 3, 4 } }
@@ -241,6 +242,7 @@ local function LineMenu(_, root)
     root:CreateDivider()
     root:CreateCheckbox(TEXT_GLOW, Toggled, Toggle, "lootFeedGlow")
     root:CreateCheckbox(TEXT_QUALITY_BORDER, Toggled, Toggle, "lootFeedQualityBorder")
+    root:CreateCheckbox(TEXT_QUEST_BORDER, Toggled, Toggle, "lootFeedQuestBorder")
     for i = 1, #RADIOS do
         local radio = RADIOS[i]
         root:CreateDivider()
@@ -514,5 +516,7 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
         { key = "lootFeedGlow", label = "Glow", toggle = true, help = "A soft glow beside each icon." },
         { key = "lootFeedQualityBorder", label = "Quality Border", toggle = true,
           help = "Edges each item's icon in its quality color." },
+        { key = "lootFeedQuestBorder", label = "Quest Item Border", toggle = true,
+          help = "Marks quest items like your bags do, with a ! on items that start a quest." },
     },
 })

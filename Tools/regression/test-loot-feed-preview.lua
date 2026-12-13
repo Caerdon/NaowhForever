@@ -256,9 +256,9 @@ menu.gen(nil, root)
 local function Item(label) for _, item in ipairs(items) do if item.label == label then return item end end end
 local labels = {}
 for _, item in ipairs(items) do if item.kind ~= "title" then labels[#labels + 1] = item.label end end
-check("the menu lists what lines show, Glow, Quality Border, Style, Outline and Growth Direction",
+check("the menu lists what lines show, Glow, Quality Border, Quest Item Border, Style, Outline and Growth Direction",
     table.concat(labels, ",")
-    == "Show Money,Show Quest Rewards,Show Reputation,Show Kill Experience,Glow,Quality Border,Dark,Light,None,"
+    == "Show Money,Show Quest Rewards,Show Reputation,Show Kill Experience,Glow,Quality Border,Quest Item Border,Dark,Light,None,"
     .. "Shadow,Outline,Thick Outline,Up,Down")
 check("the menu passes each setting's key, so it makes no closures",
     Item("Show Reputation").data == "lootFeedRep" and Item("Glow").data == "lootFeedGlow"

@@ -80,7 +80,7 @@ local S = UI.ModuleSettings("qol", {
     spellEfficiencyShow = "all",
     lootFeed = F.lootFeed, lootFeedMoney = true, lootFeedXP = false, lootFeedQuality = 1,
     lootFeedQuest = true, lootFeedRep = false,
-    lootFeedCount = 6, lootFeedFade = 5, lootFeedStyle = "dark", lootFeedGlow = false, lootFeedQualityBorder = false,
+    lootFeedCount = 6, lootFeedFade = 5, lootFeedStyle = "dark", lootFeedGlow = false, lootFeedQualityBorder = false, lootFeedQuestBorder = false,
     lootFeedValue = true, lootFeedBank = true, lootFeedPrice = "vendor", lootFeedGPH = false,
     lootFeedGPHBox = false,
     lootRolls = F.lootRolls, lootRollsExpanded = false, lootRollsScale = 1,

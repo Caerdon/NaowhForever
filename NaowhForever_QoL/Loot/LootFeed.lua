@@ -8,6 +8,8 @@ local COIN_ICON = "Interface\\Icons\\INV_Misc_Coin_02"
 local XP_ICON = "Interface\\Icons\\INV_Misc_Book_11"
 local QUEST_ICON = "Interface\\GossipFrame\\ActiveQuestIcon"
 local REP_ICON = "Interface\\Icons\\INV_BannerPVP_02"
+local QUEST_BANG = "Interface\\ContainerFrame\\UI-Icon-QuestBang"
+local QUEST_BORDER = "Interface\\ContainerFrame\\UI-Icon-QuestBorder"
 local XP_COLOR, REP_COLOR = "|cffb48ef9", "|cff4fc3f7"
 local STYLES = {
     dark  = { bg = { 0.05, 0.05, 0.06, 0.8 }, edge = { 0, 0, 0, 1 } },
@@ -125,6 +127,8 @@ function Look.NewRow(parent)
 
     row.qualityBorder = ns.Border(row)
     row.qualityBorder._frame:SetAllPoints(row.icon)
+    row.questMark = row:CreateTexture(nil, "ARTWORK", nil, 1)
+    row.questMark:SetAllPoints(row.icon)
 
     row.bags = ns.Font(row, BAGS_SIZE, "OUTLINE")
     row.bags:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMLEFT", BAGS_INSET, BAGS_INSET)
@@ -153,13 +157,20 @@ end
 
 function Look.QualityBorder(row)
     local edge = row.qualityBorder
-    local color = row.quality and S.Get("lootFeedQualityBorder") and ColorManager.GetColorDataForBagItemQuality(row.quality)
+    local marked = S.Get("lootFeedQuestBorder") and row.questTexture
+    local color = not marked and row.quality and S.Get("lootFeedQualityBorder") and ColorManager.GetColorDataForBagItemQuality(row.quality)
     if color then
         edge:SetColor(color.r, color.g, color.b)
         edge._frame:Show()
     else
         edge._frame:Hide()
     end
+end
+
+function Look.QuestMark(row)
+    local texture = S.Get("lootFeedQuestBorder") and row.questTexture
+    if texture then row.questMark:SetTexture(texture) end
+    row.questMark:SetShown(texture and true or false)
 end
 
 function Look.StyleRow(row)
@@ -179,6 +190,7 @@ function Look.StyleRow(row)
     end
     row.glow:SetShown(S.Get("lootFeedGlow"))
     Look.QualityBorder(row)
+    Look.QuestMark(row)
     local size, font, outline = S.Get("lootFeedFontSize"), S.Get("lootFeedFont"), S.Get("lootFeedOutline")
     local shadow = bare and "none" or "card"
     Look.Size(row, S.Get("lootFeedWidth"), S.Get("lootFeedHeight"))
@@ -222,9 +234,10 @@ function Look.Coins(row, copper)
     end
 end
 
-function Look.Fill(row, icon, name, value, bags, copper, quality)
+function Look.Fill(row, icon, name, value, bags, copper, quality, quest)
     row.icon:SetTexture(icon)
     row.quality = quality
+    row.questTexture = quest
     row.name:SetText(name)
     row.value:SetText(value or "")
     row.bags:SetText(bags or "")
@@ -448,9 +461,9 @@ local function NewRow()
     return row
 end
 
-local function Push(icon, name, value, bags, link, copper, quality)
+local function Push(icon, name, value, bags, link, copper, quality, quest)
     local row = table.remove(pool) or NewRow()
-    Look.Fill(row, icon, name, value, bags, copper, quality)
+    Look.Fill(row, icon, name, value, bags, copper, quality, quest)
     Look.StyleRow(row)
     row.link = link
     row:EnableMouse(link ~= nil)
@@ -471,12 +484,28 @@ local function Owned(link)
     return count
 end
 
+local function QuestTexture(link)
+    local itemID, _, _, _, _, classID = C_Item.GetItemInfoInstant(link)
+    for bag = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            if C_Container.GetContainerItemID(bag, slot) == itemID then
+                local quest = C_Container.GetContainerItemQuestInfo(bag, slot)
+                if quest.questID and not quest.isActive then return QUEST_BANG end
+                if quest.questID or quest.isQuestItem then return QUEST_BORDER end
+                return nil
+            end
+        end
+    end
+    if classID == Enum.ItemClass.Questitem then return QUEST_BORDER end
+end
+
 local function OnItem(link, count)
     local item = Item:CreateFromItemLink(link)
     if item:IsItemEmpty() then return end
     item:ContinueOnItemLoad(function()
         local _, _, quality, _, _, _, _, _, _, texture, sellPrice = C_Item.GetItemInfo(link)
         if not quality or quality < S.Get("lootFeedQuality") then return end
+        local quest = S.Get("lootFeedQuestBorder") and QuestTexture(link) or nil
         local worth = UnitPrice(link, sellPrice) * count
         AddSessionItem(link, count, worth, sellPrice)
         local bags = Owned(link)
@@ -492,7 +521,7 @@ local function OnItem(link, count)
             if row.link == link then
                 row.count, row.worth = row.count + count, row.worth + worth
                 Look.Fill(row, texture, Named(row.count), nil, bags,
-                    S.Get("lootFeedValue") and row.worth or nil, quality)
+                    S.Get("lootFeedValue") and row.worth or nil, quality, quest)
                 row.appear:SetFromAlpha(1)
                 row.fade:SetStartDelay(S.Get("lootFeedFade"))
                 row.anim:Restart()
@@ -501,7 +530,7 @@ local function OnItem(link, count)
             end
         end
         local row = Push(texture, Named(count), nil, bags, link,
-            S.Get("lootFeedValue") and worth or nil, quality)
+            S.Get("lootFeedValue") and worth or nil, quality, quest)
         row.count, row.worth = count, worth
     end)
 end
@@ -511,6 +540,11 @@ local function RefreshBags()
         if row.link then
             local bags = Owned(row.link)
             row.bags:SetText(bags > 0 and bags or "")
+            if S.Get("lootFeedQuestBorder") then
+                row.questTexture = QuestTexture(row.link)
+                Look.QualityBorder(row)
+                Look.QuestMark(row)
+            end
         end
     end
 end
