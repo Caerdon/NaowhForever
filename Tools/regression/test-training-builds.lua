@@ -40,6 +40,8 @@ local function Fixture(o)
         C_Spell = { GetSpellName = function(id) return SPELL_NAMES[id] or ("Talent " .. id) end },
         wipe = function(t) for k in pairs(t) do t[k] = nil end end,
         GetClassInfo = function(id) return ({ [1] = "Warrior", [8] = "Mage" })[id] end,
+        C_SpecializationInfo = { GetActiveSpecGroup = o.getGroup or function() return 1 end,
+            GetCombatConfigIDForSpecGroup = o.getCombatConfig or function() return o.config end },
         C_ClassTalents = { GetActiveConfigID = function() return o.config end },
         C_Traits = {
             GetNodeInfo = function(_, node)
@@ -229,7 +231,7 @@ Case("legacy built-in follows migrate only to the matching class and preserve re
     local migrated = account.trainingFollow["Player-Mage"]
     assert(migrated ~= legacy and migrated.spent == 5, "reset history was lost or shared")
     mage.T.LearnFollowed()
-    assert(asked == 1 and migrated.spent == 0 and legacy.spent == 5, "reset history was ignored or shared")
+    assert(asked == 1 and migrated.spent == 5 and legacy.spent == 5, "reset history was ignored or shared")
     local other = Fixture({ account = account, guid = "Player-OtherMage" })
     assert(other.T.Followed() == TREE[8][1] and account.trainingFollow["Player-OtherMage"].spent == 5,
         "a second same-name mage could not migrate independently")
@@ -286,6 +288,119 @@ Case("early calls without a GUID or name never persist or consume legacy choices
         assert(t.T.Followed() == TREE[8][1] and o.account.trainingFollow["Player-Ready"] ~= legacy,
             "migration did not retry once identity was ready")
     end
+end)
+
+Case("both talent groups keep their own follow choice, including an explicit stop", function()
+    local group = 2
+    local legacy = { class = 8, key = "naowh1", spent = 5 }
+    local account = { trainingFollow = { ["Me-Realm"] = legacy } }
+    local t = Fixture({ account = account, getGroup = function() return group end })
+    assert(t.T.Followed() == nil and account.trainingFollow["Player-1-Me"] == nil, "secondary migrated legacy")
+    local index = t.T.NewBuild(8, "Secondary")
+    local build = t.T.Builds(8)[index]
+    t.T.Follow(8, build)
+    assert(t.T.Followed() == build, "secondary choice")
+    group = 1
+    assert(t.T.Followed() == TREE[8][1], "primary did not migrate legacy")
+    group = nil
+    assert(t.T.Followed() == nil, "unknown group fell back to primary")
+    t.T.Follow(8, build)
+    t.T.Follow(8, nil)
+    group = 1
+    assert(t.T.Followed() == TREE[8][1], "unknown group overwrote primary")
+    group = 2
+    assert(t.T.Followed() == build, "unknown group overwrote secondary")
+    t.T.Follow(8, nil)
+    assert(t.T.Followed() == nil and account.trainingFollow["Player-1-Me:2"] == false, "secondary still follows")
+    group = 1
+    assert(t.T.Followed() == TREE[8][1] and legacy.spent == 5, "primary was stopped along with secondary")
+end)
+
+Case("deleting a build clears both spec slots and leaves other builds followed", function()
+    local group = 1
+    local account = {}
+    local t = Fixture({ account = account, getGroup = function() return group end })
+    local index = t.T.NewBuild(8, "Shared")
+    local shared = t.T.Builds(8)[index]
+    t.T.Follow(8, shared)
+    group = 2
+    t.T.Follow(8, shared)
+    local alt = Fixture({ account = account, guid = "Player-Alt" })
+    alt.T.Follow(8, TREE[8][1])
+    t.T.DeleteBuild(8, shared)
+    assert(t.T.Followed() == nil and account.trainingFollow["Player-1-Me:2"] == false, "secondary still follows")
+    group = 1
+    assert(t.T.Followed() == nil and account.trainingFollow["Player-1-Me"] == false, "primary still follows")
+    assert(alt.T.Followed() == TREE[8][1], "deletion stopped an unrelated follower")
+end)
+
+Case("a reset prompt stays tied to its talent group and cannot spend points after a switch", function()
+    local group, ranks, prompts = 1, { [13] = 5 }, {}
+    local account = {}
+    local o = { account = account, config = 1, ranks = ranks, getGroup = function() return group end,
+        confirm = function(_, yes, no) prompts[#prompts + 1] = { yes = yes, no = no } end }
+    local t = Fixture(o)
+    local primary = TREE[8][1]
+    local index = t.T.NewBuild(8, "Secondary")
+    local secondary = t.T.Builds(8)[index]
+    secondary.points = { 15 }
+    t.T.Follow(8, primary)
+    t.T.LearnFollowed()
+    group, o.config, ranks[13] = 2, 2, nil
+    t.T.Follow(8, secondary)
+    t.T.LearnFollowed()
+    assert(#prompts == 0 and account.trainingFollow["Player-1-Me:2"].spent == 0, "secondary inherited primary history")
+
+    group, o.config, o.points = 1, 1, 30
+    t.T.LearnFollowed()
+    assert(#prompts == 1 and t.Commits() == 0, "primary reset learned without asking")
+    group, o.config = 2, 2
+    t.T.CancelFollowPrompt()
+    prompts[1].yes()
+    prompts[1].no()
+    assert(t.Commits() == 0 and t.T.Followed() == secondary, "stale primary prompt affected secondary")
+    t.T.LearnFollowed()
+    assert(t.Bought() == "15", "secondary follow was blocked after switching")
+    group, o.config = 1, 1
+    t.T.LearnFollowed()
+    assert(#prompts == 2 and t.Commits() == 1, "return skipped the abandoned primary reset")
+    prompts[1].yes()
+    assert(t.Commits() == 1, "old prompt spent points after returning to primary")
+    prompts[2].yes()
+    assert(t.Commits() == 2 and t.T.Followed() == primary, "current primary prompt did not learn")
+end)
+
+Case("automatic spending and reset prompts require the active group's config", function()
+    local config, prompts = 1, {}
+    local o = { config = 2, ranks = { [13] = 5 }, points = 30,
+        getCombatConfig = function(group)
+            assert(group == 1, "asked for the wrong group's config")
+            return config
+        end,
+        confirm = function(_, yes, no) prompts[#prompts + 1] = { yes = yes, no = no } end }
+    local t = Fixture(o)
+    local build = TREE[8][1]
+    t.T.Follow(8, build)
+    t.T.LearnFollowed()
+    assert(t.Commits() == 0 and #prompts == 0, "auto-spent in a stale config")
+    o.points, o.config = 0, 1
+    t.T.LearnFollowed()
+    o.ranks[13], o.points = 0, 30
+    t.T.LearnFollowed()
+    assert(#prompts == 1 and t.Commits() == 0, "expected a reset prompt")
+    config = nil
+    prompts[1].yes()
+    assert(t.Commits() == 0, "accepted reset while group's config was unavailable")
+    config = 1
+    t.T.LearnFollowed()
+    assert(#prompts == 2 and t.Commits() == 0, "lost reset history after stale callback")
+    config = 2
+    prompts[2].no()
+    assert(t.T.Followed() == build, "declined reset while the active config was stale")
+    config = 1
+    t.T.LearnFollowed()
+    prompts[3].yes()
+    assert(t.Commits() == 1, "matching config did not allow spending")
 end)
 
 Case("saving your talents lists them row by row, each up to its ranks", function()

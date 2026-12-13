@@ -67,9 +67,12 @@ view files and the window share.
 
 ## Why
 
-- Followed builds use GUIDs in `trainingFollow` to separate same-name characters. Legacy
-  name-realm entries are copied only for a matching class and retained for other characters.
-  `false` marks a stopped or empty choice so migration cannot restore an old selection.
+- The Builds tab follows or stops a build for the active talent spec. Each spec keeps its own
+  choice and talent reset history. Switching specs updates the planner and talent overlay.
+- In `trainingFollow`, the primary spec uses the character GUID and the secondary spec uses
+  that GUID with a `:2` suffix. Legacy name-realm entries are copied to the primary spec for
+  a matching class and retained for other characters. `false` marks a stopped or empty choice
+  so migration cannot restore an old selection.
 - The on/off switches' defaults (`enabled`, `levelUpToast`, `trainerPanel`, `spellbook`, `demonBooks`,
   `petAbilities`) are read from
   `ns.FEATURES.training`; the Trainer Popup card's switch belongs to the QoL store, and QoL's `Questing/Trainer.lua` declares

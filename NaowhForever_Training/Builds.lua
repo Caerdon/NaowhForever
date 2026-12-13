@@ -11,6 +11,7 @@ local Changed = Training.Changed
 local BUILD_PREFIX = "!NFB1!"
 local MAX_POINTS = C.MAX_POINTS
 local LEVEL, SPELL = C.ENTRY_LEVEL, C.ENTRY_SPELL
+local PRIMARY_SPEC, SECONDARY_SPEC = 1, 2
 local MAX_SKIPS = 1000
 local ROW_POINTS = 5
 local NODE_SPELL, NODE_RANKS, NODE_ROW, NODE_COLUMN, NODE_NEEDS = C.NODE_SPELL, C.NODE_RANKS, C.NODE_ROW, C.NODE_COLUMN, 6
@@ -40,7 +41,8 @@ local TEXT_POINT, TEXT_POINTS = ns.L("point"), ns.L("points")
 local TEXT_RESET_ASK = ns.L("Your talent points were refunded. Learn %s again?")
 local TEXT_LEARN_AGAIN, TEXT_STOP_FOLLOW = ns.L("Learn Again"), ns.L("Stop Following")
 
-local learning, asking = false, false
+local learning = false
+local resetPrompt
 local pruned = {}
 local pendingFollow = {}
 local MainSpec
@@ -393,29 +395,46 @@ end
 Training.BuildKey = BuildKey
 
 local function FollowSlot()
+    local group = C_SpecializationInfo.GetActiveSpecGroup()
+    if group ~= PRIMARY_SPEC and group ~= SECONDARY_SPEC then return nil end
+
     local guid = UnitGUID("player")
-    if not guid then return pendingFollow, "player" end
+    if not guid then return pendingFollow, group, group end
     local follows = Characters("trainingFollow")
+    if group == SECONDARY_SPEC then return follows, guid .. ":" .. group, group end
     if follows[guid] == nil then
         local legacy = follows[CharKey()]
         local _, _, classID = UnitClass("player")
         follows[guid] = legacy and legacy.class == classID
             and { class = legacy.class, key = legacy.key, spent = legacy.spent } or false
     end
-    return follows, guid
+    return follows, guid, group
 end
 
-function Training.Followed()
-    local follows, key = FollowSlot()
-    local followed = follows[key]
+local function FindFollowedBuild(followed)
     if not followed then return nil end
     for _, build in ipairs(Training.Builds(followed.class)) do
         if BuildKey(followed.class, build) == followed.key then return build, followed.class end
     end
 end
 
+function Training.Followed()
+    local follows, key = FollowSlot()
+    return FindFollowedBuild(follows and follows[key])
+end
+
+function Training.CancelFollowPrompt()
+    local prompt = resetPrompt
+    resetPrompt = nil
+    if prompt and prompt.dimmer and prompt.dimmer.onClose == prompt.decline then
+        prompt.dimmer:Hide()
+    end
+end
+
 function Training.Follow(classID, build)
     local follows, key = FollowSlot()
+    if not follows then return end
+    Training.CancelFollowPrompt()
     follows[key] = build and { class = classID, key = BuildKey(classID, build) } or false
     Training.Apply()
     Changed()
@@ -436,33 +455,73 @@ local function Spent(classID)
     return Training.Spent(ranks)
 end
 
+local function ActiveFollowConfig(group)
+    local config = C_ClassTalents.GetActiveConfigID()
+    if not config or C_SpecializationInfo.GetCombatConfigIDForSpecGroup(group) ~= config then return nil end
+    return config
+end
+
+local function AskToLearnAgain(follows, key, followed, config, build, classID)
+    local prompt = { followed = followed, config = config }
+    local function StillFollowing()
+        if resetPrompt ~= prompt then return false end
+        resetPrompt = nil
+        local activeFollows, activeKey, activeGroup = FollowSlot()
+        return activeFollows == follows and activeKey == key and follows[key] == followed
+            and ActiveFollowConfig(activeGroup) == config
+    end
+    local function Accept()
+        if not StillFollowing() then return end
+        followed.spent = Spent(classID)
+        LearnAndPrint(classID, build)
+    end
+    local function Decline()
+        if StillFollowing() then Training.Follow(classID, nil) end
+    end
+
+    prompt.decline = Decline
+    resetPrompt = prompt
+    local _, dimmer = ns.Confirm(TEXT_RESET_ASK:format(build.name), Accept, Decline, TEXT_LEARN_AGAIN, TEXT_STOP_FOLLOW)
+    prompt.dimmer = dimmer
+end
+
 function Training.LearnFollowed()
-    local build, classID = Training.Followed()
-    if not build or asking or not ns.TrainingBuilds[classID] then return end
-    local follows, key = FollowSlot()
-    local followed = follows[key]
+    if learning then return end
+    local follows, key, group = FollowSlot()
+    local followed = follows and follows[key]
+    local build, classID = FindFollowedBuild(followed)
+    if not build or not ns.TrainingBuilds[classID] then return end
+    local config = ActiveFollowConfig(group)
+    if not config then return end
+    if resetPrompt then
+        if resetPrompt.followed == followed and resetPrompt.config == config then return end
+        Training.CancelFollowPrompt()
+    end
+
     local now, before = Spent(classID), followed.spent
-    if now then followed.spent = now end
     if now and before and now < before then
-        asking = true
-        ns.Confirm(TEXT_RESET_ASK:format(build.name), function()
-            asking = false
-            LearnAndPrint(classID, build)
-        end, function()
-            asking = false
-            Training.Follow(classID, nil)
-        end, TEXT_LEARN_AGAIN, TEXT_STOP_FOLLOW)
+        AskToLearnAgain(follows, key, followed, config, build, classID)
         return
     end
+    if now then followed.spent = now end
     LearnAndPrint(classID, build)
 end
 
 function Training.DeleteBuild(classID, build)
     local key = BuildKey(classID, build)
-    local follows = Account("trainingFollow")
-    for char, followed in pairs(follows) do
-        if followed and followed.class == classID and followed.key == key then follows[char] = false end
+    local function ClearFollowers(follows)
+        for slot, followed in pairs(follows) do
+            if followed and followed.class == classID and followed.key == key then
+                if resetPrompt and resetPrompt.followed == followed then Training.CancelFollowPrompt() end
+                follows[slot] = false
+            end
+        end
     end
+    local accountFollows = Account("trainingFollow")
+    local characterFollows = Characters("trainingFollow")
+    ClearFollowers(accountFollows)
+    if characterFollows ~= accountFollows then ClearFollowers(characterFollows) end
+    ClearFollowers(pendingFollow)
     local saved = Saved(classID)
     for i, b in ipairs(saved) do
         if b == build then

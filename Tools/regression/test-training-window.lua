@@ -198,6 +198,7 @@ local env = setmetatable({
     C_SpellBook = { IsSpellKnown = function() return false end },
     C_Item = {},
     C_ClassTalents = { GetActiveConfigID = function() return 1 end, HasUnspentTalentPoints = function() return true end },
+    C_SpecializationInfo = { GetActiveSpecGroup = function() return 1 end, GetCombatConfigIDForSpecGroup = function() return 1 end },
     C_Traits = { GetNodeInfo = function(_, node) return { activeRank = 0, entryIDs = { node + 500000 } } end,
         PurchaseRank = function() return true end,
         CommitConfig = function() return true end },

@@ -34,11 +34,11 @@ local function Fixture(o)
     local env = {
         NaowhForever = ns,
         CreateFrame = function()
-            local f = { scripts = {} }
+            local f = { scripts = {}, events = {} }
             function f:SetScript(k, fn) self.scripts[k] = fn end
-            function f.RegisterEvent() end
-            function f.UnregisterEvent() end
-            function f.UnregisterAllEvents() end
+            function f:RegisterEvent(event) self.events[event] = true end
+            function f:UnregisterEvent(event) self.events[event] = nil end
+            function f:UnregisterAllEvents() self.events = {} end
             frames[#frames + 1] = f
             return f
         end,
@@ -55,6 +55,7 @@ local function Fixture(o)
         GetRealmName = function() return "Realm" end,
         C_SpellBook = { IsSpellKnown = function(id) return known[id] == true end },
         C_Spell = { GetSpellName = function(id) return NAMES[id] end },
+        C_SpecializationInfo = { GetActiveSpecGroup = function() return o.group or 1 end },
         C_ClassTalents = { GetActiveConfigID = function() end },
         InCombatLockdown = function() return false end,
         IsTradeskillTrainer = function() return o.tradeskill == true end,
@@ -89,7 +90,11 @@ local function Fixture(o)
         end,
         Skipped = function(id) return Training.Skipped(id) end,
         Scan = function() scan() end,
-        Fire = function(event) trainerEvents.scripts.OnEvent(trainerEvents, event) end,
+        Fire = function(event)
+            if trainerEvents.events[event] then trainerEvents.scripts.OnEvent(trainerEvents, event) end
+        end,
+        Events = trainerEvents.events,
+        Training = Training,
         Prices = function() return account.trainingCharPrices and account.trainingCharPrices[guid] or {} end,
         Price = function(id)
             for _, e in ipairs(DATA[8]) do
@@ -213,6 +218,35 @@ Case("a level up and the spells it teaches refresh the page once, on the next fr
     t.Fire("LEARNED_SPELL_IN_SKILL_LINE")
     assert(#timers == 2, "a later spell queues again")
 end)
+Case("spec changes refresh the planner and update following events from either slot", function()
+    local timers = {}
+    local o = { skip = { [1953] = true }, follow = true, group = 2, timers = timers }
+    local t = Fixture(o)
+    local spec = "ACTIVE_TALENT_GROUP_CHANGED"
+    local currency = "TRAIT_TREE_CURRENCY_INFO_UPDATED"
+    local learned = 0
+    t.Training.LearnFollowed = function() learned = learned + 1 end
+    assert(t.Events[spec] and not t.Events[currency] and not t.Skipped(1953), "secondary starts unfollowed")
+    o.group = 1
+    t.Fire(spec)
+    assert(t.Refreshes() == 1 and t.Skipped(1953), "primary planner view stayed stale during the event")
+    assert(learned == 0 and #timers == 1, "did not wait for the new group")
+    timers[1]()
+    timers[2]()
+    assert(t.Refreshes() == 2 and t.Skipped(1953), "primary planner view did not refresh again after Apply")
+    assert(t.Events[currency] and t.Events.PLAYER_REGEN_ENABLED and learned == 1, "primary follow did not start")
+    o.group = 2
+    t.Fire(spec)
+    assert(t.Refreshes() == 3 and not t.Skipped(1953), "secondary planner view stayed stale during the event")
+    t.Fire(currency)
+    assert(learned == 1, "spent points before the new spec was ready")
+    timers[3]()
+    timers[4]()
+    assert(t.Refreshes() == 4 and not t.Skipped(1953), "secondary planner view did not refresh again after Apply")
+    assert(t.Events[spec] and not t.Events[currency] and not t.Events.PLAYER_REGEN_ENABLED and learned == 1,
+        "secondary kept auto-spending events registered")
+end)
+
 Case("buying at a trainer: the new prices and the learned spell refresh the page once", function()
     local timers = {}
     local t = Fixture({ timers = timers, services = { { "Fireball", 6, 95 } } })

@@ -12,7 +12,7 @@ local KINDS = { available = true, unavailable = true, used = true, header = true
 local ICON_MIN_ID = 1000
 local FOLLOW_EVENTS = { "TRAIT_TREE_CURRENCY_INFO_UPDATED", "PLAYER_REGEN_ENABLED" }
 
-local scanQueued, changeQueued = false, false
+local scanQueued, changeQueued, specChangeQueued = false, false, false
 local events
 
 local function SpellsByService()
@@ -80,11 +80,24 @@ local function QueueScan()
     C_Timer.After(0, RunScan)
 end
 
+local function RunSpecChanged()
+    specChangeQueued = false
+    if not Training.On() then return end
+    Training.Apply()
+    QueueChanged()
+end
+
 local function OnEvent(_, event)
     if event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
         QueueScan()
+    elseif event == "ACTIVE_TALENT_GROUP_CHANGED" then
+        Training.CancelFollowPrompt()
+        local alreadyQueued = specChangeQueued
+        specChangeQueued = true
+        Changed()
+        if not alreadyQueued then C_Timer.After(0, RunSpecChanged) end
     elseif event == "TRAIT_TREE_CURRENCY_INFO_UPDATED" or event == "PLAYER_REGEN_ENABLED" then
-        Training.LearnFollowed()
+        if not specChangeQueued then Training.LearnFollowed() end
     else
         QueueChanged()
     end
@@ -92,6 +105,7 @@ end
 
 local function Apply()
     if not Training.On() then
+        Training.CancelFollowPrompt()
         if events then events:UnregisterAllEvents() end
         return
     end
@@ -103,11 +117,12 @@ local function Apply()
     events:RegisterEvent("TRAINER_UPDATE")
     events:RegisterEvent("PLAYER_LEVEL_UP")
     events:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
+    events:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     local follow = Training.Followed() ~= nil
     for _, event in ipairs(FOLLOW_EVENTS) do
         if follow then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
-    if follow then Training.LearnFollowed() end
+    if follow and not specChangeQueued then Training.LearnFollowed() end
 end
 
 local function OnSettingChanged(key)
