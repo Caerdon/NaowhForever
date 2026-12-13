@@ -118,11 +118,14 @@ function build.Text(parent)
     local f = CreateFrame("Frame", nil, parent)
     f.label = f:CreateFontString(nil, "OVERLAY")
     f.label:SetPoint("CENTER")
+    f.time = f:CreateFontString(nil, "OVERLAY")
+    f.time:SetPoint("LEFT", f.label, "RIGHT")
     f.back = Parts.HudBackdrop(f)
     function f:Style(style)
         local size = Get(style, "textFontSize")
         self:SetSize(TEXT_WIDTH, size)
         Parts.HudFont(self.label, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
+        Parts.HudFont(self.time, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
         self.back:SetMode(Get(style, "textBackground"))
         self.stepY = size + Get(style, "textSpacing")
         self.iconSize = Get(style, "textIcon") and size or false
@@ -136,10 +139,11 @@ function build.Text(parent)
             local size = self.iconSize
             self.iconText = (size and item.icon) and TEXT_ICON:format(item.icon, size, size) or ""
         end
-        self.label:SetText(self.iconText .. item.text .. " "
-            .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
+        self.label:SetText(self.iconText .. item.text)
+        self.time:SetText(" " .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
         local c = item.ink or item.colour or Get(style, "textColor")
         self.label:SetTextColor(c.r, c.g, c.b, c.a or 1)
+        self.time:SetTextColor(c.r, c.g, c.b, c.a or 1)
     end
     return f
 end
