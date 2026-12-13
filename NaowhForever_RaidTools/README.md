@@ -115,7 +115,8 @@ NaowhForever_RaidTools/
   asked by enable state as it loads, since it may load before or after this one. Its saved
   reminders do not move over: Export them there and Import them here.
 - The fight probe exists because the game gives no boss timings to read: with it on, each fight's encounter
-  ID and name, yells, emotes, boss casts, boss shields and timeline events are saved with their time from the pull
+  ID and name, yells, emotes, boss casts, boss shields and timeline events are saved with their time from the pull, with
+  what the reminders loaded for it and did with each boss mod bar and message, to see why one did not come up
   (`raidTools.probe`, the newest 3000 lines), to set reminder times and fill in `Data/Raids.lua`. It
   listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`.
 - The text, bar, icon and circle reminders, the Encounter Power Bar and the Boss Shield Bar are HUD Editor elements, with sample

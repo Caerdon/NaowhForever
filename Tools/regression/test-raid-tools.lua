@@ -55,7 +55,10 @@ local function Fixture(standalone, extra, shared)
     env.InCombatLockdown = function() return false end
     env.time = os.time
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
-    local ns = { Print = none, AccountSettings = function() return account end, OnApply = none,
+    local applied = {}
+    local ns = { Print = none, AccountSettings = function() return account end, saved = saved,
+        OnApply = function(fn) applied[#applied + 1] = fn end,
+        Apply = function() for _, fn in ipairs(applied) do fn() end end,
         CharKey = function() return "Tester-Realm" end, UsesMana = function() return true end }
     ns.UI = { ModuleSettings = function(key, defaults)
         assert(key == "raidTools", "Raid Tools' settings are its own")
@@ -229,10 +232,17 @@ do
 
     local boot = frames[#frames]
     boot.script(boot, "PLAYER_LOGIN")
-    RT.Settings.Set("enabled", true)
     local events = frames[#frames]
+    RT.Settings.Set("enabled", false)
+    env.NaowhForever.saved.enabled = true
+    env.NaowhForever.Apply()
+    Check(events.events.ENCOUNTER_START, "a profile that turns Raid Tools on is heard without a reload")
     Check(bigWigs.BigWigs_Timer and bigWigs.BigWigs_StopBar and bigWigs.BigWigs_Message and dbm.DBM_TimerBegin,
         "with BigWigs and DBM loaded, it listens to both")
+    local traced = {}
+    RT.Listen("Trace", function(kind, a, b, c)
+        traced[#traced + 1] = table.concat({ kind, tostring(a), tostring(b), tostring(c) }, " ")
+    end)
     local onyxia = { IsEncounterID = function(_, id) return id == 1084 end }
     local other = { IsEncounterID = function() return false end }
 
@@ -258,6 +268,8 @@ do
     bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, "secret", "secret", 20, "secret")
     bigWigs.BigWigs_Timer("BigWigs_Timer", other, 17086, 2, 2, "Deep Breath")
     Check(#shown == 1, "a hidden bar and another boss's bar are skipped")
+    Check(traced[1] == "bar 17086 20 no fight" and traced[#traced - 1] == "bar hidden nil nil"
+        and traced[#traced] == "bar 17086 2 another boss", "and the probe is told why each was")
     bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 17086, 20, 20, "Deep Breath (4)")
     bigWigs.BigWigs_StopBars("BigWigs_StopBars", onyxia)
     Check(Live() == "", "BigWigs stopping its bars drops every waiting reminder")
@@ -830,6 +842,24 @@ do
     Check(next(events.events) == nil, "turned off, it listens to nothing")
     RT.Probe.Clear()
     Check(RT.Probe.Text() == "", "and Clear empties the log")
+    RT.Fire("Trace", "bar", "17086", 20, "no fight")
+    Check(RT.Probe.Text() == "", "off, it logs nothing of the reminders")
+    RT.Settings.Set("probe", true)
+    RT.Fire("Trace", "bar", "17086", 20, "no fight")
+    now = 200
+    Fire("ENCOUNTER_START", 1084, "Onyxia", 9, 40)
+    RT.Fire("Trace", "engine", true, {}, { ["17086"] = { 1, 2 }, ["18431"] = { 1 } }, {})
+    RT.Fire("Trace", "bar", "17086", 20, 1, { 1, 2 })
+    RT.Fire("Trace", "bar", "18500", 30, 1)
+    RT.Fire("Trace", "waiting", "Deep Breath", 15)
+    lines = {}
+    for line in (RT.Probe.Text() .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+    Check(lines[1] == "+? bar 17086 20 no fight" and lines[2]:find("bigwigs=false dbm=false", 1, true),
+        "on, a bar with no fight is logged, and the pull says which boss mods are loaded")
+    Check(lines[4] == "+0.0 reminders raid true pull 0 bars 17086x2,18431x1 messages ",
+        "what the reminders loaded for the pull: " .. tostring(lines[4]))
+    Check(lines[5] == "+0.0 bar 17086 20 1 reminders 2" and lines[6] == "+0.0 bar 18500 30 1"
+        and lines[7] == "+0.0 waiting Deep Breath 15", "each bar with the reminders on its key, and each reminder set waiting")
 end
 
 do
