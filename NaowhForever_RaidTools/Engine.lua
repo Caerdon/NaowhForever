@@ -1,4 +1,4 @@
--- Engine.lua: fires a boss's reminders from BigWigs and DBM: on an ability's message, or when its bar has a set number of seconds left; custom ones also from the pull (later phases from BigWigs' stages), boss casts and emotes. Cancels them when the bar stops or pauses, or the fight ends.
+-- Engine.lua: fires a boss's reminders from whichever source has the ability first: a BigWigs or DBM bar or message, the game's own encounter timeline, or the reminder's backup seconds from the pull; custom ones also from the pull (later phases from BigWigs' stages), boss casts and emotes. Each cast shows once; cancelled when its bar stops or pauses, or the fight ends.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -15,11 +15,19 @@ local CAST_START = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START =
 local NPC_KINDS = { Creature = true, Vehicle = true }
 local WORLD_BOSS = "worldboss"
 local LOOK_AT = { "target", "focus", "mouseover" }
+local TIMELINE_EVENTS = { "ENCOUNTER_TIMELINE_EVENT_ADDED", "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" }
+local ENCOUNTER_SOURCE = Enum.EncounterTimelineEventSource.Encounter
+local TIMELINE_STOPS = { [Enum.EncounterTimelineEventState.Canceled] = true,
+    [Enum.EncounterTimelineEventState.Paused] = true }
+local DURATION_SLACK = 0.25
+local SAME_CAST = 5
 
 local fightID, stage
 local fight, bars, messages, casts, emotes
 local counts, fired, waiting, early = {}, {}, {}, {}
-local timers, stageTimers = {}, {}
+local timers, stageTimers, backups = {}, {}, {}
+local due, shownAt, shownBy = {}, {}, {}
+local timelineAbilities = {}
 local castSeen, startSeen = {}, {}
 local bossNpcs = {}
 local events
@@ -134,15 +142,55 @@ local function Count(key)
     return counts[key]
 end
 
-local function Fire(alert, delay, list)
+-- Two sources for one cast (a boss mod and the timeline, or either and a backup time) show it once.
+local function ShowAlert(alert, reminder, duration, source)
+    if source then
+        local now = GetTime()
+        if shownBy[alert] and shownBy[alert] ~= source and now - shownAt[alert] <= SAME_CAST then
+            return RT.Fire("Trace", "skipped", alert.name, "already up")
+        end
+        shownAt[alert], shownBy[alert] = now, source
+    end
+    Show(reminder, duration)
+end
+
+local function Fire(alert, delay, list, source)
+    if source then due[alert] = GetTime() + math.max(delay, 0) end
     local reminder = RT.Alerts.Reminder(alert)
     local duration = math.max(MIN_SHOW, alert.lead + math.min(delay, 0))
     if delay <= 0 then
-        Show(reminder, duration)
+        ShowAlert(alert, reminder, duration, source)
         return
     end
     RT.Fire("Trace", "waiting", alert.name, delay)
-    list[#list + 1] = C_Timer.NewTimer(delay, function() Show(reminder, duration) end)
+    list[#list + 1] = C_Timer.NewTimer(delay, function() ShowAlert(alert, reminder, duration, source) end)
+end
+
+-- A backup time comes up Stay Up For before it, unless a boss mod or the timeline already has that cast.
+local function Backup(alert, time)
+    local lead = math.min(alert.lead, time)
+    backups[#backups + 1] = C_Timer.NewTimer(time - lead, function()
+        local now = GetTime()
+        local near = due[alert] and math.abs(due[alert] - now) <= SAME_CAST
+            or shownAt[alert] and now - shownAt[alert] <= SAME_CAST
+        if near then return RT.Fire("Trace", "skipped", alert.name, "backup not needed") end
+        RT.Fire("Trace", "backup", alert.name, time)
+        ShowAlert(alert, RT.Alerts.Reminder(alert), math.max(lead, MIN_SHOW), "backup")
+    end)
+end
+
+local function ScheduleBackups(lists)
+    local seen = {}
+    for _, by in ipairs(lists) do
+        for _, list in pairs(by) do
+            for _, alert in ipairs(list) do
+                if not seen[alert] then
+                    seen[alert] = true
+                    for _, time in ipairs(alert.times) do Backup(alert, time) end
+                end
+            end
+        end
+    end
 end
 
 -- A cast or emote reminder comes up at each of its times after it, or at once with none.
@@ -178,7 +226,7 @@ local function StartBar(bar)
                 waiting[bar.stop] = waiting[bar.stop] or {}
                 table.insert(waiting[bar.stop], list)
                 local wait = alert.barLeft and math.max(bar.length - alert.barLeft, 0) or 0
-                Fire(alert, wait - elapsed, list)
+                Fire(alert, wait - elapsed, list, bar.count:match("^%a+"))
             end
         end
     end
@@ -224,7 +272,7 @@ local function OnModMessage(key, module)
         local n = Count("message:" .. key)
         RT.Fire("Trace", "message", key, n)
         for _, alert in ipairs(list) do
-            if RT.Alerts.CastMatches(alert.casts, n) then Fire(alert, 0) end
+            if RT.Alerts.CastMatches(alert.casts, n) then Fire(alert, 0, nil, "message") end
         end
     end)
 end
@@ -255,6 +303,34 @@ local function OnBigWigsMessage(_, module, key)
     OnModMessage(tostring(key), module)
 end
 
+-- The game's own timeline: in a boss fight an event's spell is hidden but its duration is not, so it is matched to
+-- the ability the raid data has that duration for. Events scripted by addons (boss mods) are left out.
+local function OnTimelineAdded(info)
+    if issecrettable(info) then return RT.Fire("Trace", "timeline", "hidden") end
+    if info.source ~= ENCOUNTER_SOURCE then return end
+    local key = Readable(info.spellID) and tostring(info.spellID)
+    if not key then
+        for _, entry in ipairs(timelineAbilities) do
+            if math.abs(entry.duration - info.duration) <= DURATION_SLACK then key = entry.key end
+        end
+    end
+    if not key then return RT.Fire("Trace", "timeline", info.duration, "no ability") end
+    OnModBar({ key }, "tl:" .. key, "tl:" .. info.id, info.duration)
+end
+
+local function OnTimelineState(id)
+    if TIMELINE_STOPS[C_EncounterTimeline.GetEventState(id)] then OnModBarStop("tl:" .. id) end
+end
+
+local function TimelineAbilities(encounterID)
+    wipe(timelineAbilities)
+    for key, durations in pairs(RT.TimelineDurations[encounterID] or {}) do
+        for _, duration in ipairs(durations) do
+            timelineAbilities[#timelineAbilities + 1] = { key = tostring(key), duration = duration }
+        end
+    end
+end
+
 local function OnDBMTimer(_, id, _, length, _, _, spellID)
     if not (Readable(id) and Readable(length)) then return end
     local keys = { tostring(id):lower() }
@@ -276,6 +352,9 @@ local function Watch(on)
     end
     for _, event in ipairs(EMOTE_EVENTS) do
         if on and #emotes > 0 then events:RegisterEvent(event) else events:UnregisterEvent(event) end
+    end
+    for _, event in ipairs(TIMELINE_EVENTS) do
+        if on and next(bars) then events:RegisterEvent(event) else events:UnregisterEvent(event) end
     end
 end
 
@@ -319,10 +398,14 @@ end
 function Engine.Stop()
     Cancel(timers)
     Cancel(stageTimers)
+    Cancel(backups)
     for _, list in pairs(fired) do Cancel(list) end
     fight, bars, messages, casts, emotes = nil, nil, nil, nil, nil
     wipe(counts)
     wipe(fired)
+    wipe(due)
+    wipe(shownAt)
+    wipe(shownBy)
     wipe(waiting)
     wipe(castSeen)
     wipe(startSeen)
@@ -342,13 +425,19 @@ local function OnEvent(_, event, ...)
             BossesOf(encounterID)
             fight = RT.Alerts.For(encounterID, encounterName, me)
             bars, messages, casts, emotes = RT.Alerts.Watches(encounterID, encounterName, me)
+            TimelineAbilities(encounterID)
             Schedule(fight, 1, timers)
+            ScheduleBackups({ bars, messages })
             Watch(true)
             ReplayEarly()
         end
         RT.Fire("Trace", "engine", inRaid, fight, bars, messages)
     elseif event == "ENCOUNTER_END" then
         Engine.Stop()
+    elseif event == "ENCOUNTER_TIMELINE_EVENT_ADDED" then
+        if bars then OnTimelineAdded((...)) end
+    elseif event == "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" then
+        OnTimelineState((...))
     elseif CAST_START[event] or event == "UNIT_SPELLCAST_SUCCEEDED" then
         if casts then OnCast(event, ...) end
     elseif emotes then

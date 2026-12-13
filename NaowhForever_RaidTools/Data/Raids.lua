@@ -31,3 +31,9 @@ ns.RaidTools.Raids = {
         { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 1297517, 1298437 } },
     } },
 }
+
+-- Each boss ability's durations on the game's encounter timeline, by encounter ID, then ability key, for reminders
+-- to follow the timeline without a boss mod. Read from fight probe logs, where a boss mod bar and the timeline event
+-- for the same cast start together.
+ns.RaidTools.TimelineDurations = {
+}

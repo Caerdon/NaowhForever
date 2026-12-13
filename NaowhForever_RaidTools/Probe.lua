@@ -13,7 +13,8 @@ local NO_PULL = "+?"
 local FIGHT_EVENTS = {
     "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_MONSTER_SAY", "CHAT_MSG_RAID_BOSS_EMOTE",
     "CHAT_MSG_RAID_BOSS_WHISPER", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_CHANNEL_START",
-    "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "ENCOUNTER_TIMELINE_EVENT_ADDED", "UNIT_ABSORB_AMOUNT_CHANGED",
+    "INSTANCE_ENCOUNTER_ENGAGE_UNIT", "ENCOUNTER_TIMELINE_EVENT_ADDED", "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED",
+    "UNIT_ABSORB_AMOUNT_CHANGED",
 }
 local CHAT_KIND = {
     CHAT_MSG_MONSTER_YELL = "yell", CHAT_MSG_MONSTER_EMOTE = "emote", CHAT_MSG_MONSTER_SAY = "say",
@@ -116,8 +117,11 @@ local function OnEvent(_, event, ...)
         if issecrettable(info) then
             Log("timeline", SECRET)
         else
-            Log("timeline", info.spellID, info.spellName, "duration", info.duration)
+            Log("timeline", info.id, "source", info.source, info.spellID, info.spellName, "duration", info.duration)
         end
+    elseif event == "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" then
+        local id = ...
+        Log("timeline", id, "state", C_EncounterTimeline.GetEventState(id))
     end
 end
 

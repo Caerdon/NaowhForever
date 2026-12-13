@@ -5,7 +5,8 @@
 -- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
 -- Reminders fire on BigWigs and DBM bars and messages: a bar one when its bar has its seconds left, counted per
 -- bar and cancelled with it. Custom ones also fire from the pull (later phases on BigWigs' stages), boss casts
--- counted once each, emotes by their words. Older ability reminders and lines become boss mod
+-- counted once each, emotes by their words. Bar reminders also fire from the game's timeline, matched by duration,
+-- and from backup times after the pull, and a cast two sources both see shows once. Older ability reminders and lines become boss mod
 -- ones, and Naowh's presets leave. Reminders shared in a profile merge into a player's own: an unchanged one
 -- follows a newer copy, an edited or deleted one stays that way.
 
@@ -52,6 +53,8 @@ local function Fixture(standalone, extra, shared)
         return frame
     end
     env.C_SpellBook = { IsSpellKnown = function() return false end }
+    env.Enum = { EncounterTimelineEventSource = { Encounter = 0, Script = 1, EditMode = 2 },
+        EncounterTimelineEventState = { Active = 0, Paused = 1, Finished = 2, Canceled = 3 } }
     env.InCombatLockdown = function() return false end
     env.time = os.time
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
@@ -292,6 +295,98 @@ do
     events.script(events, "ENCOUNTER_END", 1084, "Onyxia")
     bigWigs.BigWigs_Message("BigWigs_Message", onyxia, 17087, "Wing Buffet")
     Check(#shown == 2, "after the fight, nothing fires")
+end
+
+-- The game's timeline and backup times, each cast shown once
+do
+    local pending, shown, now = {}, {}, 0
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    local bigWigs, state = {}, 0
+    env.BigWigsLoader = { RegisterMessage = function(_, message, fn) bigWigs[message] = fn end }
+    env.issecretvalue = function(v) return v == "secret" end
+    env.issecrettable = function() return false end
+    env.GetTime = function() return now end
+    env.C_Timer = { NewTimer = function(delay, fn)
+        local timer = { delay = delay, fn = fn }
+        function timer:Cancel() self.cancelled = true end
+        pending[#pending + 1] = timer
+        return timer
+    end, After = function(_, fn) fn() end }
+    env.C_EncounterTimeline = { GetEventState = function() return state end }
+    env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
+        Clear = none, Lock = none, IsUnlocked = none }
+    local function Live()
+        local delays = {}
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled then delays[#delays + 1] = timer.delay end
+        end
+        table.sort(delays)
+        return table.concat(delays, ",")
+    end
+    local function Run(at)
+        now = at
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled and not timer.ran and timer.at + timer.delay <= at then
+                timer.ran = true
+                timer.fn()
+            end
+        end
+    end
+    local function Stamp()
+        for _, timer in ipairs(pending) do timer.at = timer.at or now end
+    end
+    local function Reset()
+        for i = #pending, 1, -1 do pending[i] = nil end
+        for i = #shown, 1, -1 do shown[i] = nil end
+    end
+    local alert = Alerts.New()
+    alert.boss, alert.encounterID, alert.trigger, alert.modKey, alert.lead = "Onyxia", 1084, "bar", "17086", 3
+    alert.barLeft, alert.times = 5, { 22 }
+    Alerts.Add(alert)
+    Check(table.concat(Alerts.Parse(Alerts.Line(alert)).times, ",") == "22", "a bar reminder's backup times read back")
+    RT.TimelineDurations[1084] = { [17086] = { 20 } }
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Fire(...) events.script(events, ...) end
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    Stamp()
+    Check(events.events.ENCOUNTER_TIMELINE_EVENT_ADDED and Live() == "19",
+        "a fight with bar reminders listens to the timeline, and a backup time comes up Stay Up For before it")
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 7, source = 1, spellID = 17086, duration = 20 })
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 8, source = 0, spellID = "secret", duration = 40 })
+    Check(Live() == "19", "the timeline's scripted events and ones of no known duration are skipped")
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 9, source = 0, spellID = "secret", duration = 20.1 })
+    Check(Live() == "15.1,19", "a hidden timeline event is matched to its ability by its duration")
+    state = 3
+    Fire("ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED", 9)
+    Check(Live() == "19", "and a cancelled one drops its waiting reminder")
+
+    state = 0
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 10, source = 0, spellID = 17086, duration = 20 })
+    bigWigs.BigWigs_Timer("BigWigs_Timer", nil, 17086, 20, 20, "Deep Breath (1)")
+    Stamp()
+    Check(Live() == "15,19", "the timeline and a boss mod bar for the same cast wait once")
+    Run(15)
+    Check(#shown == 1, "and show once")
+    Run(19)
+    Check(#shown == 1, "and its backup time is not needed")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+    Check(not events.events.ENCOUNTER_TIMELINE_EVENT_ADDED, "the timeline is left with the fight")
+
+    Reset()
+    now = 100
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    Stamp()
+    Run(119)
+    Check(#shown == 1 and shown[1].duration == 3, "with no boss mod or timeline, the backup time shows it")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
 end
 
 -- Custom reminders on the pull, with phases from BigWigs' stages
