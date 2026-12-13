@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+- Raid Reminders: Only While Off-Tanking the Boss (reminder editor → Load) brings a reminder up only
+  for a tank whose boss is on someone else at that moment, so a tank-swap debuff can tell the other
+  tank to taunt.
+
 ### Fixed
 - Raid Reminders: Export All also fixes broken characters in a reminder's roles, classes and specs, so
   they can't leave the box empty either.
