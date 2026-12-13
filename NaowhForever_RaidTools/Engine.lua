@@ -5,7 +5,7 @@ local RT = ns.RaidTools
 local S = RT.Settings
 
 local RANGED_CLASS = { HUNTER = true, MAGE = true, WARLOCK = true, PRIEST = true }
-local RANGED_SPEC = { DRUID = 1, SHAMAN = 1 }
+local RANGED_TREE = { DRUID = { [1] = true, [3] = true }, SHAMAN = { [1] = true, [3] = true }, PALADIN = { [1] = true } }
 local MIN_SHOW = 1
 local EARLY = 5
 local BOSS_UNIT = "^boss%d$"
@@ -30,9 +30,9 @@ RT.Engine = Engine
 function Engine.Me()
     local _, classFile = UnitClass("player")
     local role = UnitGroupRolesAssigned("player")
-    local spec = C_SpecializationInfo.GetSpecialization()
     local range = "melee"
-    if role == "HEALER" or RANGED_CLASS[classFile] or (role ~= "TANK" and RANGED_SPEC[classFile] == spec) then
+    if role == "HEALER" or RANGED_CLASS[classFile]
+        or (role ~= "TANK" and RANGED_TREE[classFile] and RANGED_TREE[classFile][RT.TalentTree()]) then
         range = "ranged"
     end
     return {

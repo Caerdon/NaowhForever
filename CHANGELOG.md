@@ -9,6 +9,11 @@
 ### Fixed
 - Raid Reminders: a text reminder's words stay still as its timer counts down; only the words are
   centered, with the timer after them.
+- Raid Reminders: the Melee and Ranged load conditions go by the talent tree you've spent the most
+  points in, so Feral Druids and Enhancement Shamans count as melee, and Resto Druids, Resto Shamans
+  and Holy Paladins count as ranged even without the Healer role.
+- Raid List: a new character's list follows its talents too, so healers, tanks, Shadow Priests and
+  Fire or Frost Mages get their own consumables.
 
 ## 2.1.1
 
