@@ -1,53 +1,32 @@
--- LootConfirm.lua: the retired loot confirmation skip, kept inert so saved choices stay.
+-- LootConfirm.lua: Skip Bind on Pickup Confirmation, the will-bind prompt answered when you loot or roll.
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
 
-local CONFIRMATIONS = {
-    CONFIRM_LOOT_ROLL = { confirm = "ConfirmLootRoll", popup = "CONFIRM_LOOT_ROLL", forward = true },
-    CONFIRM_DISENCHANT_ROLL = { confirm = "ConfirmLootRoll", popup = "CONFIRM_LOOT_ROLL", forward = true },
-    LOOT_BIND_CONFIRM = { confirm = "ConfirmLootSlot", popup = "LOOT_BIND", forward = true,
-        spreadExtra = true },
-    MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL = { confirm = "SellCursorItem",
-        popup = "CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL" },
-    MAIL_LOCK_SEND_ITEMS = { confirm = "RespondMailLockSendItem", appendTrue = true },
-}
-
-local function Answer(entry, arg1, arg2)
-    local fn = _G[entry.confirm]
-    if not fn then return false end
-    if entry.appendTrue then
-        fn(arg1, true)
-    elseif entry.forward then
-        fn(arg1, arg2)
-    else
-        fn()
-    end
-    return true
-end
-
-local function OnEvent(_, event, arg1, arg2, ...)
-    local entry = CONFIRMATIONS[event]
-    if not Answer(entry, arg1, arg2) or not entry.popup then return end
-    if entry.spreadExtra then
-        StaticPopup_Hide(entry.popup, ...)
-    else
-        StaticPopup_Hide(entry.popup)
-    end
-end
-
 local events = CreateFrame("Frame")
-events:SetScript("OnEvent", OnEvent)
+
+local function OnEvent(_, event, id, rollType)
+    if event == "LOOT_BIND_CONFIRM" then
+        ConfirmLootSlot(id)
+        StaticPopup_Hide("LOOT_BIND", id)
+    else
+        ConfirmLootRoll(id, rollType)
+        StaticPopup_Hide("CONFIRM_LOOT_ROLL", id)
+    end
+end
 
 local function Apply()
     events:UnregisterAllEvents()
+    if not (S.Get("enabled") and S.Get("lootBindConfirm")) then return end
+    events:RegisterEvent("LOOT_BIND_CONFIRM")
+    events:RegisterEvent("CONFIRM_LOOT_ROLL")
 end
 
-local function OnSettingChanged(key)
-    if key == "enabled" or key == "lootConfirm" then Apply() end
-end
+events:SetScript("OnEvent", OnEvent)
 
-hooksecurefunc(S, "Set", OnSettingChanged)
+hooksecurefunc(S, "Set", function(key)
+    if key == "enabled" or key == "lootBindConfirm" then Apply() end
+end)
 ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")

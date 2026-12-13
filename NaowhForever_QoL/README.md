@@ -136,7 +136,7 @@ NaowhForever_QoL/
     Lockboxes.lua       Lockpicking Skill on lockbox tooltips
     QuestSellPrice.lua  Quest Reward Sell Price on quest reward tooltips
     Durability.lua      the low durability warning
-    LootConfirm.lua     the retired loot confirmation skip, inert
+    LootConfirm.lua     Skip Bind on Pickup Confirmation
     WaylaidCratesData.lua what each Waylaid Crate can be filled with (ns.WaylaidCrates), generated
     WritRequestsData.lua the item each Craftsman's Writ asks for (ns.WritRequests), generated
     VendorSoldData.lua  the items vendors sell for copper and what one costs there (ns.VendorSold, ns.VendorSoldLimited, ns.VendorSoldSide), generated
@@ -419,8 +419,9 @@ NaowhForever_QoL/
 - Combat Cursor Clip saves your own `ClipCursor` value in the account settings while it holds it
   at 1, so after a crash or a killed client mid-fight the next login puts it back, instead of
   taking the held 1 for your setting.
-- Loot Confirmation Skip is retired: its file registers no events, even for profiles that had it
-  on, and keeps the saved choice so it can be brought back.
+- Skip Bind on Pickup Confirmation saves as `lootBindConfirm`, not the retired `lootConfirm`, so a
+  profile that had the old all-prompts skip on does not start skipping again by itself. It answers the
+  loot and roll bind prompts only, not the disenchant roll.
 - Type DELETE For You drops the second paragraph of `DELETE_GOOD_ITEM` (the "type DELETE"
   instruction), which no longer applies once the box is filled in.
 - Filling the delete box from code left Yes greyed out on Forever, so the dialog's own

@@ -22,6 +22,7 @@ ns.FEATURES = {
         moveWindows = false,
         deleteConfirm = false,
         lootConfirm = false,
+        lootBindConfirm = false,
         lockboxSkill = false,
         questSellPrice = false,
         questItemInfo = false,

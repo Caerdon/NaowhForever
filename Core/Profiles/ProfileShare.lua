@@ -485,7 +485,7 @@ local ACTING = {
     { module = "qol", key = "autoRepair", label = "Auto Repair" },
     { module = "qol", key = "sellJunk", label = "Auto Sell Junk" },
     { module = "qol", key = "restockBuy", label = "Buy at Vendors" },
-    { module = "qol", key = "lootConfirm", label = "Skip Loot Confirmations" },
+    { module = "qol", key = "lootBindConfirm", label = "Skip Bind on Pickup Confirmation" },
     { module = "qol", key = "scrapMarker", label = "Junk Marker selling without asking", when = SellsScrap,
         calm = function(values) values.scrapMarkerVendor = "ask" end },
     { module = "journal", key = "acceptShared", label = "Accept Shared Dungeon Quests" },

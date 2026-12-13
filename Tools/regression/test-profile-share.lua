@@ -884,20 +884,20 @@ end)
 Case("settings that act for you are named, and stay off unless asked for", function()
     local w = World()
     local qol = w.db.profiles.Default.qol
-    qol.lootConfirm, qol.sellJunk, qol.questAccept = true, true, false
+    qol.lootBindConfirm, qol.sellJunk, qol.questAccept = true, true, false
     local payload = assert(w.ns.DecodeProfile((w.ns.ExportProfile())))
     local acting = w.ns.ProfileActing(payload)
-    assert(#acting == 2 and acting[1] == "Auto Sell Junk" and acting[2] == "Skip Loot Confirmations", acting[1])
+    assert(#acting == 2 and acting[1] == "Auto Sell Junk" and acting[2] == "Skip Bind on Pickup Confirmation", acting[1])
     w.ns.ImportProfile(payload, ALL)
     local landed = w.db.profiles[w.switched].qol
-    assert(landed.lootConfirm == nil and landed.sellJunk == nil, "left out")
+    assert(landed.lootBindConfirm == nil and landed.sellJunk == nil, "left out")
     assert(landed.fastLoot == true and landed.questAccept == false, "every other setting comes along")
     local all = { acting = true }
     for k, v in pairs(ALL) do all[k] = v end
     w.active = "Default"
     w.ns.ImportProfile(payload, all)
     landed = w.db.profiles[w.switched].qol
-    assert(landed.lootConfirm == true and landed.sellJunk == true, "taken when asked for")
+    assert(landed.lootBindConfirm == true and landed.sellJunk == true, "taken when asked for")
     assert(#w.ns.ProfileActing(assert(World().ns.DecodeProfile((World().ns.ExportProfile())))) == 0,
         "a profile that acts for nobody names nothing")
 end)
