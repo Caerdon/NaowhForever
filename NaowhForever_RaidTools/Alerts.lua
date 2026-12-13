@@ -70,7 +70,7 @@ end
 
 local function SetText(set)
     local words = {}
-    for word in pairs(set) do words[#words + 1] = word end
+    for word in pairs(set) do words[#words + 1] = Clean(word) end
     table.sort(words)
     return table.concat(words, ",")
 end

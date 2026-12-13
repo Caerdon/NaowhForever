@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+- Raid Reminders: Export All also fixes broken characters in a reminder's roles, classes and specs, so
+  they can't leave the box empty either.
+
 ## 2.1.2
 
 ### Added
