@@ -57,6 +57,8 @@ local FRAME_ALLOWED = {
             ["_G[...]:ClearAllPoints"] = 2, ["_G[...]:SetPoint"] = 4, ["_G[...]:SetAllPoints"] = 1 } },
     ["NaowhForever_BiS/CharacterPanel/SpecStats.lua"] = { why = "the stats list moved under your score; put back off",
         calls = { ["CharacterStatsPaneScrollBox:ClearAllPoints"] = 1, ["CharacterStatsPaneScrollBox:SetPoint"] = 2 } },
+    ["Core/Integrations/RestedXP/Themes.lua"] = { why = "the guide arrow (not protected) drawn one layer below windows so they cover it",
+        calls = { ["RXPG_ARROW:SetFrameStrata"] = 1 } },
     ["Shared/Game/Played.lua"] = { why = "the chat frames' /played line muted while ours asks, registered again after",
         calls = { ["_G[...]:UnregisterEvent"] = 1 } },
 }

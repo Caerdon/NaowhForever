@@ -18,6 +18,7 @@ local TEXTURES = RXP_TEXTURES .. "DarkMode/"
 local RXP_ARROW = RXP_TEXTURES .. "rxp_navigation_arrow-1"
 local RXP_ARROW_V2 = RXP_TEXTURES .. "v2/rxp_navigation_arrow-1"
 local WHITE = "Interface/BUTTONS/WHITE8X8"
+local ARROW_STRATA = "LOW"
 
 local HIGHLIGHT_ALPHA = 0.5
 local RULE_ALPHA = 0.6
@@ -685,6 +686,7 @@ function StartArrow()
     if not arrow then return end
     if not hookedArrow then
         hookedArrow = arrow
+        arrow:SetFrameStrata(ARROW_STRATA)
         HookRestyle(arrow)
         OnRxpUpdate()
     end

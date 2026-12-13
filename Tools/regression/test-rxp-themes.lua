@@ -619,6 +619,7 @@ do
         function a.text:Show() self.hidden = false; self.shows = self.shows + 1 end
         function a:HookScript(name, fn) a.scripts = a.scripts or {}; a.scripts[name] = fn end
         function a:GetFrameLevel() return 3 end
+        function a:SetFrameStrata(strata) self.strata = strata end
         function a.UpdateVisuals() end
         return a
     end
@@ -646,6 +647,7 @@ do
         "RestedXP's UpdateVisuals is hooked")
     Check(env.hooked[2][1] == arrow.texture and env.hooked[2][2] == "SetRotation", "and so is its arrow's SetRotation")
     Check(env.hooked[3][1] == arrow.text and env.hooked[3][2] == "SetFont", "and its text's SetFont")
+    Check(arrow.strata == "LOW", "the arrow sits below windows")
     local layers = Layers(frames, arrow)
     Check(#layers == 1, "one layer, a child of the arrow")
     local layer = layers[1]
@@ -1530,6 +1532,7 @@ do
         function arrow.text:SetPoint() end
         function arrow:GetSize() return 32, 32 end
         function arrow:GetFrameLevel() return 1 end
+        function arrow:SetFrameStrata() end
         function arrow:HookScript() end
         function arrow.UpdateVisuals() end
         arrow.element = { step = { index = 36 },
@@ -1805,6 +1808,7 @@ do
         function a:GetSize() return 32, 32 end
         function a:HookScript() end
         function a:GetFrameLevel() return 1 end
+        function a:SetFrameStrata() end
         function a.UpdateVisuals() end
         return a
     end
@@ -2254,6 +2258,7 @@ do
         function arrow.text:SetPoint() end
         function arrow:UpdateVisuals() end
         function arrow:GetFrameLevel() return 1 end
+        function arrow:SetFrameStrata() end
         function arrow:GetSize() return 32, 32 end
         function arrow:HookScript() end
         return arrow

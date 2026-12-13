@@ -52,6 +52,8 @@ Core/Integrations/RestedXP/
   runs before every addon has loaded.
 - `dividerColor` and `chromeColor` are ours, not RestedXP's fields. The bars need a white fill to
   show the theme's color.
+- RestedXP's arrow is set to the LOW strata (`ARROW_STRATA`). It was left on UIParent's MEDIUM, the
+  same as the auction house and the docked Market, and drew over them.
 - Naowh's arrow image is drawn at a percent of RestedXP's arrow frame. With a glow the kite fills
   only 76% of the image (`GLOW_FILL`, see Tools/media/make_media.py), so that image is drawn larger to
   keep the kite the same size. RestedXP's Arrow Size setting resizes the frame silently, so its
