@@ -21,6 +21,12 @@ local NPC_NAME, NPC_FACTION, NPC_MAP, NPC_X, NPC_Y, NPC_PRICE = C.NPC_NAME, C.NP
     C.NPC_Y, C.NPC_PRICE
 local DROP_MOB, DROP_AREA, DROP_MIN, DROP_MAX, DROP_CHANCE = 1, 2, 3, 4, 5
 local SELLER_NAME, SELLER_FACTION, SELLER_AREA, SELLER_PRICE = 1, 2, 3, 4
+local RIVAL_SPECS = {
+    [9787] = { 9788 }, [9788] = { 9787 },
+    [17039] = { 9788, 17040, 17041 }, [17040] = { 9788, 17039, 17041 }, [17041] = { 9788, 17039, 17040 },
+    [20219] = { 20222 }, [20222] = { 20219 },
+    [10656] = { 10658, 10660 }, [10658] = { 10656, 10660 }, [10660] = { 10656, 10658 },
+}
 local SOURCE_TAG = { trainer = ns.L("Trainer"), teacher = ns.L("Trainer"), vendor = ns.L("Vendor"), drop = ns.L("Drop"),
     quest = ns.L("Quest"), unknown = ns.L("Unknown") }
 local DEFAULT_PROFESSION = ns.L("First Aid")
@@ -60,6 +66,7 @@ local TEXT_DROP_LINE = "%s (%s) - %s, %.1f%%"
 local TEXT_DROP_RECIPE = ns.L("%s\n%s.%s")
 local TEXT_NOT_RECORDED = ns.L("Where it comes from is not recorded yet; try the Auction House.")
 local TEXT_REQUIREMENT = ns.L("%sRequires %s %d|r   %s(you: %d/%d)|r")
+local TEXT_SPEC_REQUIREMENT = ns.L("%sRequires %s and %s %d|r   %s(you: %d/%d)|r")
 
 local list, state = {}, nil
 local current, EMPTY, skillOf = {}, {}, {}
@@ -141,7 +148,24 @@ local function Cost(r)
     return o and o[2] or r.cost
 end
 
+local function NeedsSpec(r)
+    return r.spec ~= nil and not C_SpellBook.IsSpellKnown(r.spec)
+end
+
+local function RivalSpec(r)
+    if not NeedsSpec(r) then return false end
+    for _, spell in ipairs(RIVAL_SPECS[r.spec] or EMPTY) do
+        if C_SpellBook.IsSpellKnown(spell) then return true end
+    end
+    return false
+end
+
+local function SpecName(r)
+    return C_Spell.GetSpellName(r.spec) or TEXT_UNKNOWN
+end
+
 local function Status(r, st)
+    if NeedsSpec(r) then return "spec" end
     st = st or state
     local need = Skill(r)
     if st.skill >= need then return "ready" end
@@ -363,7 +387,7 @@ end
 local function Describe(r, st)
     st = st or state
     local out = {}
-    if Status(r, st) == "rank" then
+    if Skill(r) > st.max then
         local rank = NextRank(st)
         if rank then DescribeRank(rank, out, st) end
     end
@@ -405,6 +429,7 @@ local function RowColor(r)
     local st = Status(r)
     if st == "ready" then return P.Style.READY_RGB end
     if st == "rank" then return P.Style.RANK_RGB end
+    if st == "spec" then return P.Style.SPEC_RGB end
     return T.muted
 end
 
@@ -424,7 +449,7 @@ local function Compute()
     state = current
     state.id, state.data, state.skill, state.max = id, ns.RecipeData[id], skill, max
     for _, r in ipairs(state.data.recipes) do
-        if not Learned(r.spell) and (not r.spec or C_SpellBook.IsSpellKnown(r.spec)) then
+        if not Learned(r.spell) and not RivalSpec(r) then
             list[#list + 1] = r
             skillOf[r] = Skill(r)
         end
@@ -543,6 +568,10 @@ end
 
 local function Requirement(r)
     local profName = C_Spell.GetSpellName(state.data.skillSpell) or DEFAULT_PROFESSION
+    if NeedsSpec(r) then
+        return TEXT_SPEC_REQUIREMENT:format(Hex(RowColor(r)), SpecName(r), profName, Skill(r), Hex(T.muted),
+            state.skill, state.max)
+    end
     return TEXT_REQUIREMENT:format(Hex(RowColor(r)), profName, Skill(r), Hex(T.muted), state.skill, state.max)
 end
 
@@ -558,6 +587,9 @@ ns.RecipeFinder = {
     Unlearned = Unlearned,
     Color = RowColor,
     Status = Status,
+    NeedsSpec = NeedsSpec,
+    RivalSpec = RivalSpec,
+    SpecName = SpecName,
     Learned = Learned,
     Requirement = Requirement,
     Describe = Describe,

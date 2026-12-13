@@ -10175,3 +10175,7 @@ L["Pet Food"] = true
 L["Your Pet's Food"] = true
 L["Stops feeding your pet this food."] = true
 L["Item IDs of the foods to feed your pet, first choice first, separated by spaces or commas. Dropping a food on the Feed Pet reminder adds it here."] = true
+L["%sRequires %s and %s %d|r   %s(you: %d/%d)|r"] = true
+L["Needs a specialization"] = true
+L["%s, skill %d"] = true
+L["Requires %s"] = true

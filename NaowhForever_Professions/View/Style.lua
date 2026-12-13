@@ -16,6 +16,7 @@ P.Style = setmetatable({
     PROFIT_RGB = { r = 0.3, g = 0.82, b = 0.48 },
     READY_RGB = { r = 0.35, g = 1, b = 0.35 },
     RANK_RGB = { r = 1, g = 0.6, b = 0.2 },
+    SPEC_RGB = { r = 0.5, g = 0.5, b = 0.5 },
     DIFFICULTY_RGB = {
         [0] = { r = 1, g = 0.5, b = 0.25 },
         [1] = { r = 1, g = 1, b = 0 },

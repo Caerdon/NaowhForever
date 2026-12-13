@@ -951,11 +951,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - It reads the same data and rules as Unlearned Recipes, for every profession at once instead of the open one:
   each profession's skill and cap from `GetProfessionInfo` (the rank without its bonus, as trainers check it),
   a recipe learned when `RecipeFinder.Learned` says so (`C_SpellBook.IsSpellKnown` with the window shut), a
-  specialization's recipes only with that specialization, and the skill from a trainer once visited. Its
+  specialization's recipes greyed under Needs a specialization without it, and the skill from a trainer once visited. Its
   tooltip and waypoint are the Learn pane's own where-lines (`RecipeFinder.Describe`), so a vendor's zones, a
   quest giver, a trainer's cost and a Merchant's Favor price once seen all show there.
 - Groups: Learnable now; Coming soon, within `SOON` (10) skill points and under your cap; Needs more skill;
-  Needs next rank, past your cap; then Ignored. Each is by profession, in the game's order, then by skill.
+  Needs next rank, past your cap; Needs a specialization, for one you do not know; then Ignored. Each is by profession, in the game's order, then by skill.
 - Its source filter is its own, kept in the profile: Trainer, Vendor and Quest on and Drop off, as a list of
   what you can go and learn rather than what might drop. The sources add up as the Filter menu's do; a recipe
   with no recorded source shows only while none is ticked. Other Faction (off) adds the vendor and quest
@@ -1008,8 +1008,11 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - RecipeData's NPC rows are `{ npcID, name, faction ("A", "H", "AH" or "-"), uiMapID, x, y [, cost] }`
   (`P.C.NPC_*`); `t` lists are indices into the profession's trainers, or NPC rows of their own for
   a specialty trainer (Gnomish Engineer, Armorsmith, ...), kept off `trainers` so the profession's other
-  recipes are not sent there. Such a recipe's `spec` is the specialization spell it needs; the Recipe
-  Finder lists it only to a player who knows that spell. Drops are `{ mob, areaID,
+  recipes are not sent there. Such a recipe's `spec` is the specialization spell it needs; without that
+  spell the Recipe Finder still lists it, greyed under Needs a specialization with the spell's name, and
+  leaves it out of the Skill-up Plan, so a player sees what each specialization would teach. A player who
+  took a rival specialization (`RIVAL_SPECS`: Armorsmith or Weaponsmith and its three masters, Gnomish or
+  Goblin, the three leatherworking ones) is not shown the other's recipes. Drops are `{ mob, areaID,
   minLevel, maxLevel, chance }`. Costs are copper. Stormwind and Eastern Plaguelands rows were moved
   to Forever's redrawn maps.
 - A recipe's `sellers` are vendors with no spot, `{ name, faction, areaID [, cost] }`, shown by their

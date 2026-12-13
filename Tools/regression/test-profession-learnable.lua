@@ -1,6 +1,6 @@
 -- Run with Lua 5.1 from the repository root: Professions' Recipes to Learn: the recipes you have not
 -- learned in every profession you have, grouped Learnable now, Coming soon, Needs more skill, Needs next
--- rank and Ignored, then by profession; filtered by source and by faction; the next rank's notice; and the
+-- rank, Needs a specialization and Ignored, then by profession; filtered by source and by faction; the next rank's notice; and the
 -- window, which is off by default and builds nothing, not even its title bar button, until turned on.
 local Load = dofile("Tools/regression/load_files.lua")
 
@@ -80,6 +80,8 @@ local ns = {
 ns.RecipeFinder = {
     Learned = function(spell) return learned[spell] == true end,
     Skill = function(r) return r.skill end,
+    NeedsSpec = function(r) return r.spec ~= nil and not known[r.spec] end,
+    RivalSpec = function(r) return r.spec == 9999 and known[9998] == true end,
     FavorOnly = function(r) return r.vendors ~= nil and r.vendors[1] == FAVOR_SELLER end,
     ForMe = function(fac) return fac:find(faction == "Horde" and "H" or "A", 1, true) ~= nil end,
     Describe = function(r)
@@ -124,8 +126,9 @@ end
 local groups, profs = Learnable.Collect()
 Check("every profession with recipe data is read, in the game's order", #profs == 3
     and profs[1].id == ALCHEMY and profs[2].id == MINING and profs[3].id == COOKING)
-Check("a learned recipe and one for a specialization you lack are left out",
-    not Spells(groups.ready):find("2330") and not Spells(groups.ready):find("2339"))
+Check("a learned recipe is left out", not Spells(groups.ready):find("2330"))
+Check("one for a specialization you lack is under Needs a specialization, not Learnable now",
+    not Spells(groups.ready):find("2339") and Spells(groups.spec) == "2339")
 Check("Learnable now holds what your skill allows, by profession, then by skill",
     Spells(groups.ready) == "2338,2331,2657,2538")
 Check("the Artisan doctor's free recipe counts as a trainer's", groups.ready[1].r.source == "teacher")
@@ -138,6 +141,13 @@ Check("drops are off by default, as are recipes only the other faction sells or 
     and not Spells(groups.rank):find("2336"))
 Check("a recipe with no recorded source shows only while no source is ticked",
     not Spells(groups.ready):find("2540"))
+known[9999] = true
+Check("knowing the specialization moves it to the group its skill puts it in",
+    Spells(Learnable.Collect().ready) == "2338,2339,2331,2657,2538" and #Learnable.Collect().spec == 0)
+known[9999] = nil
+known[9998] = true
+Check("one for a rival of the specialization you took is left out", #Learnable.Collect().spec == 0)
+known[9998] = nil
 local soon = groups.soon[1]
 Check("an entry keeps its skill and its profession", soon.need == 130 and soon.prof.skill == 120 and soon.prof.cap == 150)
 

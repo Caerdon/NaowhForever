@@ -14,7 +14,7 @@ local SELLER_FACTION = 2
 local ANY_SIDE = "AH"
 local QUEST_SIDE = "side"
 local IGNORED = "profLearnIgnored"
-local GROUPS = { "ready", "soon", "later", "rank", "ignored" }
+local GROUPS = { "ready", "soon", "later", "rank", "spec", "ignored" }
 local SOURCES = {
     { key = "learnTrainer", source = "trainer", text = ns.L("Trainer") },
     { key = "learnVendor", source = "vendor", text = ns.L("Vendor") },
@@ -62,7 +62,8 @@ local function PassesSource(r)
     return not any
 end
 
-local function Group(need, prof)
+local function Group(r, need, prof)
+    if ns.RecipeFinder.NeedsSpec(r) then return "spec" end
     if prof.skill >= need then return "ready" end
     if prof.cap < need then return "rank" end
     if need - prof.skill <= SOON then return "soon" end
@@ -114,7 +115,7 @@ local function Add(r, prof, ignored)
     local e = entries[used] or {}
     entries[used] = e
     e.r, e.prof, e.need = r, prof, ns.RecipeFinder.Skill(r)
-    e.group = Group(e.need, prof)
+    e.group = Group(r, e.need, prof)
     local list = groups[ignored and "ignored" or e.group]
     list[#list + 1] = e
 end
@@ -126,8 +127,7 @@ local function Before(a, b)
 end
 
 local function Shown(r, prof, otherFaction, favor)
-    if ns.RecipeFinder.Learned(r.spell) then return false end
-    if r.spec and not C_SpellBook.IsSpellKnown(r.spec) then return false end
+    if ns.RecipeFinder.Learned(r.spell) or ns.RecipeFinder.RivalSpec(r) then return false end
     if not otherFaction and OtherFaction(r) then return false end
     if not favor and ns.RecipeFinder.FavorOnly(r) then return false end
     return PassesSource(r) and Matches(r, prof)
