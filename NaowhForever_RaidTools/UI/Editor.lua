@@ -379,7 +379,8 @@ function build.Load(parent)
     end
     y = y - Rows(#ROLES) - W.GAP
     local onBoss, offBoss
-    onBoss = CheckAt(parent, 0, y, WIDTH, TEXT_ON_BOSS,
+    local half = (WIDTH - W.GAP) / 2
+    onBoss = CheckAt(parent, 0, y, half, TEXT_ON_BOSS,
         function(alert) return alert.onBoss end,
         function(alert, value)
             alert.onBoss = value
@@ -388,8 +389,7 @@ function build.Load(parent)
         end)
     refresh[#refresh + 1] = onBoss._refreshValue
     ns.Tooltip(onBoss, TEXT_ON_BOSS, TEXT_ON_BOSS_HELP)
-    y = y - TOGGLE_STEP
-    offBoss = CheckAt(parent, 0, y, WIDTH, TEXT_OFF_BOSS,
+    offBoss = CheckAt(parent, half + W.GAP, y, half, TEXT_OFF_BOSS,
         function(alert) return alert.offBoss end,
         function(alert, value)
             alert.offBoss = value

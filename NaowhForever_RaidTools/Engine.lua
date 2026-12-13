@@ -106,10 +106,12 @@ function Engine.HasBoss()
     return Engine.BossOnMe() == true
 end
 
--- A tank (by group role) with the boss in sight and on someone else: the one who should taunt on a swap.
+-- A living tank (by group role) with the boss in sight and on someone else: the one who should taunt on a swap.
 function Engine.OffTanking()
     local role = UnitGroupRolesAssigned("player")
     if not (Readable(role) and role == "TANK") then return false end
+    local dead = UnitIsDeadOrGhost("player")
+    if not Readable(dead) or dead then return false end
     return Engine.BossOnMe() == false
 end
 

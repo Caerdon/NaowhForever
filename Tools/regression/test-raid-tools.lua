@@ -569,6 +569,8 @@ do
     env.UnitClass = function() return "Warrior", "WARRIOR" end
     env.UnitName = function() return "Tester" end
     env.UnitGroupRolesAssigned = function() return role end
+    local dead = false
+    env.UnitIsDeadOrGhost = function() return dead end
     env.strsplit = function(sep, text)
         local out = {}
         for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
@@ -618,6 +620,9 @@ do
     role = "DAMAGER"
     Check(Emote() == 0, "nor anyone without the tank role")
     role = "TANK"
+    dead = true
+    Check(Emote() == 0, "nor a dead tank")
+    dead = false
     units.target = { guid = "Creature-0-1-2-3-12345-0000", class = "elite", tanking = false }
     Check(Emote() == 0, "an add of the fight is not the boss")
     units.target = nil
