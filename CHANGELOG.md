@@ -6,6 +6,10 @@
 - Raid Reminders: text reminders with a spell show its icon before the words, sized to the text.
   Turn it off with Spell Icon in the Text Reminders' settings (HUD Editor → Text Reminders → Settings).
 
+### Fixed
+- Raid Reminders: a text reminder's words stay still as its timer counts down; only the words are
+  centered, with the timer after them.
+
 ## 2.1.1
 
 ### Fixed
