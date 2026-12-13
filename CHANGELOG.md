@@ -1,11 +1,17 @@
 # Changelog
 
-## Unreleased
+## 2.1.3
 
 ### Added
 - Raid Reminders: Only While Off-Tanking the Boss (reminder editor → Load) brings a reminder up only
   for a tank whose boss is on someone else at that moment, so a tank-swap debuff can tell the other
   tank to taunt.
+- Taunt Alerts can show in Groups, Raids or both (Raids by default) under Raid Tools → Taunt Alerts
+  → Show In.
+
+### Changed
+- Raid Cooldowns now shows only inside a raid by default; pick Any Group or Anywhere under Raid
+  Tools → Raid Cooldowns → Show In.
 
 ### Fixed
 - Raid Reminders: Export All also fixes broken characters in a reminder's roles, classes and specs, so
