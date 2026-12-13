@@ -414,7 +414,7 @@ end
 
 local function Listen()
     R.AurasChanged()
-    if S.Get("raidBuffs") or R.WatchesTanks() then
+    if S.Get("raidBuffs") or R.WatchesGroup() then
         events:RegisterEvent("UNIT_AURA")
         events:RegisterEvent("GROUP_ROSTER_UPDATE")
     elseif R.WatchesTarget() then

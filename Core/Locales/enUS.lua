@@ -10166,3 +10166,4 @@ L["Pre-raid"] = true
 L["Your spec's best gear before you raid."] = true
 L["Your spec's best gear with raid drops."] = true
 L["No raid list is out for this spec yet: these are the raid drops and pre-raid picks your stat weights rank best. Click one to add it to your list."] = true
+L["Soulstone: %s"] = true

@@ -1892,6 +1892,64 @@ do
     Check("either stone clears both", t.Shown(), "")
 end
 
+-- Soulstone: only in a group, counts your stone on anyone in it, and names who has it while timers are on.
+do
+    local function Click(t)
+        for _, f in ipairs(t.frames) do
+            if rawget(f, "count") and f.shown and rawget(f, "attributes") then
+                local a = f.attributes
+                return (a.type1 or "") .. " " .. tostring(a.spell1 or a.item1)
+            end
+        end
+    end
+    local function Tip(t)
+        for _, f in ipairs(t.frames) do if rawget(f, "tip") and f.shown then return f.tip end end
+    end
+    local known = { [693] = true, [20752] = true }
+    local t = Fixture({ settings = { personalBuffPicks = { soulstone = true } }, units = { player = "WARLOCK" },
+        known = known })
+    t.Login()
+    Check("solo: no Soulstone reminder", t.Shown(), "")
+    t = Fixture({ group = "party", units = { player = "WARLOCK", party1 = "PRIEST" }, known = known,
+        auras = { player = {}, party1 = {} } })
+    t.Login()
+    Check("off until picked", t.Shown(), "")
+    t = Fixture({ settings = { personalBuffPicks = { soulstone = true } }, group = "party",
+        units = { player = "WARLOCK", party1 = "PRIEST" }, known = known, auras = { player = {}, party1 = {} } })
+    t.Login()
+    Check("grouped with none up: the best Create rank", t.Shown(), "spell:20752")
+    Check("none carried: a click creates one", Click(t), "spell 20752")
+    Check("listens to the group's auras", t.Listening("UNIT_AURA") and t.Listening("GROUP_ROSTER_UPDATE"), true)
+    t.state.combat = true
+    t.Fire("UNIT_SPELLCAST_SENT", "player", "", "cast1", 20752)
+    t.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast1", 20752)
+    Check("creating a stone does not fade its reminder", t.Faded(), "")
+    t.state.combat = false
+    t.state.bags = { 16892 }
+    t.Fire("BAG_UPDATE_DELAYED")
+    t.Advance(0.5)
+    Check("one carried: a click uses it", Click(t), "item item:16892")
+    t.state.auras.party1 = { { 20763, 1800, 1800, "party2" } }
+    t.Fire("UNIT_AURA", "party1")
+    t.Advance(0.5)
+    Check("another warlock's stone does not count", t.Shown(), "spell:20752")
+    t.state.auras.party1 = { { 20763, 1800, 1800 } }
+    t.Fire("UNIT_AURA", "party1")
+    t.Advance(0.5)
+    Check("yours on the priest: no reminder", t.Shown(), "")
+    t.Set("personalBuffTimers", true)
+    Check("timers on: shown with its time", t.Shown(), "spell:20752(t)")
+    Check("and its tooltip names who has it", Tip(t), "Soulstone: party1")
+    t.Set("personalBuffTimers", false)
+    t.state.auras.party1 = {}
+    t.state.cooldowns[16892] = { t.state.now - 600, 1800 }
+    t.Fire("UNIT_AURA", "party1")
+    t.Advance(0.5)
+    Check("used up while the stone cools down: nothing to do yet", t.Shown(), "")
+    t.Advance(1200)
+    Check("back once the stone is ready", t.Shown(), "spell:20752")
+end
+
 -- Every reminder does something on a click: a poison or stone goes on the weapon that lacks one, a buff is cast.
 do
     local function Clicks(t)
@@ -2263,7 +2321,7 @@ do
         if row.key == "personalBuffPicks" then fields[#fields + 1] = row.field end
     end
     Check("shaman picks come first, then every other class", table.concat(fields, " "),
-        "imbue shield demonArmor demonicSacrifice firestone spellstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury paladinAura")
+        "imbue shield demonArmor demonicSacrifice firestone spellstone soulstone mageArmor poisons battleShout innerFire shadowform aspect trueshot huntersMark thorns righteousFury paladinAura")
     local extra
     for _, row in ipairs(card.rows) do
         if row.key == "personalBuffExtra" then extra = row end

@@ -7,7 +7,7 @@ defaults come from `ns.FEATURES.auraBuffs`.
 - **Buffs & Consumables:** a row of icons for missing food, flask, elixir and scroll buffs, the Dire Maul
   drinks, Jujus, Zanza, Blasted Lands items, hit foods, Bogling Root and Dragonbreath Chili you carry (Other Buffs Reminder, off by default),
   class buffs missing in your group, and your own class buff (armor, Inner
-  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, a hunter's aspect, a paladin's aura) when it is
+  Fire, Battle Shout, poisons, a weapon imbue, a warlock's Firestone, Spellstone or Demonic Sacrifice, or their Soulstone on no one in the group, a hunter's aspect, a paladin's aura) when it is
   missing, and the Cozy Sleeping Bag
   out in the world when it is ready and Well-Rested is missing (Sleeping Bag Reminder, off by default), and the
   Elemental Attractor in the world and dungeons while Magical Awareness is missing (Elemental Attractor Reminder,
@@ -280,6 +280,12 @@ NaowhForever_Combat/AuraBuffs/
   and either stone clears both. They are off until picked (`off`). A click uses the best stone carried, and with
   none carried casts the best Create rank known (`conjure`); that cast does not fade the icon, as the stone is still
   in the bags. A Poisons click with none carried does nothing, since its spell opens the poison window.
+- Soulstone (`soulstone`, Neixi's ask) is `group`: it looks for your Soulstone Resurrection (20707, 20762 to 20765)
+  on every visible group member, dead ones included since the stone outlasts death, and only while you are in a
+  group. A member out of sight leaves it unknown, so it stays quiet rather than nag about a stone it cannot see.
+  A click uses the best stone carried, as using it from the bags would, or with none carried casts the best
+  Create rank (`conjure`). After a stone is used its item cooldown runs on, so the reminder waits for it.
+  With Show Timers on it stays up while the stone is out, and its tooltip names who has it.
 - Demonic Sacrifice (`demonicSacrifice`, Zodi's ask) is cast as spell 18788 but leaves one of four buffs, one per
   demon (18789 Burning Shadow, 18790 Fel Stamina, 18791 Touch of Fire, 18792 Fel Energy, wago.tools build
   1.60.1.71037), so the family lists those as `auras` and `Has` looks for them instead of `spells`. It is off until

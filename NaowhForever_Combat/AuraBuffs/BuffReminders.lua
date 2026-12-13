@@ -759,6 +759,33 @@ local function OnTanks(list, family, buffs, warn, spell)
     end
 end
 
+local function OnGroup(list, family, buffs, warn, spell)
+    local unknown = false
+    for i = 1, GetNumGroupMembers() do
+        local unit = GroupUnit(i)
+        local unitBuffs = UnitIsConnected(unit) and UnitIsVisible(unit)
+            and (UnitIsUnit(unit, "player") and buffs or Buffs(unit))
+        local aura = unitBuffs and Find(unitBuffs, family.auras, true)
+        if aura then
+            local duration = not Secret(aura.duration) and aura.duration or nil
+            if not Lasts(Left(aura), warn, duration) then break end
+            if S.Get("personalBuffTimers") then
+                list[#list + 1] = { icon = C_Spell.GetSpellTexture(spell), aura = aura, key = family, up = true,
+                    tip = ns.L("Soulstone: %s", UnitName(unit)) }
+            end
+            return
+        end
+        if not unitBuffs then unknown = true end
+    end
+    if unknown then return end
+    local item = FirstCarried(family.items)
+    local cooldown = item and ItemCooldown(item)
+    if cooldown and cooldown > 0 then return Wake(cooldown) end
+    local entry = { icon = C_Spell.GetSpellTexture(spell), key = family, items = family.items, item = item }
+    if not item then entry.spell, entry.unit = spell, "player" end
+    list[#list + 1] = entry
+end
+
 local function CustomBuffs()
     local text = S.Get("personalBuffExtra")
     if text == customText then return custom end
@@ -785,6 +812,10 @@ local function PersonalBuffs(list, buffs)
         end
         if spell and TankOnly(family) and GetNumGroupMembers() > 0 then
             OnTanks(list, family, buffs, warn, spell)
+            spell = nil
+        end
+        if spell and family.group then
+            if GetNumGroupMembers() > 0 then OnGroup(list, family, buffs, warn, spell) end
             spell = nil
         end
         if spell then
@@ -912,6 +943,15 @@ function Reminders.WatchesTanks()
     return false
 end
 
+function Reminders.WatchesGroup()
+    if not S.Get("personalBuffs") then return false end
+    local _, class = UnitClass("player")
+    for _, family in ipairs(D.PERSONAL) do
+        if (family.group or TankOnly(family)) and family.class == class and PersonalPicked(family) then return true end
+    end
+    return false
+end
+
 function Reminders.WatchesRole()
     if not S.Get("personalBuffs") then return false end
     local _, class = UnitClass("player")
@@ -942,7 +982,7 @@ end
 function Reminders.CastCovers(key, spellID, onSelf)
     for _, family in ipairs(D.PERSONAL) do
         if family == key then
-            return not family.weapons and (onSelf or not family.others) and Casts(family, spellID)
+            return not (family.weapons or family.conjure) and (onSelf or not family.others) and Casts(family, spellID)
         end
     end
     for _, family in ipairs(custom) do
