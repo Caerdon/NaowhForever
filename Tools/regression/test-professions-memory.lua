@@ -968,7 +968,7 @@ do
     Redraw()
 end
 
--- A specialty trainer's recipe is unlearned only for a player with its specialization.
+-- A specialty trainer's recipe is listed greyed under Needs a specialization until the player has it.
 do
     local SPEC, SPEC_SPELL = 20219, 999001
     local data = ns.RecipeData[ns.RecipeFinder.Current()]
@@ -979,9 +979,12 @@ do
         return false
     end
     local known = env.C_SpellBook.IsSpellKnown
-    check("without the specialization its recipe is not listed", not Offered())
+    check("without the specialization its recipe is listed as needing it",
+        Offered() and ns.RecipeFinder.Status(r) == "spec" and ns.RecipeFinder.Color(r) == ns.Professions.Style.SPEC_RGB)
+    env.C_SpellBook.IsSpellKnown = function(id) return id == 20222 end
+    check("with the rival Goblin Engineer it is not listed at all", not Offered())
     env.C_SpellBook.IsSpellKnown = function(id) return id == SPEC end
-    check("with it, the recipe is listed", Offered())
+    check("with it, the recipe goes by skill", Offered() and ns.RecipeFinder.Status(r) == "ready")
     check("and its own trainer is where to learn it", ns.RecipeFinder.Rows(r.t, data)[1][2] == "Oglethorpe")
     env.C_SpellBook.IsSpellKnown = known
     table.remove(data.recipes)

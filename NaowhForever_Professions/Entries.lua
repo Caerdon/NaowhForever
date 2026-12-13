@@ -24,6 +24,7 @@ local UNLEARNED_GROUPS = {
     { status = "ready", name = ns.L("Learnable now"), key = "profUnlearnedReadyCollapsed", closed = false, sub = true },
     { status = "later", name = ns.L("Needs more skill"), key = "profUnlearnedLaterCollapsed", closed = true, sub = true },
     { status = "rank", name = ns.L("Needs next rank"), key = "profUnlearnedRankCollapsed", closed = true, sub = true },
+    { status = "spec", name = ns.L("Needs a specialization"), key = "profUnlearnedSpecCollapsed", closed = true, sub = true },
 }
 
 local EMPTY = {}

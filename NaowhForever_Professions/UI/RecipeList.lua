@@ -55,6 +55,7 @@ local TEXT_RECIPE = ns.L("Recipe ")
 local TEXT_SEPARATOR = " | "
 local SOURCES = { "trainer", "vendor", "drop", "quest", "unknown" }
 local TEXT_REQUIRED = ns.L("Required skill: %d  (%s)")
+local TEXT_REQUIRED_SPEC = ns.L("Requires %s")
 local TEXT_BAGS = ns.L("In bags")
 local TEXT_BANK = ns.L("In Bank")
 local TEXT_SHOPPING = ns.L("Shopping List")
@@ -201,6 +202,10 @@ local function OnRowEnter(self)
         GameTooltip:SetOwner(self, "ANCHOR_NONE")
         GameTooltip:SetSpellByID(r.spell)
         GameTooltip:AddLine(" ")
+        if ns.RecipeFinder.NeedsSpec(r) then
+            local red = Style.RED_RGB
+            GameTooltip:AddLine(TEXT_REQUIRED_SPEC:format(ns.RecipeFinder.SpecName(r)), red.r, red.g, red.b)
+        end
         GameTooltip:AddLine(TEXT_REQUIRED:format(ns.RecipeFinder.Skill(r), ns.RecipeFinder.Tag(r)), 1, 1, 1)
         AddChanceLines(r.spell, self.chanceValue)
         PlaceTip(self)

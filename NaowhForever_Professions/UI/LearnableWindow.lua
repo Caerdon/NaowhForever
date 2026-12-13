@@ -24,10 +24,11 @@ local OPEN_W, OPEN_H, OPEN_ORDER = 80, 22, 10
 local PROF_H, ROW_H, ROW_IN, ICON = 26, 34, 6, 24
 local NAME_GAP, LINE_GAP, TAG_W = 8, 1, 120
 local PROF_RISE = 4
-local EVENTS = { "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "PLAYER_LEVEL_UP" }
+local EVENTS = { "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_LEVEL_UP" }
 local GROUP_NAMES = { ready = "Learnable now", soon = "Coming soon", later = "Needs more skill",
-    rank = "Needs next rank", ignored = "Ignored" }
-local GROUP_RGB = { ready = Style.READY_RGB, soon = T.accent, later = T.muted, rank = Style.RANK_RGB, ignored = T.muted }
+    rank = "Needs next rank", spec = "Needs a specialization", ignored = "Ignored" }
+local GROUP_RGB = { ready = Style.READY_RGB, soon = T.accent, later = T.muted, rank = Style.RANK_RGB, spec = Style.SPEC_RGB,
+    ignored = T.muted }
 local TEXT_TITLE = ns.L("Recipes to Learn")
 local TEXT_SUBTITLE = ns.L("Every recipe you can still learn, in all your professions.")
 local TEXT_OPEN = ns.L("To Learn")
@@ -46,8 +47,10 @@ local TEXT_RANK_READY = ns.L("%s can be trained now")
 local TEXT_RANK_LEVEL = ns.L("%s at level %d")
 local TEXT_RANK_SOON = ns.L("%s at skill %d")
 local TEXT_SKILL = ns.L("skill %d")
+local TEXT_SPEC_SKILL = ns.L("%s, skill %d")
 local TEXT_SHORT = " %s(+%d)|r"
 local TEXT_REQUIRES = ns.L("Requires %s %d")
+local TEXT_REQUIRES_SPEC = ns.L("Requires %s")
 local TEXT_YOURS = ns.L("You: %d/%d")
 local TEXT_WAYPOINT = ns.L("Click to set a waypoint.")
 local TEXT_OPTIONS = ns.L("Right-click for options.")
@@ -116,6 +119,10 @@ local function OnRecipeEnter(row)
     if e.r.item then GameTooltip:SetItemByID(e.r.item) else GameTooltip:SetSpellByID(e.r.spell) end
     local c = GROUP_RGB[e.group]
     GameTooltip:AddLine(" ")
+    if ns.RecipeFinder.NeedsSpec(e.r) then
+        local red = Style.RED_RGB
+        GameTooltip:AddLine(TEXT_REQUIRES_SPEC:format(ns.RecipeFinder.SpecName(e.r)), red.r, red.g, red.b)
+    end
     GameTooltip:AddDoubleLine(TEXT_REQUIRES:format(e.prof.name, e.need), TEXT_YOURS:format(e.prof.skill, e.prof.cap),
         c.r, c.g, c.b, T.muted.r, T.muted.g, T.muted.b)
     for _, line in ipairs(Learnable.Where(e)) do
@@ -171,7 +178,9 @@ local function SetRecipe(row, e, stripe)
     row.name:SetText(Learnable.Name(r) or "")
     row.name:SetTextColor(c.r, c.g, c.b)
     local short = e.need - e.prof.skill
-    row.sub:SetText(TEXT_SKILL:format(e.need) .. (short > 0 and TEXT_SHORT:format(Hex(c), short) or ""))
+    local skill = ns.RecipeFinder.NeedsSpec(r) and TEXT_SPEC_SKILL:format(ns.RecipeFinder.SpecName(r), e.need)
+        or TEXT_SKILL:format(e.need)
+    row.sub:SetText(skill .. (short > 0 and TEXT_SHORT:format(Hex(c), short) or ""))
     row.tag:SetText(ns.RecipeFinder.Tag(r))
     local cost = (r.source == "trainer") and ns.RecipeFinder.Cost(r)
     row.cost:SetText(cost and cost > 0 and Parts.Coins(cost, true) or "")
