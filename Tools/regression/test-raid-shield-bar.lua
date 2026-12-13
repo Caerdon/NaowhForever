@@ -28,6 +28,7 @@ local function Fixture(settings)
         return frame
     end
     env.GetInstanceInfo = function() return "Hyjal Summit", world.instanceType end
+    env.C_InstanceEncounter = { IsEncounterInProgress = function() return world.inFight == true end }
     env.issecretvalue = function(v) return getmetatable(v) == SECRET_MT end
     env.UnitGetTotalAbsorbs = function(unit) return world.absorbs[unit] end
     env.UnitGUID = function(unit) return world.guids[unit] end
@@ -128,6 +129,9 @@ do
     f.world.names.nameplate1 = "Add"
     f.Absorb("nameplate1", 4000)
     Check(not f.bar.shown, "a shield on something that is not the boss shows nothing")
+    Boss(f, "raid3", "Player-1-2", "Healer")
+    f.Absorb("raid3", 4000)
+    Check(not f.bar.shown, "a raid member's absorb is never looked at")
     f.Absorb("target", 5000)
     Check(f.bar.shown and f.bar.name == "Bandalar" and f.bar.low == 0 and f.bar.high == 5000 and f.bar.value == 5000,
         "the boss's shield shows full, with the boss's name")
@@ -137,10 +141,15 @@ do
     Boss(f, "focus", "Creature-0-1-2-3-249791-0", "Other Boss")
     f.Absorb("focus", 9000)
     Check(f.bar.name == "Bandalar" and f.bar.value == 3000, "another boss's shield doesn't take over the bar")
+    f.Absorb("target", 4000)
+    Check(f.bar.high == 5000 and f.bar.value == 4000, "a shield regenerating doesn't reset the full mark")
     f.Absorb("target", 6000)
-    Check(f.bar.high == 6000 and f.bar.value == 6000, "a shield put back up starts full again")
+    Check(f.bar.high == 6000 and f.bar.value == 6000, "topped up past it, the full mark moves up")
     f.Absorb("target", 0)
     Check(not f.bar.shown, "a broken shield hides the bar")
+    f.Absorb("target", 2000)
+    Check(f.bar.shown and f.bar.high == 2000 and f.bar.value == 2000, "a new shield after it starts full")
+    f.Absorb("target", 0)
     f.Absorb("focus", 9000)
     Check(f.bar.shown and f.bar.name == "Other Boss" and f.bar.high == 9000, "then the next boss's shield shows")
     f.Fire("ENCOUNTER_END", 3337, "Bandalar")
@@ -162,11 +171,25 @@ do
     Check(f.bar.shown, "a secret amount can't be read as zero, so the bar stays up")
     f.Absorb("target", 0)
     Check(not f.bar.shown, "a readable zero hides it")
+    Boss(f, "focus", Secret("guid 2"), "Other Boss")
+    f.world.names.target = "Bandalar"
     f.Absorb("target", Secret(7000))
+    f.Absorb("focus", 0)
+    Check(f.bar.shown and f.bar.value ~= 0, "with GUIDs hidden, another boss's zero doesn't hide the bar")
     f.Fire("ENCOUNTER_END", 3337, "Bandalar")
     Check(not f.bar.shown and not f.Listening("UNIT_ABSORB_AMOUNT_CHANGED"), "the fight's end hides it and stops listening")
     f.Absorb("target", Secret(7000))
     Check(not f.bar.shown, "absorbs after the fight show nothing")
+end
+
+-- Turned on or reloaded mid-fight
+do
+    local f = Fixture()
+    f.world.inFight = true
+    f.RT.Settings.Set("shieldBar", true)
+    Check(f.Listening("UNIT_ABSORB_AMOUNT_CHANGED"), "turned on mid-fight, it listens for absorbs at once")
+    f = Fixture({ shieldBar = true })
+    Check(not f.Listening("UNIT_ABSORB_AMOUNT_CHANGED"), "out of a fight, a login doesn't")
 end
 
 -- HUD Editor sample and turning it off

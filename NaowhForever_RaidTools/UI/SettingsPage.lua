@@ -183,9 +183,9 @@ if not RT.STANDALONE_ON then
 
     page:Card({
         id = "probe", name = "Fight Probe", order = ORDER.probe, switch = "probe",
-        help = "Records each boss fight: its encounter ID and name, then the yells, emotes, boss casts and "
-            .. "timeline events with their times from the pull. Send the log to Naowh so reminders can be built "
-            .. "for that boss. Off unless you turn it on.",
+        help = "Records each boss fight: its encounter ID and name, then the yells, emotes, boss casts, "
+            .. "boss shields and timeline events with their times from the pull. Send the log to Naowh so "
+            .. "reminders can be built for that boss. Off unless you turn it on.",
         rows = {
             { label = "Recorded Fights", buttonText = "Show", needs = Needs("probe"), why = "Needs Fight Probe",
               button = function()

@@ -102,10 +102,11 @@ local function OnEvent(_, event, ...)
     elseif event == "UNIT_ABSORB_AMOUNT_CHANGED" then
         local unit = ...
         if issecretvalue(unit) or not ShieldUnit(unit) then return end
-        local now = GetTime()
-        if shieldSeen[unit] and now - shieldSeen[unit] < SHIELD_EVERY then return end
+        local now, amount = GetTime(), UnitGetTotalAbsorbs(unit)
+        local broken = not issecretvalue(amount) and (amount or 0) <= 0
+        if not broken and shieldSeen[unit] and now - shieldSeen[unit] < SHIELD_EVERY then return end
         shieldSeen[unit] = now
-        Log("shield", unit, UnitName(unit), RT.Engine.IsBoss(unit) and "boss" or "not boss", UnitGetTotalAbsorbs(unit))
+        Log("shield", unit, UnitName(unit), RT.Engine.IsBoss(unit) and "boss" or "not boss", amount)
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
         Bosses()
     elseif event == "ENCOUNTER_TIMELINE_EVENT_ADDED" then

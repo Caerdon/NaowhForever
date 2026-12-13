@@ -9,9 +9,10 @@ local Display = RT.Display
 
 local SAMPLE_VALUE, SAMPLE_MAX = 60, 100
 local TEXT_NAME = "Boss Shield"
+local ENEMY_UNITS = { "^target$", "^focus$", "^nameplate%d+$", "^boss%d$" }
 
 local bar, events
-local active, name, max, value, guid
+local active, name, max, value, owner
 
 local ShieldBar = {}
 RT.ShieldBar = ShieldBar
@@ -27,7 +28,7 @@ local function Draw()
 end
 
 local function Reset()
-    active, name, max, value, guid = false, nil, nil, nil, nil
+    active, name, max, value, owner = false, nil, nil, nil, nil
 end
 
 function ShieldBar.Refresh()
@@ -42,36 +43,53 @@ function ShieldBar.Refresh()
     end
 end
 
+local function Enemy(unit)
+    for _, pattern in ipairs(ENEMY_UNITS) do
+        if unit:match(pattern) then return true end
+    end
+    return false
+end
+
+local function Readable(v)
+    if v ~= nil and not issecretvalue(v) then return v end
+end
+
+local function Start(unit, amount, id)
+    active, max, owner = true, amount, id
+    name = UnitName(unit)
+end
+
 local function OnAbsorb(unit)
-    if issecretvalue(unit) or not RT.Engine.IsBoss(unit) then return end
-    local id = UnitGUID(unit)
-    if issecretvalue(id) then id = nil end
-    if active and guid and id and id ~= guid then return end
+    if issecretvalue(unit) or not Enemy(unit) or not RT.Engine.IsBoss(unit) then return end
+    local id = Readable(UnitGUID(unit)) or Readable(UnitName(unit))
+    if active and owner and id ~= owner then return end
     local amount = UnitGetTotalAbsorbs(unit)
     if issecretvalue(amount) then
-        if not active then
-            active, max, guid = true, amount, id
-            name = UnitName(unit)
-        end
+        if not active then Start(unit, amount, id) end
     elseif (amount or 0) <= 0 then
         Reset()
         return ShieldBar.Refresh()
-    elseif not active or issecretvalue(value) or amount > value then
-        active, max, guid = true, amount, id
-        name = UnitName(unit)
+    elseif not active then
+        Start(unit, amount, id)
+    elseif issecretvalue(max) or amount > max then
+        max = amount
     end
     value = amount
     ShieldBar.Refresh()
 end
 
-local function OnEvent(_, event, unit)
-    if event == "UNIT_ABSORB_AMOUNT_CHANGED" then return OnAbsorb(unit) end
-    Reset()
-    if event == "ENCOUNTER_START" and RT.InRaidInstance() then
+local function Watch(on)
+    if on then
         events:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
     else
         events:UnregisterEvent("UNIT_ABSORB_AMOUNT_CHANGED")
     end
+end
+
+local function OnEvent(_, event, unit)
+    if event == "UNIT_ABSORB_AMOUNT_CHANGED" then return OnAbsorb(unit) end
+    Reset()
+    Watch(event == "ENCOUNTER_START" and RT.InRaidInstance())
     ShieldBar.Refresh()
 end
 
@@ -88,6 +106,7 @@ local function Apply()
     end
     events:RegisterEvent("ENCOUNTER_START")
     events:RegisterEvent("ENCOUNTER_END")
+    Watch(C_InstanceEncounter.IsEncounterInProgress() and RT.InRaidInstance())
     ShieldBar.Refresh()
 end
 
