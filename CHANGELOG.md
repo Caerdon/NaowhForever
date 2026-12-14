@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 2.1.5
+
+### Fixed
+- Raid Tools: Export All no longer comes up empty with a long reminder list. Long text in a copy box
+  now shows in parts: copy each part with Ctrl+A, Ctrl+C and use Next for the following one.
+- Raid Tools: Import skips reminders you already have, so pasting the same list twice no longer
+  doubles it.
+- Raid Cooldowns no longer throws a Lua error when someone leaves the group during combat.
+- Mouse Ring: no more Lua error in some instances when addon restrictions turn on.
+- Raid Cooldowns no longer puts the wrong player on cooldown for a shared buff after you zone into
+  the raid or reload, when two players of the same class are in the group.
+- Buff Reminders and Consumable Bar: clicking a Juju or other consumable uses it on you even with a
+  friendly target; scrolls and bandages still go on your target.
+- Raid Tools: the Boss Shield Bar does less work on each hit its shield takes.
+- Raid Cooldowns: less work when the raid roster changes.
+- Raid Tools: boss cast reminders now fire when the boss is your target, focus or nameplate.
+- Journeys: the minimap route no longer redraws itself many times a second while you stand still.
+- Town Map: minimap pins cost less while moving.
+- Minimap pins: with Rotate Minimap on, Glimmer, Quest List and transport pins no longer re-place
+  themselves many times a second while you stand still.
+- Co-Tank Frame: costs less in groups while you are not tanking.
+- Raid Tools: the Encounter Power Bar no longer redraws on mana, rage or energy changes.
+- Raid Tools: reminders on screen do less work each frame.
+- Trainer Popup: a new ability you never cast stops glowing after a day, so action bar changes no
+  longer keep checking for it.
+- Buffs & Consumables: in a raid, buff checks no longer scan the raid roster unless Windfury Totem
+  is picked.
+- Raid Cooldowns: less work in raids while shared buffs are being watched.
+- Raid Cooldowns: casting spells it does not track no longer makes it check your cooldowns to share.
 
 ## 2.1.4
 
