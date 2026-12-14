@@ -552,8 +552,12 @@ local function MiniPlace()
         local dy = (py - spot[2] / PERCENT) * miniHeight
         dx, dy = dx * cos + dy * sin, dy * cos - dx * sin
         local pin = miniPins[i]
-        pin:SetPoint("CENTER", Minimap, "CENTER", dx * scaleX, dy * scaleY)
-        pin:SetShown(Inside(dx, dy, radius, square))
+        if Inside(dx, dy, radius, square) then
+            pin:SetPoint("CENTER", Minimap, "CENTER", dx * scaleX, dy * scaleY)
+            pin:Show()
+        else
+            pin:Hide()
+        end
     end
 end
 

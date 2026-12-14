@@ -39,6 +39,7 @@ local function NewFrame()
         self.placements = (self.placements or 0) + 1
     end
     function f:SetShown(shown) self.shown = shown end
+    function f:Show() self.shown = true end
     function f:IsShown() return self.shown end
     function f:Hide() self.shown = false end
     f.Icon = { SetTexCoord = function() end, SetTexture = function(icon, art) icon.art = art return true end,
@@ -169,11 +170,17 @@ Check(mini.scripts.OnUpdate == nil, "back on while standing still, nothing runs"
 settings.townOpenMapPins = true
 local placements = north.placements
 mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
-Check(not north.shown and north.placements == placements + 1,
-    "world-map optimization on: the minimap still positions offscreen pins as before")
+Check(not north.shown and north.placements == placements,
+    "world-map optimization on: an offscreen minimap pin is hidden without being placed")
 settings.townOpenMapPins = false
 mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
-Check(not north.shown and north.placements == placements + 2, "world-map optimization off: the same minimap placement")
+Check(not north.shown and north.placements == placements, "world-map optimization off: the same minimap placement")
+player[2] = 0.32
+mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
+Check(north.shown and math.abs(north.x) < 1e-6 and math.abs(north.y - 20) < 1e-6,
+    "a pin coming into range is placed before it shows")
+player[2] = 0.5
+mini.scripts.OnEvent(mini, "MINIMAP_UPDATE_ZOOM")
 
 ns.TownMailboxes[2521], ns.TownSpiritHealers[2521] = ns.TownMailboxes[1], ns.TownSpiritHealers[1]
 bestMap = 2665
