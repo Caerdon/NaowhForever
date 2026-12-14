@@ -1106,31 +1106,69 @@ local function NewCopyScroll(p)
     return sf
 end
 
-function ns.ShowCopyBox(title, text, onClose)
-    local UI, T = ns.UI, ns.THEME
-    local dimmer, panel = ns.MakeModal(COPY_W, COPY_H, "copyBox")
-    local head = UI.KeepFont(panel, "head", DIALOG_HEAD_SIZE, "OUTLINE", T.accent)
-    head:SetPoint("TOPLEFT", DIALOG_PAD, -COPY_HEAD_Y)
-    head:SetText(ns.L(title))
-    local hint = UI.KeepFont(panel, "hint", COPY_HINT_SIZE, nil, T.muted)
-    hint:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -COPY_HINT_GAP)
-    hint:SetText(ns.L(TEXT_COPY_HINT))
-    UI.KeepButton(panel, "close", "X", COPY_CLOSE_SIZE, COPY_CLOSE_SIZE, function() dimmer:Hide() end)
-        :SetPoint("TOPRIGHT", -COPY_CLOSE_INSET, -COPY_CLOSE_INSET)
+do
+    -- An edit box draws nothing at all once its text is long enough: 44 KB came up empty, 11 KB shows.
+    local COPY_PART_BYTES, COPY_NAV_W, COPY_NAV_GAP = 10000, 70, 6
+    local TEXT_COPY_PART = "Part %d of %d: Ctrl+A, Ctrl+C to copy each part"
 
-    local scroll = UI.Keep(panel, "scroll", NewCopyScroll)
-    scroll:SetPoint("TOPLEFT", DIALOG_PAD, -COPY_BODY_TOP)
-    scroll:SetPoint("BOTTOMRIGHT", -COPY_SCROLLBAR_ROOM, DIALOG_PAD)
-    local box = scroll.box
-    box:SetText(text)
-    box:SetScript("OnEscapePressed", function() dimmer:Hide() end)
-    dimmer.onClose = function()
-        box:ClearFocus()
-        if onClose then onClose() end
+    local function CopyParts(text)
+        local parts, lines, size = {}, {}, 0
+        for line in (text .. "\n"):gmatch("(.-)\n") do
+            if size > 0 and size + #line > COPY_PART_BYTES then
+                parts[#parts + 1] = table.concat(lines, "\n")
+                lines, size = {}, 0
+            end
+            lines[#lines + 1] = line
+            size = size + #line + 1
+        end
+        parts[#parts + 1] = table.concat(lines, "\n")
+        return parts
     end
-    dimmer:Show()
-    box:SetFocus()
-    box:HighlightText()
+
+    function ns.ShowCopyBox(title, text, onClose)
+        local UI, T = ns.UI, ns.THEME
+        local dimmer, panel = ns.MakeModal(COPY_W, COPY_H, "copyBox")
+        local head = UI.KeepFont(panel, "head", DIALOG_HEAD_SIZE, "OUTLINE", T.accent)
+        head:SetPoint("TOPLEFT", DIALOG_PAD, -COPY_HEAD_Y)
+        head:SetText(ns.L(title))
+        local hint = UI.KeepFont(panel, "hint", COPY_HINT_SIZE, nil, T.muted)
+        hint:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -COPY_HINT_GAP)
+        local close = UI.KeepButton(panel, "close", "X", COPY_CLOSE_SIZE, COPY_CLOSE_SIZE, function() dimmer:Hide() end)
+        close:SetPoint("TOPRIGHT", -COPY_CLOSE_INSET, -COPY_CLOSE_INSET)
+
+        local scroll = UI.Keep(panel, "scroll", NewCopyScroll)
+        scroll:SetPoint("TOPLEFT", DIALOG_PAD, -COPY_BODY_TOP)
+        scroll:SetPoint("BOTTOMRIGHT", -COPY_SCROLLBAR_ROOM, DIALOG_PAD)
+        local box = scroll.box
+        local parts, part = CopyParts(text), 1
+        local prev, nextPart
+        local function ShowPart()
+            box:SetText(parts[part])
+            scroll:SetVerticalScroll(0)
+            hint:SetText(#parts > 1 and ns.L(TEXT_COPY_PART, part, #parts) or ns.L(TEXT_COPY_HINT))
+            prev:SetShown(part > 1)
+            nextPart:SetShown(part < #parts)
+            box:SetFocus()
+            box:HighlightText()
+        end
+        nextPart = UI.KeepButton(panel, "next", "Next", COPY_NAV_W, COPY_CLOSE_SIZE, function()
+            part = part + 1
+            ShowPart()
+        end)
+        nextPart:SetPoint("RIGHT", close, "LEFT", -COPY_NAV_GAP, 0)
+        prev = UI.KeepButton(panel, "prev", "Previous", COPY_NAV_W, COPY_CLOSE_SIZE, function()
+            part = part - 1
+            ShowPart()
+        end)
+        prev:SetPoint("RIGHT", nextPart, "LEFT", -COPY_NAV_GAP, 0)
+        box:SetScript("OnEscapePressed", function() dimmer:Hide() end)
+        dimmer.onClose = function()
+            box:ClearFocus()
+            if onClose then onClose() end
+        end
+        dimmer:Show()
+        ShowPart()
+    end
 end
 
 local function ConfirmHead(UI, panel, text)

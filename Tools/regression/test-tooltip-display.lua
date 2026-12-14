@@ -23,6 +23,7 @@ local function Frame()
     function f:IsForbidden() return self.forbidden==true end
     function f:IsShown() return self.shown end
     function f:Show() self.shown=true end
+    function f:SetShown(v) self.shown=v end
     function f:Hide() self.shown=false;if type(self.onClose)=='function' then self.onClose() end end
     function f:SetFocus() focus=self end
     function f:ClearFocus() if focus==self then focus=nil end end
@@ -182,4 +183,15 @@ macroSpell,macroItem=nil,nil;show({type=25});check('macro that casts nothing add
 tooltip.owner={action=5};show({type=25});check('a character macro named like a general one shows its own spell',tooltip.lines[2][2]=='1243')
 tooltip.owner={action=4};show({type=25});check('secret action info adds nothing',#tooltip.lines==0)
 tooltip.owner={};show({type=25});check('macro without an action button adds nothing',#tooltip.lines==0)
+-- Long text goes in parts that break at line ends: an edit box draws nothing once its text is long enough.
+local row=('abcd '):rep(76);ns.ShowCopyBox('Export',(row..'\n'):rep(117)..'last')
+local box,hint=lastPanel.cache.scroll.box,lastPanel.cache.hint
+check('long text shows its first part',#box.text<=10000 and box.text:sub(1,#row)==row and hint.text:find('^Part 1 of 5'))
+check('the first part has Next and no Previous',lastPanel.cache.next.shown and not lastPanel.cache.prev.shown)
+local whole={box.text};for i=2,5 do lastPanel.cache.next.click();whole[i]=box.text end
+check('the parts rejoin as the text',table.concat(whole,'\n')==(row..'\n'):rep(117)..'last' and hint.text:find('^Part 5 of 5'))
+check('the last part has Previous and no Next',lastPanel.cache.prev.shown and not lastPanel.cache.next.shown)
+lastPanel.cache.prev.click();check('Previous goes back a part',hint.text:find('^Part 4 of 5'));lastDimmer:Hide()
+ns.ShowCopyBox('Short','one line');box,hint=lastPanel.cache.scroll.box,lastPanel.cache.hint;check('short text is one part, no buttons',box.text=='one line' and hint.text=='Ctrl+A, Ctrl+C to copy'
+    and not lastPanel.cache.next.shown and not lastPanel.cache.prev.shown);lastDimmer:Hide()
 print(checks..' tooltip-display checks passed')
