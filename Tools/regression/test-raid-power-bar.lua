@@ -19,6 +19,13 @@ function Widget:Hide() self.shown = false end
 function Widget:SetShown(on) self.shown = on and true or false end
 function Widget:IsShown() return self.shown == true end
 function Widget:SetText(text) self.text = text end
+function Widget:SetFormattedText(format, ...)
+    self.text = format:format(...)
+    self.sets = (rawget(self, "sets") or 0) + 1
+end
+function Widget:SetMinMaxValues() self.ranges = (rawget(self, "ranges") or 0) + 1 end
+function Widget:SetValue(value) self.value = value end
+function Widget:SetStatusBarColor(r, g, b) self.colour = { r, g, b } end
 function Widget:RegisterEvent(event) self.events[event] = true end
 function Widget:RegisterUnitEvent(event, unit) self.events[event] = unit end
 function Widget:UnregisterEvent(event) self.events[event] = nil end
@@ -93,7 +100,7 @@ local function Fixture(settings, realDisplay)
         env.UIParent = NewWidget()
         env.UIParent.right = 1000
         env.C_Timer = { NewTicker = function() return { Cancel = none } end }
-        env.GetTime = function() return 100 end
+        env.GetTime = function() return world.now or 100 end
         env.C_Spell = { GetSpellName = function() return "Spell" end, GetSpellTexture = function() return 1 end }
         ns.THEME = { bg = { r = 0, g = 0, b = 0 }, accent = { r = 0, g = 0, b = 1 } }
         ns.MEDIA = ""
@@ -146,7 +153,7 @@ local function Fixture(settings, realDisplay)
         end
     end
     return { RT = RT, ns = ns, world = world, bar = bar, printed = printed, shown = shown, sounds = sounds,
-        movers = movers, rendered = rendered, env = env, Listening = Listening, Fire = Fire }
+        movers = movers, rendered = rendered, env = env, frames = frames, Listening = Listening, Fire = Fire }
 end
 
 -- Off, nothing listens
@@ -243,6 +250,35 @@ do
     f.ns.HideUnlockMode()
     Check(not power.shown and not shield.shown and not text.shown and not f.RT.Display.IsUnlocked(),
         "leaving the HUD Editor hides them")
+end
+
+-- A reminder sets its look as it starts, then each frame moves the bar and redraws the timer only on a new number
+do
+    local f = Fixture(nil, true)
+    f.world.now = 100
+    f.RT.Display.Show({ text = "Breath", display = "Bar" }, 10, true)
+    local anchor = f.movers["Bar Reminders"].parent
+    local bar
+    for _, frame in ipairs(f.frames) do
+        if frame.parent == anchor and rawget(frame, "fill") then bar = frame end
+    end
+    local OnUpdate = anchor.parent.script
+    Check(bar.fill.ranges == 1 and bar.name.text == "Breath" and bar.time.text == "10" and bar.time.sets == 1,
+        "a bar reminder starts with its look and timer")
+    f.world.now = 100.5
+    OnUpdate()
+    Check(bar.fill.value == 9.5 and bar.fill.ranges == 1 and bar.time.sets == 1,
+        "within the same second a frame only moves the bar")
+    f.world.now = 101.5
+    OnUpdate()
+    Check(bar.time.text == "9" and bar.time.sets == 2, "a new second redraws the timer")
+    f.RT.Settings.Set("barColor", { r = 1, g = 0, b = 0, a = 1 })
+    Check(bar.fill.colour[1] == 1 and bar.fill.colour[2] == 0, "a colour change shows on the reminder at once")
+    f.world.now = 100
+    f.RT.Display.Clear()
+    f.RT.Display.Show({ text = "Dodge", display = "Bar" }, 9, true)
+    Check(bar.name.text == "Dodge" and bar.time.text == "9" and bar.time.sets == 3,
+        "a pooled bar reused for the next reminder starts afresh")
 end
 
 print(("test-raid-power-bar: %d checks passed"):format(checks))
