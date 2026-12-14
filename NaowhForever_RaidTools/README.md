@@ -108,6 +108,13 @@ NaowhForever_RaidTools/
   before that flag with no spell) may also fire on the pull, a boss cast (counted once from its start or, for
   an instant one, as it succeeds), or a boss emote or yell. Pull times count from their phase's start: phase 1
   is the pull, later ones start on `BigWigs_SetStage`. The others come up their times after the event.
+- Forever has no `boss1`, so a boss cast is heard on whichever unit shows the boss: `boss1` to `boss5`, or a
+  target, focus, mouseover or nameplate that passes the boss check Only While Tanking the Boss uses
+  (`RT.Engine.IsBoss`). The cast's spell ID is looked up first, so other casters' casts cost one table lookup
+  in a 40-man raid. One cast seen on several units counts once by its cast GUID; with the GUID hidden, starts of
+  the spell within 0.3 seconds (`TOKEN_SLACK`) are one cast, and a spell seen starting counts no succeeded. A
+  hidden spell ID can't name the reminder's spell, so that cast is skipped: if the boss's spell IDs are hidden in
+  a raid fight, cast reminders can't fire there. The fight probe logs boss casts by the same check.
 - The game plays text-to-speech only on its Dialog channel, so speech is as loud as the Dialog volume allows;
   Speech's one Volume slider is the game's own `Sound_DialogVolume`, and speech itself is sent at full volume. Only Speech on Dialog mutes every sound file ID up
   to 9,000,000 (Forever's highest is about 8.55 million) with `MuteSoundFile`, lowest first, about a millisecond's

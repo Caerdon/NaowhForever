@@ -483,11 +483,20 @@ end
 
 -- Custom reminders on boss casts and emotes
 do
-    local pending, shown = {}, {}
+    local pending, shown, units = {}, {}, {}
+    local now = 100
     local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
     local Alerts = RT.Alerts
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end end
     env.issecretvalue = function(v) return v == "secret" end
+    env.GetTime = function() return now end
+    env.strsplit = function(sep, text)
+        local out = {}
+        for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
+        return unpack(out)
+    end
+    env.UnitGUID = function(u) return units[u] end
+    env.UnitClassification = function() return "elite" end
     env.C_Timer = { NewTimer = function(delay, fn)
         local timer = { delay = delay, fn = fn }
         function timer:Cancel() self.cancelled = true end
@@ -542,6 +551,35 @@ do
     Check(Delays() == "22", "a player's cast and a hidden one count for nothing")
     Fire("UNIT_SPELLCAST_START", "boss1", "cast-3", 18435)
     Check(Delays() == "3,22", "the second cast fires it, its trigger time after the cast")
+    units.target = "Creature-0-1-2-3-10184-0000"
+    units.nameplate3 = units.target
+    units.nameplate5 = "Creature-0-1-2-3-12129-0000"
+    units.raid4 = "Player-1-0000"
+    Fire("UNIT_SPELLCAST_START", "target", "cast-4", 18435)
+    Check(Delays() == "3,3,22", "with no boss1, the boss's cast on your target fires it")
+    Fire("UNIT_SPELLCAST_START", "nameplate3", "cast-4", 18435)
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "target", "cast-4", 18435)
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "nameplate3", "cast-4", 18435)
+    Check(Delays() == "3,3,22", "the same cast on its target and its nameplate counts once")
+    Fire("UNIT_SPELLCAST_START", "nameplate3", "cast-5", 18435)
+    Check(Delays() == "3,3,3,22", "the boss's cast on its nameplate alone fires it")
+    Fire("UNIT_SPELLCAST_START", "nameplate5", "cast-6", 18435)
+    Fire("UNIT_SPELLCAST_START", "raid4", "cast-7", 18435)
+    Check(Delays() == "3,3,3,22", "an add's cast and a player's count for nothing")
+    Fire("UNIT_SPELLCAST_START", "target", "cast-8", "secret")
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "nameplate3", "secret", "secret")
+    Check(Delays() == "3,3,3,22", "a hidden spell does nothing")
+    now = 110
+    Fire("UNIT_SPELLCAST_START", "target", "secret", 18435)
+    Fire("UNIT_SPELLCAST_START", "nameplate3", "secret", 18435)
+    Check(Delays() == "3,3,3,3,22", "with its cast GUID hidden, one start on two units counts once")
+    now = 112
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "target", "secret", 18435)
+    Fire("UNIT_SPELLCAST_SUCCEEDED", "nameplate3", "secret", 18435)
+    Check(Delays() == "3,3,3,3,22", "and its finish on either counts for nothing")
+    now = 120
+    Fire("UNIT_SPELLCAST_START", "target", "secret", 18435)
+    Check(Delays() == "3,3,3,3,3,22", "while its next start counts")
     Fire("CHAT_MSG_RAID_BOSS_EMOTE", "Onyxia takes in a DEEP BREATH...", "Onyxia")
     Check(#shown == 1 and shown[1].text == "New reminder", "an emote with the words fires at once")
     Fire("ENCOUNTER_END", 1084, "Onyxia")
@@ -919,7 +957,7 @@ end
 
 -- The fight probe
 do
-    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Probe.lua" })
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua", "NaowhForever_RaidTools/Probe.lua" })
     local now = 100
     env.GetTime = function() return now end
     env.date = os.date
@@ -930,6 +968,8 @@ do
     env.issecrettable = function() return false end
     env.UnitExists = function(unit) return unit == "boss1" end
     env.UnitName = function(unit) return unit == "boss1" and "Onyxia" or "Someone" end
+    env.UnitGUID = function() return "secret" end
+    env.UnitClassification = function(unit) return unit == "target" and "worldboss" or "normal" end
     env.UnitHealth = function() return 6500 end
     env.UnitHealthMax = function() return 10000 end
     env.C_Spell = { GetSpellName = function(id) return id == 18435 and "Flame Breath" or "?" end }
@@ -950,18 +990,22 @@ do
     Fire("UNIT_SPELLCAST_SUCCEEDED", "boss1", "guid", 18435)
     Fire("UNIT_SPELLCAST_SUCCEEDED", "raid3", "guid", 740)
     Fire("UNIT_SPELLCAST_START", "boss1", "guid", "secret")
+    Fire("UNIT_SPELLCAST_START", "target", "guid", 18435)
+    Fire("UNIT_SPELLCAST_START", "nameplate2", "guid", 18435)
     now = 160
     Fire("ENCOUNTER_END", 1084, "Onyxia", 9, 40, 0)
     local lines = {}
     for line in (RT.Probe.Text() .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-    Check(#lines == 6 and lines[1]:find("ENCOUNTER_START id=1084 name=Onyxia difficulty=9 size=40 zone=Onyxia's Lair "
+    Check(#lines == 7 and lines[1]:find("ENCOUNTER_START id=1084 name=Onyxia difficulty=9 size=40 zone=Onyxia's Lair "
         .. "instance=249 client=1.16.1.70800", 1, true), "a fight starts with its encounter ID, name and zone: " .. lines[1])
     Check(lines[2] == "+0.0 boss boss1 Onyxia 65%" and lines[3] == "+12.5 yell Onyxia Learn your place, mortals! boss1 65%",
         "the bosses at the pull, then each yell timed from it")
     Check(lines[4] == "+12.5 cast boss1 Onyxia 18435 Flame Breath 65%"
         and lines[5] == "+12.5 cast start boss1 Onyxia <secret> <secret> 65%",
         "boss casts with their spell, a hidden one marked, and no one else's")
-    Check(lines[6] == "+60.0 ENCOUNTER_END 1084 Onyxia wipe" and not events.events.CHAT_MSG_MONSTER_YELL,
+    Check(lines[6] == "+12.5 cast start target Someone 18435 Flame Breath 65%",
+        "and the boss's casts on your target, with no boss1")
+    Check(lines[7] == "+60.0 ENCOUNTER_END 1084 Onyxia wipe" and not events.events.CHAT_MSG_MONSTER_YELL,
         "the end, and nothing more is heard")
     RT.Settings.Set("probe", false)
     Check(next(events.events) == nil, "turned off, it listens to nothing")
