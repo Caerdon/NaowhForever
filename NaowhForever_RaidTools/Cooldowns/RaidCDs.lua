@@ -528,7 +528,7 @@ local function NewArc(wide)
 end
 
 -- SetPropagateMouseClicks is blocked in combat; cells built mid-fight (roster change) wait for regen.
-local propWait = {}
+local propWait = setmetatable({}, { __mode = "k" })
 local propEvents = CreateFrame("Frame")
 propEvents:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_REGEN_ENABLED")
