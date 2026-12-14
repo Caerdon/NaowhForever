@@ -79,20 +79,29 @@ end
 do -- Co-Tank
     local S = Store({ enabled = true, coTank = true, coTankWidth = 180, coTankHeight = 30, coTankBgAlpha = 0.6,
         coTankFont = "", coTankFontSize = 12, coTankOutline = "OUTLINE", coTankTexture = "", coTankDebuffs = false,
-        coTankAnchor = "UIParent" })
+        coTankAnchor = "UIParent", coTankClassColor = true })
+    local roles = { party1 = "TANK" }
     local frames = Load("NaowhForever_QoL/Combat/CoTank.lua", { QoLSettings = S }, {
         UnitClass = function() return "Warrior", "WARRIOR" end,
         InCombatLockdown = function() return false end,
-        UnitGroupRolesAssigned = Noop, GetShapeshiftFormID = Noop, IsInRaid = Noop,
-        GetNumSubgroupMembers = function() return 0 end,
+        UnitGroupRolesAssigned = function(unit) return roles[unit] end, GetShapeshiftFormID = Noop, IsInRaid = Noop,
+        GetNumSubgroupMembers = function() return 1 end, UnitIsUnit = function() return false end,
+        RAID_CLASS_COLORS = { WARRIOR = { r = 1, g = 1, b = 1 } },
+        UnitName = function() return "Tank" end,
+        UnitHealth = function() return 1 end, UnitHealthMax = function() return 1 end,
     })
     for _, w in ipairs(frames) do
         if w.events.PLAYER_LOGIN then w.scripts.OnEvent(w, "PLAYER_LOGIN") end
     end
-    local frame
+    local frame, events
     for _, w in ipairs(frames) do
         if w.kind == "Button" then frame = w end
+        if w.events.GROUP_ROSTER_UPDATE then events = w end
     end
+    check("co-tank: not tanking, the hidden frame is not styled", not frame.shown and frame.bar.texture == nil)
+    roles.player = "TANK"
+    events.scripts.OnEvent(events, "PLAYER_ROLES_ASSIGNED")
+    check("co-tank: tanking beside another tank, the frame shows", frame.shown)
     check("co-tank default: the flat bar", frame.bar.texture == "Interface\\Buttons\\WHITE8X8")
     check("co-tank default: the outlined Addon Font at 12", frame.name.font == " 12 OUTLINE")
     check("co-tank default: the background at 60%", frame.bg.alpha == 0.6)

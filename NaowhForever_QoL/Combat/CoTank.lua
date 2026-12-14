@@ -450,10 +450,10 @@ function Refresh()
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
         return
     end
-    events:UnregisterAllEvents()
     unitEvents:UnregisterAllEvents()
     tank = nil
     if not On() then
+        events:UnregisterAllEvents()
         if frame then frame:Hide() end
         return
     end
@@ -461,9 +461,14 @@ function Refresh()
     Watch()
     tank = PlayerIsTank() and FindOtherTank() or nil
     frame:SetAttribute("unit", tank)
+    frame.mover:SetShown(unlocked == true)
+    if not tank and not unlocked then
+        if debuffs then debuffs:Hide() end
+        frame:Hide()
+        return
+    end
     Restyle()
     Place()
-    frame.mover:SetShown(unlocked == true)
     Show()
 end
 
