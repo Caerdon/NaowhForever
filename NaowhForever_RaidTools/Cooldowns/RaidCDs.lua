@@ -1785,19 +1785,23 @@ end
 
 zone.Aim = function()
     local want = zone.want
+    local held, sets = {}, {}
+    for k = 1, #slots do
+        local any = slots[k].any
+        for j = 1, MAX do
+            local sig = any[j]
+            if sig then held[sig] = (held[sig] or 0) + 1 end
+        end
+    end
     for i = 1, #slots do
         local s = slots[i]
         local lit = false
         for sig, sp in pairs(want) do
-            local need = false
-            for k = 1, #slots do
-                if k ~= i then
-                    local o = slots[k]
-                    for j = 1, MAX do
-                        if o.any[j] == sig then need = true end
-                    end
-                end
+            local own = 0
+            for j = 1, MAX do
+                if s.any[j] == sig then own = own + 1 end
             end
+            local need = (held[sig] or 0) > own
             if need then need = s.here == true end
             local h = s.zone[sig]
             if need and not h then
@@ -1827,10 +1831,18 @@ zone.Aim = function()
             local sig, t = s.any[j], s.tr[j]
             if sig and t then
                 owner = true
+                local on = sets[sig]
+                if not on then
+                    on = {}
+                    for k = 1, #slots do
+                        local h = slots[k].zone[sig]
+                        if h and h.on then on[#on + 1] = k end
+                    end
+                    sets[sig] = on
+                end
                 local set = ""
-                for k = 1, #slots do
-                    local h = slots[k].zone[sig]
-                    if k ~= i and h and h.on then set = set .. k .. "," end
+                for x = 1, #on do
+                    if on[x] ~= i then set = set .. on[x] .. "," end
                 end
                 if t.zset ~= set then t.zset, t.primed = set, false end
             end
