@@ -527,6 +527,24 @@ local function NewArc(wide)
     return arc, gap
 end
 
+-- SetPropagateMouseClicks is blocked in combat; cells built mid-fight (roster change) wait for regen.
+local propWait = setmetatable({}, { __mode = "k" })
+local propEvents = CreateFrame("Frame")
+propEvents:SetScript("OnEvent", function(self)
+    self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    for c in pairs(propWait) do c:SetPropagateMouseClicks(true) end
+    wipe(propWait)
+end)
+
+local function PropagateClicks(c)
+    if InCombatLockdown() then
+        propWait[c] = true
+        propEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    c:SetPropagateMouseClicks(true)
+end
+
 local function NewCell(row)
     local c = CreateFrame("Frame", nil, row)
     c:Hide()
@@ -543,7 +561,7 @@ local function NewCell(row)
         local tip = _G.GameTooltip
         if tip and tip:IsOwned(self) then tip:Hide() end
     end)
-    c:SetPropagateMouseClicks(true)
+    PropagateClicks(c)
     c:SetScript("OnMouseUp", function(self, button)
         if button ~= "LeftButton" or not self.unit or CD.IsUnlocked("cds") then return end
         local name = GetUnitName(self.unit, true)
