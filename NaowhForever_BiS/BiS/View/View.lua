@@ -433,7 +433,7 @@ function View.New(parent)
     B.OnListChange(view.redrawFn)
     ns.StatWeights.OnChange(view.redrawFn)
     B.Settings.OnChange(function(key)
-        if key == "bisAutoAhead" or key == "bisPvP" then view:Redraw() end
+        if key == "bisAutoAhead" or key == "bisPvP" or key == "bisOtherProfessions" then view:Redraw() end
     end)
     return view
 end

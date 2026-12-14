@@ -74,7 +74,7 @@ local function Fixture(class, level, sources, journal, dualWield)
     Load(RULES, env)
     ns.Shared.ItemFacts = FACTS
     local R = ns.BiS.Rankings
-    return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings }
+    return { Usable = R.Usable, DungeonDrops = R.DungeonDrops, R = R, ns = ns, settings = settings, env = env }
 end
 
 local count = 0
@@ -337,6 +337,54 @@ Case("PvP Gear off leaves PvP rank, PvP vendor, battleground and PvP faction gea
     m.settings.bisPvP = false
     assert(List(m.R.Candidates(1, spec)) == "13", List(m.R.Candidates(1, spec)))
     assert(m.R.PreRaid("frost-mage")[1] == 13)
+end)
+
+Case("Hide Gear Needing Other Professions leaves out gear only a profession you lack can wear", function()
+    local m = Fixture("MAGE", 60)
+    local tips = { [41] = { "Goblin Goggles", "Requires Engineering (225)", "Requires Level 50" },
+        [42] = { "Crafted Hood", "Requires Level 50" }, [13] = { "Dungeon Helm" } }
+    local cached, requested, scans = { [41] = true, [42] = true, [13] = true }, {}, 0
+    local professions = { "Enchanting", "Tailoring" }
+    m.env.ITEM_MIN_SKILL = "Requires %s (%d)"
+    m.env.issecretvalue = function() return false end
+    m.env.C_Item.IsItemDataCachedByID = function(id) return cached[id] == true end
+    m.env.C_Item.RequestLoadItemDataByID = function(id) requested[id] = true end
+    m.env.C_TooltipInfo = { GetItemByID = function(id)
+        scans = scans + 1
+        local lines = {}
+        for i, text in ipairs(tips[id] or {}) do lines[i] = { leftText = text } end
+        return { lines = lines }
+    end }
+    m.env.GetProfessions = function() return 1, professions[2] and 2 or nil end
+    m.env.GetProfessionInfo = function(index) return professions[index] end
+    m.ns.BiSCrafts = { [41] = { 4, 1, 50, 45, 3, "Engineering" .. SEP .. "Crafted" },
+        [42] = { 4, 1, 50, 45, 3, "Tailoring" .. SEP .. "Crafted" } }
+    m.ns.BiSData.specs = { { key = "frost-mage", preRaid = { [1] = { 41, 42, 13 } } } }
+    local spec = { slots = { [1] = { 41, 42, 13 } } }
+    assert(List(m.R.Candidates(1, spec)) == "41,42,13" and m.R.PreRaid("frost-mage")[1] == 41, "off by default")
+    assert(List(m.R.Crafts(1, {}, false)) == "41,42")
+    assert(scans == 0, "no tooltip is read while it is off")
+    m.settings.bisOtherProfessions = true
+    assert(List(m.R.Candidates(1, spec)) == "42,13", List(m.R.Candidates(1, spec)))
+    assert(m.R.PreRaid("frost-mage")[1] == 42, "the next best moves up")
+    assert(List(m.R.Crafts(1, {}, false)) == "42", "a craft anyone can wear stays")
+    local read = scans
+    m.R.Candidates(1, spec)
+    assert(scans == read, "each item's tooltip is read once")
+    professions = { "Engineering", "Enchanting" }
+    assert(m.R.ReadProfessions(), "learning Engineering is a change")
+    assert(not m.R.ReadProfessions(), "reading the same professions again is not")
+    assert(List(m.R.Candidates(1, spec)) == "41,42,13" and m.R.PreRaid("frost-mage")[1] == 41,
+        "kept once you have the profession")
+    professions = { "Tailoring" }
+    m.R.ReadProfessions()
+    tips[43] = { "Goblin Helm", "Requires Engineering (200)" }
+    spec.slots[1] = { 43, 13 }
+    assert(List(m.R.Candidates(1, spec)) == "43,13" and requested[43], "an item not loaded yet is asked for")
+    cached[43] = true
+    assert(List(m.R.Candidates(1, spec)) == "13", "and left out once it arrives")
+    m.settings.bisOtherProfessions = false
+    assert(List(m.R.Candidates(1, spec)) == "43,13", "off again: back in")
 end)
 
 Case("a world drop the Journal places on a boss with no chance stays a world drop, and no dungeon drop", function()
