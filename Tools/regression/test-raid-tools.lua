@@ -111,6 +111,11 @@ do
         and last.lead == 5 and last.spellID == 18435 and last.classes.MAGE, "an imported reminder keeps its settings")
     Check(table.concat(last.ticks, ",") == "2,4" and last.barIcon == false, "and its bar ticks and icon")
     Check(last.id ~= alert.id, "with an id of its own")
+    alert.sound = "sm:|cff0091edMove -Naowh|r"
+    text = Alerts.Export({ alert })
+    Check(not text:gsub("||", ""):find("|", 1, true), "Export doubles every |, so the box shows colour codes as text")
+    local _, back = Alerts.Import(text)
+    Check(back.sound == alert.sound, "and Import reads a sound named with colour codes back whole")
     local broken = Alerts.New()
     broken.name, broken.text, broken.say = "Sch\195\182n \226\128\148 \240\159\146\128", "cut \195 off \255", "\237\160\128"
     broken.classes = { MAGE = true, ["WAR\195"] = true }

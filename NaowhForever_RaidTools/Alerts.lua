@@ -409,15 +409,17 @@ function Alerts.CastMatches(rule, n)
     return false
 end
 
+-- Export and Import go through an edit box, which reads | as a code: a sound named with colour codes was shown
+-- coloured and copied without them. Doubled, | shows and copies as itself.
 function Alerts.Export(list)
     local lines = {}
     for i = 1, #list do lines[i] = Alerts.Line(list[i]) end
-    return table.concat(lines, "\n")
+    return (table.concat(lines, "\n"):gsub("|", "||"))
 end
 
 function Alerts.Import(text)
     local count, last = 0, nil
-    for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+    for line in (text:gsub("||", "|") .. "\n"):gmatch("(.-)\r?\n") do
         local alert = Alerts.Parse(line)
         if alert then
             alert.pack = nil
