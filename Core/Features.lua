@@ -44,6 +44,7 @@ ns.FEATURES = {
         muteAuctionHouse = false,
         muteFizzle = false,
         muteMechanostrider = false,
+        muteGhostWolf = false,
         muteChicken = false,
         questProgress = false,
         questLinkLevels = false,

@@ -63,7 +63,7 @@ local function Count()
     return n
 end
 
-check("the card is on QoL Interface with a row per sound", card.page == "QoL/Interface" and #card.rows == 4)
+check("the card is on QoL Interface with a row per sound", card.page == "QoL/Interface" and #card.rows == 5)
 for _, row in ipairs(card.rows) do
     check(row.key .. " has its files", FILES[row.key] and #FILES[row.key] > 0)
     check(row.key .. " is off by default", F[row.key] == false)

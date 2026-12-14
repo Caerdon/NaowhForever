@@ -39,7 +39,7 @@ local S = UI.ModuleSettings("qol", {
     acceptSummons = F.acceptSummons, acceptResurrects = F.acceptResurrects, acceptResurrectsAnyone = false,
     battlegroundRelease = F.battlegroundRelease,
     muteAuctionHouse = F.muteAuctionHouse, muteFizzle = F.muteFizzle, muteMechanostrider = F.muteMechanostrider,
-    muteChicken = F.muteChicken,
+    muteGhostWolf = F.muteGhostWolf, muteChicken = F.muteChicken,
     questProgress = F.questProgress, questProgressFinished = false,
     questLinkLevels = F.questLinkLevels,
     questItemInfo = F.questItemInfo,
