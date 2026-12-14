@@ -71,6 +71,9 @@ local function Load(account)
         LibStub = function()
             local lsm = { LOCALE_BIT_ruRU = 1, LOCALE_BIT_western = 2 }
             function lsm:Register() end
+            function lsm:HashTable(kind) return kind == "sound" and { ["|cff0091edMove -Naowh|r"] = "move.ogg" } or {} end
+            function lsm.RegisterCallback() end
+            function lsm.UnregisterCallback() end
             function lsm:Fetch(_, name)
                 return ({ ["Friz Quadrata TT"] = "friz", ["Arial Narrow"] = "arial", Naowh = "naowh",
                     Morpheus = "morpheus", Expressway = "expressway" })[name]
@@ -130,5 +133,10 @@ check("the game's rock behind a window, fading with its opacity", backdrop.patte
 ns = Load({ skin = "forever", uiFont = "Expressway" })
 check("a picked Addon Font for both", ns.Font(New("Frame"), 12, nil, nil, true).font == "expressway"
     and ns.Font(New("Frame"), 12).font == "expressway")
+
+local moved = "sm:|cff0091edMove -Naowh|r"
+check("a sound key that lost its name's colour codes still finds the sound",
+    ns.UI.SoundKey("sm:Move -Naowh") == moved and ns.UI.SoundPathFor("sm:Move -Naowh") == "move.ogg"
+    and ns.UI.SoundKey(moved) == moved and ns.UI.SoundKey("sm:Gone") == "sm:Gone")
 
 print("forever text: " .. checks .. " checks passed")

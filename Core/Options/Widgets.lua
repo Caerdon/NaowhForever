@@ -1579,11 +1579,11 @@ function UI._PlayLSMSound(v)
     end
 end
 
-local soundPaths
+local soundPaths, plainSoundKeys
 local soundProvider
 local function SoundRegistered(_, mediatype)
     if mediatype == "sound" then
-        soundPaths = nil
+        soundPaths, plainSoundKeys = nil, nil
     end
 end
 
@@ -1602,22 +1602,40 @@ local function WatchProvider(provider)
     end
     provider.RegisterCallback(UI, "LibSharedMedia_Registered", SoundRegistered)
     soundProvider = provider
-    soundPaths = nil
+    soundPaths, plainSoundKeys = nil, nil
 end
 
-function UI.SoundPathFor(key)
-    if not key or key == NO_SOUND then return nil end
-    local bundled = BundledVoicePath(key)
-    if bundled then return bundled end
+local function Uncoloured(key)
+    return (key:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+local function SoundPaths()
     local provider = SharedMedia()
     if not provider then return nil end
     WatchProvider(provider)
     if not soundPaths then
         local paths, names, order = UI.BuildAlertSoundTables()
         UI.AppendSharedMediaSounds(paths, names, order)
-        soundPaths = paths
+        soundPaths, plainSoundKeys = paths, {}
+        for key in pairs(paths) do plainSoundKeys[Uncoloured(key)] = key end
     end
-    return soundPaths[key]
+    return soundPaths
+end
+
+-- A sound key copied out of a text box lost its name's colour codes; it still finds the sound it named.
+function UI.SoundKey(key)
+    if not key or key == NO_SOUND or BundledVoicePath(key) then return key end
+    local paths = SoundPaths()
+    if not paths or paths[key] then return key end
+    return plainSoundKeys[Uncoloured(key)] or key
+end
+
+function UI.SoundPathFor(key)
+    if not key or key == NO_SOUND then return nil end
+    local bundled = BundledVoicePath(key)
+    if bundled then return bundled end
+    local paths = SoundPaths()
+    return paths and paths[UI.SoundKey(key)]
 end
 
 function ns.SoundChoices()

@@ -181,7 +181,7 @@ local function SoundPicker(parent, x, y)
         end
     end
     local dropdown = UI.BuildDropdownControl(parent, SOUND_WIDTH, nil, values, keys,
-        function() return E.alert and E.alert.sound or NO_SOUND end,
+        function() return E.alert and UI.SoundKey(E.alert.sound) or NO_SOUND end,
         function(value)
             E.alert.sound = value
             Changed()
