@@ -68,6 +68,7 @@ local function Fixture(opts)
         glows = {},
         presses = {},
         reads = 0,
+        rosterReads = 0,
         ranges = opts.ranges or {}, rangeReads = 0, tickers = {}, rangePaints = 0,
         cooldowns = {},                             -- itemID -> { start, duration }, or SECRET
         spellCooldowns = {},                        -- spellID -> { start, duration }
@@ -257,7 +258,13 @@ local function Fixture(opts)
         UnitIsUnit = function(a, b)
             return a == b or state.me ~= nil and (a == state.me and b == "player" or a == "player" and b == state.me)
         end,
-        GetRaidRosterInfo = function(i) return "raid" .. i, 0, state.subgroups["raid" .. i] or 1 end,
+        UnitInRaid = function(unit)
+            if unit == "player" and state.me then return tonumber(state.me:match("%d+")) end
+        end,
+        GetRaidRosterInfo = function(i)
+            state.rosterReads = state.rosterReads + 1
+            return "raid" .. i, 0, state.subgroups["raid" .. i] or 1
+        end,
         UnitName = function(unit) return unit == "player" and "Tester" or unit end,
         UnitFullName = function(unit) return unit == "player" and "Tester" or unit, unit == "player" and "Surname" or nil end,
         UnitExists = function(unit)
@@ -1536,6 +1543,7 @@ do
         subgroups = { raid1 = 1, raid2 = 1, raid3 = 2, raid4 = 2 },
         auras = { player = {}, raid1 = {}, raid2 = {}, raid3 = {}, raid4 = {} } })
     raid.Login()
+    Check("no raid group buff picked: the roster is not read", raid.state.rosterReads, 0)
     raid.Set("raidBuffPicks", { intellect = false, stamina = false, spirit = false, wild = false, windfury = true })
     Check("a shaman in another raid group: no reminder", raid.Shown(), "")
     raid.state.subgroups.raid3 = 1
