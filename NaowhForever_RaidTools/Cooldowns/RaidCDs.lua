@@ -284,7 +284,7 @@ local function Fault(err)
 end
 
 local swaps = { byGUID = {}, stale = {}, ids = {}, all = {}, bySpec = {}, misses = {}, reads = 0, asks = 0 }
-local zone = { want = {}, seen = {}, at = {}, known = {}, last = {}, synced = {}, mine = {} }
+local zone = { want = {}, seen = {}, at = {}, known = {}, last = {}, synced = {}, mine = {}, lit = {}, owners = {} }
 local sync = {}
 local charge = { try = 0, pool = {}, LO = -0.02, HI = 1.02, H = 520 }
 local exact = { on = {}, want = {}, updates = 0, reads = 0, ev = { other = 0, named = 0, charges = 0, all = 0 } }
@@ -1636,13 +1636,29 @@ zone.Read = function(s, t, sig)
         t.zl = lists
     end
     local list = lists[1] == t.prevShort and lists[2] or lists[1]
+    local read = zone.lit[sig]
+    if not read then
+        read = { slot = {}, lit = {}, n = 0 }
+        zone.lit[sig] = read
+    end
+    local now = GetTime()
+    if read.at ~= now then
+        read.at = now
+        local k = 0
+        for i = 1, #slots do
+            local h = slots[i].zone[sig]
+            if h and h.on then
+                k = k + 1
+                read.slot[k], read.lit[k] = i, CD.SensorLit(h)
+            end
+        end
+        read.n = k
+    end
     local k = 0
-    for i = 1, #slots do
-        local o = slots[i]
-        local h = o.zone[sig]
-        if h and h.on and o ~= s then
+    for x = 1, read.n do
+        if read.slot[x] ~= s.index then
             k = k + 1
-            list[k] = CD.SensorLit(h)
+            list[k] = read.lit[x]
         end
     end
     for i = k + 1, list.n do list[i] = nil end
@@ -1772,9 +1788,10 @@ end
 
 zone.Churn = function(info)
     local churn
-    for i = 1, #slots do
-        local o = slots[i]
-        if o.zowner and o.member and o.reads < READS_AFTER then
+    local owners = zone.owners
+    for i = 1, #owners do
+        local o = owners[i]
+        if o.member and o.reads < READS_AFTER then
             if churn == nil then churn = CD.AuraPayloadChurns(info) end
             if not churn then return end
             o.reads = READS_AFTER
@@ -1785,6 +1802,8 @@ end
 
 zone.Aim = function()
     local want = zone.want
+    wipe(zone.lit)
+    wipe(zone.owners)
     local held, sets = {}, {}
     for k = 1, #slots do
         local any = slots[k].any
@@ -1848,6 +1867,7 @@ zone.Aim = function()
             end
         end
         s.zowner = owner
+        if owner then zone.owners[#zone.owners + 1] = s end
     end
 end
 
