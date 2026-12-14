@@ -1,6 +1,8 @@
 -- Trainer.lua: the QoL trainer popup: what you learned, new abilities lit until used, and rank swaps.
 local ns = _G.NaowhForever
 
+local GetServerTime = GetServerTime
+
 local S = ns.QoLSettings
 local T = ns.THEME
 local Style = ns.Shared.Style
@@ -30,6 +32,7 @@ local DEFAULT_TOP = -160
 local GLOW_KEY = "NaowhNewAbility"
 local GLOW_LINES, GLOW_THICKNESS = 8, 2
 local SHOW_DELAY = 2
+local NEW_EXPIRY = ns.QoLConstants.SECONDS_PER_DAY
 local GLOW_EVENTS = { "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR",
     "PLAYER_ENTERING_WORLD" }
 
@@ -60,6 +63,7 @@ local manual = false
 local atTrainer, rankTrainer, showQueued, showPending = false, false, false, 0
 local popup
 local glowing = {}
+local glowColor = { 0, 0, 0, 1 }
 local glowQueued = false
 local charKey
 local unnamed = {}
@@ -185,18 +189,30 @@ end
 local function WantsGlow(btn, show, new)
     if not (show and btn.action) then return false end
     local kind, id = GetActionInfo(btn.action)
-    return kind == "spell" and not (issecretvalue and issecretvalue(id)) and new[id] == true
+    return kind == "spell" and not (issecretvalue and issecretvalue(id)) and new[id] ~= nil
+end
+
+local function Expire(new)
+    local now = GetServerTime()
+    for id, learnedAt in pairs(new) do
+        if learnedAt == true then
+            new[id] = now
+        elseif now - learnedAt > NEW_EXPIRY then
+            new[id] = nil
+        end
+    end
 end
 
 local function RefreshGlow()
     local new = NewSpells()
+    Expire(new)
     local show = On() and S.Get("trainerGlow") and not ns.GamepadStandDown()
     local LCG = LibStub("LibCustomGlow-1.0")
-    local color = { T.accent.r, T.accent.g, T.accent.b, 1 }
+    glowColor[1], glowColor[2], glowColor[3] = T.accent.r, T.accent.g, T.accent.b
     for _, btn in pairs(ActionBarButtonEventsFrame.frames) do
         local want = WantsGlow(btn, show, new)
         if want and not glowing[btn] then
-            LCG.PixelGlow_Start(btn, color, GLOW_LINES, nil, nil, GLOW_THICKNESS, 0, 0, nil, GLOW_KEY)
+            LCG.PixelGlow_Start(btn, glowColor, GLOW_LINES, nil, nil, GLOW_THICKNESS, 0, 0, nil, GLOW_KEY)
             glowing[btn] = true
         elseif not want and glowing[btn] then
             LCG.PixelGlow_Stop(btn, GLOW_KEY)
@@ -478,7 +494,7 @@ local function Learned(spellID)
     if C_Spell.IsSpellPassive(spellID) or IsRecipe(spellID) then return end
     learned[#learned + 1] = spellID
     if S.Get("trainerGlow") and not ns.GamepadStandDown() then
-        NewSpells()[spellID] = true
+        NewSpells()[spellID] = GetServerTime()
         WatchGlow()
         QueueGlow()
     end

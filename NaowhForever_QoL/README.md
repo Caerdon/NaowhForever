@@ -1477,6 +1477,7 @@ NaowhForever_QoL/
 - The popup never opens in combat (rank swaps cannot happen there); it waits for combat to end and keeps the list it had.
 - Away from a trainer (a tome, a quest reward) the popup opens `SHOW_DELAY` (2 s) after the last new ability, instead of waiting for TRAINER_CLOSED.
 - Casts and bar changes are listened to only while a new ability is waiting to be used or still lit.
+- A new ability stops waiting `NEW_EXPIRY` (a day, by the server clock) after it was learned, cast or not: one never cast, or cast only at another rank, would otherwise keep the bar events on for good. One saved before learn times were kept starts its day at the next glow pass.
 - `KEYBOARD_SLOTS` is 180, the keyboard action slots; the controller's slots follow them.
 
 ### Quest Automation

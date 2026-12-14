@@ -176,6 +176,7 @@ local function Lifecycle(kept)
         C_Spell = { IsSpellPassive = function() return false end,
             GetSpellName = function(id) return SPELLS[id][1] end },
         C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
+        GetServerTime = function() return 0 end,
         WatchGlow = function() end, QueueGlow = function() end,
         glowing = {}, RefreshGlow = function() end,
         FillRows = function() return 0 end,
@@ -298,6 +299,39 @@ Case("under the Gamepad style new spells are not kept for a glow that cannot cle
     t.env.ns.GamepadStandDown = function() return false end
     t.Event("LEARNED_SPELL_IN_SKILL_LINE", 591)
     assert(new[591])
+end)
+Case("a new ability nobody casts stops glowing after a day, and the bar watch goes with it", function()
+    local day, now = 86400, 1000
+    local new = { [591] = 1000, [585] = true }
+    local listeners, glows = {}, 0
+    local btn = { action = 1 }
+    local env = setmetatable({ NEW_EXPIRY = day, NewSpells = function() return new end,
+        GetServerTime = function() return now end,
+        On = function() return true end, S = { Get = function() return true end },
+        ns = { GamepadStandDown = function() return false end },
+        LibStub = function()
+            return { PixelGlow_Start = function() glows = glows + 1 end, PixelGlow_Stop = function() end }
+        end,
+        T = { accent = { r = 0, g = 0.5, b = 1 } }, glowColor = { 0, 0, 0, 1 }, glowing = {},
+        ActionBarButtonEventsFrame = { frames = { btn } },
+        GetActionInfo = function() return "spell", 591 end,
+        GLOW_EVENTS = { "ACTIONBAR_SLOT_CHANGED" },
+        events = { RegisterEvent = function(_, e) listeners[e] = true end,
+            RegisterUnitEvent = function(_, e) listeners[e] = true end,
+            UnregisterEvent = function(_, e) listeners[e] = nil end },
+    }, { __index = _G })
+    local chunk = assert(loadstring("local WatchGlow\n"
+        .. Slice("local function WantsGlow(", "\nlocal function RunQueuedGlow(")
+        .. Slice("function WatchGlow()", "\nfunction ns.TrainerRankCheck(") .. "\nreturn RefreshGlow"))
+    setfenv(chunk, env)
+    local RefreshGlow = chunk()
+    RefreshGlow()
+    assert(glows == 1 and listeners.ACTIONBAR_SLOT_CHANGED, "a fresh ability on the bars glows")
+    assert(new[585] == now, "one saved before learn times were kept starts its day now")
+    now = now + day + 1
+    RefreshGlow()
+    assert(next(new) == nil and next(env.glowing) == nil, "a day later both are gone and the glow is off")
+    assert(next(listeners) == nil, "and nothing watches the bars")
 end)
 Case("disabling the feature cancels a combat-deferred rank check", function()
     local t = Lifecycle()
