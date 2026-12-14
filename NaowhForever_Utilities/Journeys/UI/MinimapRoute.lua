@@ -26,6 +26,7 @@ local points
 local sinceUpdate = 0
 local count, size, alpha, limit = 0, 0, 0, 0
 local tint
+local drawnX, drawnY, drawnC, drawnFacing, drawnRadius, drawnHalf
 
 local Math = {}
 Jy.MinimapMath = Math
@@ -67,10 +68,13 @@ end
 
 local function Draw(here)
     local radius = C_Minimap.GetViewRadius()
-    if not radius or radius <= 0 then return Hide(1) end
     local half = Minimap:GetWidth() / 2
-    limit = (half * EDGE) ^ 2
     local facing = GetCVar(ROTATE_CVAR) == ROTATING and GetPlayerFacing() or 0
+    if here.x == drawnX and here.y == drawnY and here.c == drawnC and facing == drawnFacing
+        and radius == drawnRadius and half == drawnHalf then return end
+    drawnX, drawnY, drawnC, drawnFacing, drawnRadius, drawnHalf = here.x, here.y, here.c, facing, radius, half
+    if not radius or radius <= 0 then return Hide(1) end
+    limit = (half * EDGE) ^ 2
     local px, py, carry = 0, 0, nil
     count = 0
     for _, p in ipairs(points) do
@@ -94,10 +98,13 @@ local function Update(_, elapsed)
     if sinceUpdate < UPDATE_EVERY then return end
     sinceUpdate = 0
     local here = World.Player()
-    if here and points then Draw(here) else Hide(1) end
+    if here and points then return Draw(here) end
+    drawnX = nil
+    Hide(1)
 end
 
 local function Refresh()
+    drawnX = nil
     points = On() and Guide.Points() or nil
     if not points then
         if overlay then
