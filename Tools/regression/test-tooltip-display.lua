@@ -35,12 +35,12 @@ local function Frame()
     function f:AddDoubleLine(...) self.lines[#self.lines+1]={...} end
     frames[#frames+1]=f;return f
 end
-local ns={ L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,Shared={Style=dofile('Tools/regression/shared_style.lua')},THEME={accent={r=0,g=.7,b=1},muted={r=.5,g=.6,b=.7},bg={}},UI={},Print=noop,Apply=noop,
+local ns={ L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.upper, Lower = string.lower,Shared={Style=dofile('Tools/regression/shared_style.lua')},THEME={accent={r=0,g=.7,b=1},muted={r=.5,g=.6,b=.7},fg={r=1,g=1,b=1},bg={}},UI={},Print=noop,Apply=noop,
  QoLConstants=dofile('Tools/regression/qol_constants.lua')}
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 ns.QoLSettings={Get=function(k) return settings[k] end,Set=function(k,v) settings[k]=v end}
 ns.MakeModal=function() lastDimmer,lastPanel=Frame(),Frame();return lastDimmer,lastPanel end
-ns.Solid=function() return Frame() end;ns.Border=noop;ns.NewEditBox=function() return Frame() end
+ns.Solid=function() return Frame() end;ns.Border=noop;ns.UIFontPath=function() return 'font' end;ns.NewEditBox=function() return Frame() end
 ns.UI.Keep=function(parent,key,fn) local f=fn(parent);parent.cache[key]=f;return f end
 ns.UI.KeepFont=function(parent,key) local f=Frame();parent.cache[key]=f;return f end
 ns.UI.SlimScroll=function() return Frame() end

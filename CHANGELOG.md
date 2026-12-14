@@ -6,6 +6,10 @@
 - Mute Sounds: Ghost Wolf silences the shaman's howl as they shift into Ghost Wolf and while they
   stand in it (/nf > Interface > Declutter > Mute Sounds).
 
+### Fixed
+- Export All (Raid Tools) and other copy boxes show their text again on clients where it came up blank;
+  the text was there to copy but invisible. The Raid Tools Import box got the same fix.
+
 ## 2.1.3
 
 ### Added
