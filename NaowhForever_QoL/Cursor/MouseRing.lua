@@ -506,7 +506,8 @@ local function RefreshZone()
     state.inCombat = UnitAffectingCombat("player")
     local inInstance, kind = IsInInstance()
     state.inInstance = inInstance and (kind == "party" or kind == "raid" or kind == "pvp")
-    state.afk = not state.inInstance and UnitIsAFK("player") or false
+    local afk = not state.inInstance and UnitIsAFK("player")
+    state.afk = not Secret(afk) and afk or false
 end
 
 local function ResetMelee()

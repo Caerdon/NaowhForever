@@ -36,7 +36,7 @@ local function Widget(kind, parent)
     return w
 end
 
-local function Session(settings)
+local function Session(settings, api)
     local s = { now = 100, timers = {}, frames = {}, gcd = nil, cast = nil, castTimes = {}, infoCalls = 0 }
     local values = {
         enabled = true, mouseRing = true, mouseShowOOC = true, mouseGCD = true, mouseCastSwipe = true,
@@ -104,6 +104,7 @@ local function Session(settings)
             end,
         },
     }, { __index = _G })
+    for k, v in pairs(api or {}) do env[k] = v end
     local chunk
     if setfenv then
         chunk = assert(loadstring(source)); setfenv(chunk, env)
@@ -125,6 +126,7 @@ local function Session(settings)
         if w.name == "NaowhForeverMouseRing" then container = w end
         if container and w.parent == container then sweepFrame = w end
     end
+    s.ring = container
     local ready = container.textures[3]
     local right = sweepFrame.textures[1]
 
@@ -327,6 +329,13 @@ do -- Nothing is looked up unless both GCD Sweep and Cast Sweep are on.
         s.Press(20271, 0)
         Check(off .. " off: lookups", s.infoCalls, 0)
     end
+end
+
+do -- A secret AFK flag, as under addon restrictions, is not tested: the ring stays up out of combat.
+    local s = Session({ mouseHideAfk = true },
+        { UnitAffectingCombat = function() return false end, UnitIsAFK = function() return SECRET end })
+    s.Fire("PLAYER_FLAGS_CHANGED", "player")
+    Check("secret AFK", s.ring.shown, true)
 end
 
 if failures > 0 then os.exit(1) end
