@@ -37,6 +37,8 @@ ns.Shared.Settings.Page("QoL/Interface", S):Card({
           help = "Silences the fizzle when a spell is interrupted." },
         { key = "muteMechanostrider", label = "Mechanostrider", toggle = true,
           help = "Silences the mechanostrider's clanking and whirring." },
+        { key = "muteGhostWolf", label = "Ghost Wolf", toggle = true,
+          help = "Silences the howl as you shift into Ghost Wolf and the howls while you stand in it." },
         { key = "muteChicken", label = "Chicken Emote", toggle = true,
           help = "Silences every race's /chicken voice line." },
     },

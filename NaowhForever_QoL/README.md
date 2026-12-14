@@ -961,7 +961,10 @@ NaowhForever_QoL/
   `auctionwindowclose.ogg`; the five `sound/spells/fizzle/fizzle*a.ogg`; every file in
   `sound/creature/mechastrider/`, whose loop and fidget kits (4420, 4414) the mount's CreatureSoundData
   row plays, plus the six `sound/creature/gnomespidertank/gnomespidertankfootstep*.ogg` of its footstep
-  kit (4321, CreatureFootstepID 117), which the gnome spider tanks share; and the `*chicken01.ogg` voice line of each race in `sound/character/`, with the Skyborne
+  kit (4321, CreatureFootstepID 117), which the gnome spider tanks share; for Ghost Wolf (form 16,
+  display 4613), `sound/spells/spiritwolf.ogg` of the spell's impact kit (3089) and the
+  `sound/creature/wolf/wolfstandvar4.ogg` and `wolfstandvar4b.ogg` of its fidget kit (1018), which every
+  wolf on CreatureSoundData 43 shares, so their idle howl goes quiet too; and the `*chicken01.ogg` voice line of each race in `sound/character/`, with the Skyborne
   elves' three each. A new sound is added the same way: an ID that is in the Forever table, never one
   taken from a retail list.
 - Chat Zones' sources can come back secret in an instance: a chat author, a search result's

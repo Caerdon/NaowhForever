@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Mute Sounds: Ghost Wolf silences the shaman's howl as they shift into Ghost Wolf and while they
+  stand in it (/nf > Interface > Declutter > Mute Sounds).
+
 ## 2.1.3
 
 ### Added
