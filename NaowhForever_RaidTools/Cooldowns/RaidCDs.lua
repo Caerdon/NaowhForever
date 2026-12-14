@@ -2898,6 +2898,7 @@ do
     sync.names = {}
     for id in pairs(SPELLS) do sync.names[C_Spell.GetSpellName(id) or ""] = true end
     sync.names[""] = nil
+    sync.resets = { [12472] = true }
 
     local function Context()
         local parts = { InCombatLockdown() and "combat" or "idle" }
@@ -3125,8 +3126,9 @@ do
         if event == "CHAT_MSG_ADDON" then
             if a == PREFIX then Receive(b, c, d) end
         elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+            local name
             if not secret(c) then
-                local name = C_Spell.GetSpellName(c)
+                name = not castRoot[c] and C_Spell.GetSpellName(c)
                 if castRoot[c] then
                     Note("own cast " .. c .. " (tracked as " .. castRoot[c] .. ")")
                 elseif name and sync.names[name] then
@@ -3137,7 +3139,9 @@ do
                 sync.mine.cast[castRoot[c]] = GetTime()
                 CD.TauntAlert(UnitGUID("player"), UnitName("player"), ClassOf("player"), castRoot[c])
             end
-            if IsInGroup() then SendSoon(0.3) end
+            if IsInGroup() and (sync.pending or secret(c) or castRoot[c] or sync.resets[c] or (name and sync.names[name])) then
+                SendSoon(0.3)
+            end
         elseif event == "ENCOUNTER_START" then
             sync.fight = {}
             for k, v in pairs(stats) do
