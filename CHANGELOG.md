@@ -1,14 +1,25 @@
 # Changelog
 
-## Unreleased
+## 2.1.4
 
 ### Added
 - Mute Sounds: Ghost Wolf silences the shaman's howl as they shift into Ghost Wolf and while they
   stand in it (/nf > Interface > Declutter > Mute Sounds).
+- Raid Tools: bar reminders also fire from the game's encounter timeline, and can have backup times
+  from the pull (Reminder > Trigger > Backup: Seconds From Pull); each cast shows once.
+- Raid Tools: text reminders have an Icon Size (Raid Tools > Size & Edit > Text Reminders >
+  Settings).
+
+### Changed
+- Raid Tools: the fight probe logs what the reminders did each pull.
 
 ### Fixed
 - Export All (Raid Tools) and other copy boxes show their text again on clients where it came up blank;
   the text was there to copy but invisible. The Raid Tools Import box got the same fix.
+- Raid Tools: a reminder's sound now plays when Play Sound After is as long as the reminder is up.
+- Raid Tools: the spell icon on text reminders no longer pushes the words off the timer's line.
+- Raid Tools: reminders imported from Export All play their sound again, and sounds named with
+  colours survive Export and Import.
 
 ## 2.1.3
 
