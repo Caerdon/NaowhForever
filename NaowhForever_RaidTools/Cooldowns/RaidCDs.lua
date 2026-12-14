@@ -191,6 +191,10 @@ local CLASSES = {
 
 local ROLE_SPEC = {}
 
+for spec, ids in pairs(SPECS) do
+    for _, e in ipairs(ids) do SPELLS[type(e) == "table" and e[1] or e].spec = spec end
+end
+
 local CLASS_SPEC = {
     DRUID = 1484, HUNTER = 1485, MAGE = 1482, PALADIN = 1486, PRIEST = 1487,
     ROGUE = 1488, SHAMAN = 1489, WARLOCK = 1490, WARRIOR = 1491,
@@ -426,6 +430,7 @@ do
                 if s.index == 1 then on, said = Mine(sw, def.id), "your talents" end
                 if on == nil and ranks then on, said = Taken(ranks, sw.talents), how end
                 if on == nil then on, said = sw.likely and true or false, "assumed, talents not read" end
+                if not on and m.has[def.id] then on, said = true, "they shared it" end
                 if not sw.gate then
                     def.show, def.how = on and sw.id or def.id, said
                 elseif on then
@@ -2196,7 +2201,7 @@ end
 local function AssignSlot(s, m, list, cfg, now)
     local n = list and mmin(#list, MAX) or 0
     local fake = m and m.fake or false
-    local sensored = s.sensored and not fake
+    local sensored = s.sensored and not fake and built and not failed
     local watch, fast = false, false
     s.who = (m and m.guid) or (s.index == 1 and "player") or nil
     wipe(s.byCast)
@@ -2237,7 +2242,7 @@ local function AssignSlot(s, m, list, cfg, now)
             end
             t.cell = c
             local live, dual, any = false, false, nil
-            if sensored and def.spell.castOnly then
+            if (sensored and def.spell.castOnly) or (not sensored and not fake and s.index > 1) then
                 exact.Drop(c, t)
                 Park(s.sens[j])
                 Park(s.short[j])
@@ -2534,7 +2539,7 @@ local function EnsureEngine()
 end
 
 local function Live(cfg)
-    if not cfg.enabled or unavailable or failed or not built then return false end
+    if not cfg.enabled or unavailable then return false end
     return CD.ShowHere(cfg.showIn)
 end
 
@@ -2561,13 +2566,26 @@ local function Refresh()
             local key = Key(s.unit)
             m = members[key]
             if not m then
-                m = { tr = {} }
+                m = { tr = {}, has = {} }
                 members[key] = m
             end
             m.guid = key ~= s.unit and key or nil
             m.class = ClassOf(s.unit) or m.class
             m.name = NameOf(s.unit)
+            if m.guid then
+                local full = GetUnitName(s.unit, true)
+                if not secret(full) then m.full = full end
+            end
             m.spec = SpecFor(s, m)
+            if not m.spec then
+                for id in pairs(m.has) do
+                    m.spec = SPELLS[id].spec
+                    if m.spec then
+                        m.how = "from what they shared"
+                        break
+                    end
+                end
+            end
             list = m.spec and SpecList(m.spec, cfg) or nil
             if list then swaps.Mark(list, s, m) end
             if i > 1 and list and #list > 0 and swaps.Wanted(m) then QueueInspect(s) end
@@ -2695,6 +2713,7 @@ evt:SetScript("OnEvent", function(_, event, arg1)
                 if s.unit == arg1 and m and m.guid then
                     specByGUID[m.guid] = nil
                     m.spec, m.tries = nil, nil
+                    wipe(m.has)
                     swaps.Stale(m)
                 end
             end
@@ -2791,8 +2810,8 @@ local function Status(p)
             if m.gated then p("   not shown, talent not taken: " .. m.gated) end
         end
     end
-    if failed then p("|cffff5555stopped: " .. failed .. "|r") end
-    if waitBuild then p("the sensors are built when combat ends") end
+    if failed then p("|cffff5555buff sensors stopped, timing from casts and shared cooldowns: " .. failed .. "|r") end
+    if waitBuild then p("the sensors are built when combat ends; until then, timing from casts and shared cooldowns") end
     if pending then p("some buff lists are applied when combat ends") end
     if stats.lastErr then p("last error: " .. stats.lastErr) end
 end
@@ -3051,7 +3070,7 @@ do
         for _, s in ipairs(slots) do
             local m = s.member
             if s.index > 1 and m and not m.fake then
-                local full = GetUnitName(s.unit, true)
+                local full = m.full or GetUnitName(s.unit, true)
                 if not secret(full) and full == name then return s end
             end
         end
@@ -3094,7 +3113,21 @@ do
         local s = body and SlotOf(sender)
         if not s then return end
         stats.synced = stats.synced + 1
-        s.member.shares = true
+        local m = s.member
+        m.shares = true
+        local grow = false
+        for id in body:gmatch("(%d+):%d+") do
+            id = tonumber(id)
+            if SPELLS[id] and not m.has[id] then
+                m.has[id] = true
+                local t = m.tr[id]
+                if not (t and t.cell) then grow = true end
+            end
+        end
+        if grow then
+            Refresh()
+            if s.member ~= m then return end
+        end
         Note("received from " .. Ambiguate(sender, "none") .. ": " .. body)
         local n = Now()
         for id, left in body:gmatch("(%d+):(%d+)") do
