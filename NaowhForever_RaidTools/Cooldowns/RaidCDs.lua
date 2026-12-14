@@ -2995,6 +2995,24 @@ do
         sync.timer = C_Timer.NewTimer(delay, Send)
     end
 
+    function sync.Ask()
+        sync.askTimer = nil
+        local channel = IsInRaid() and "RAID" or IsInGroup() and "PARTY" or nil
+        if not (channel and Live(GetCfg())) then return end
+        if C_ChatInfo.InChatMessagingLockdown() then
+            sync.askLater = true
+            return
+        end
+        local result = C_ChatInfo.SendAddonMessage(PREFIX, "Q2", channel)
+        if not secret(result) and result ~= 0 then
+            Note("ask refused: result " .. tostring(result), true)
+            sync.askLater = true
+            return
+        end
+        sync.askLater = nil
+        Note("asked the group for their cooldowns")
+    end
+
     local function SlotOf(sender)
         local name = Ambiguate(sender, "none")
         for _, s in ipairs(slots) do
@@ -3032,6 +3050,11 @@ do
 
     local function Receive(text, channel, sender)
         if secret(text) or secret(channel) or secret(sender) or (channel ~= "RAID" and channel ~= "PARTY") then return end
+        if text == "Q2" then
+            if Ambiguate(sender, "none") == GetUnitName("player", true) then return end
+            SendSoon(0.5 + math.random() * 2.5, true)
+            return
+        end
         local body = text:match("^" .. PROTOCOL .. ";(.+)$")
         local old = not body
         if old then body = text:match("^C1;(.+)$") end
@@ -3103,7 +3126,9 @@ do
                 if stats.lastErr then Note("last error: " .. stats.lastErr, true) end
             end
             if sync.pending or event == "ENCOUNTER_END" then SendSoon(1, true) end
+            if sync.askLater then sync.Ask() end
         else
+            if event == "PLAYER_ENTERING_WORLD" and not sync.askTimer then sync.askTimer = C_Timer.NewTimer(3, sync.Ask) end
             SendSoon(3, true)
         end
     end)
