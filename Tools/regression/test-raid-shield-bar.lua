@@ -54,8 +54,8 @@ local function Fixture(settings)
     env._G = env
     Load({ "Core/Features.lua", "NaowhForever_RaidTools/RaidTools.lua" }, env)
     local RT = ns.RaidTools
-    local bar = { shown = false }
-    function bar:Style() end
+    local bar = { shown = false, styled = 0 }
+    function bar:Style() self.styled = self.styled + 1 end
     function bar:Show() self.shown = true end
     function bar:Hide() self.shown = false end
     function bar:IsShown() return self.shown end
@@ -154,6 +154,28 @@ do
     Check(f.bar.shown and f.bar.name == "Other Boss" and f.bar.high == 9000, "then the next boss's shield shows")
     f.Fire("ENCOUNTER_END", 3337, "Bandalar")
     Check(not f.bar.shown, "the fight's end hides it")
+end
+
+-- The look is set as the bar comes up, not on every absorb
+do
+    local f = Fixture({ shieldBar = true })
+    f.Fire("ENCOUNTER_START", 3337, "Bandalar")
+    Boss(f, "target", "Creature-0-1-2-3-249790-0", "Bandalar")
+    f.Absorb("target", 5000)
+    local styled = f.bar.styled
+    Check(styled > 0, "the bar is styled as it comes up")
+    f.Absorb("target", 4000)
+    f.Absorb("target", 3000)
+    Check(f.bar.styled == styled and f.bar.value == 3000, "later absorbs only move it")
+    Boss(f, "nameplate2", "Creature-0-1-2-3-249790-0", "Bandalar")
+    f.world.bosses.nameplate2 = false
+    f.Absorb("nameplate2", 2500)
+    Check(f.bar.value == 2500, "the shown boss on another unit moves it without a boss check")
+    f.RT.Settings.Set("barHeight", 30)
+    Check(f.bar.styled == styled + 1, "a Bar Reminders look change restyles it while shown")
+    f.Absorb("target", 0)
+    f.Absorb("target", 2000)
+    Check(f.bar.styled == styled + 2, "shown again after hiding, it is styled again")
 end
 
 -- A secret shield

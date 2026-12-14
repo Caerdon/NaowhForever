@@ -22,6 +22,7 @@ local function On()
 end
 
 local function Draw()
+    if bar and bar:IsShown() then return end
     bar = bar or Display.PowerBar("Shield")
     bar:Style()
     bar:Show()
@@ -43,6 +44,11 @@ function ShieldBar.Refresh()
     end
 end
 
+local function Restyle()
+    if bar and bar:IsShown() then bar:Style() end
+    ShieldBar.Refresh()
+end
+
 local function Enemy(unit)
     for _, pattern in ipairs(ENEMY_UNITS) do
         if unit:match(pattern) then return true end
@@ -60,9 +66,13 @@ local function Start(unit, amount, id)
 end
 
 local function OnAbsorb(unit)
-    if issecretvalue(unit) or not Enemy(unit) or not RT.Engine.IsBoss(unit) then return end
+    if issecretvalue(unit) or not Enemy(unit) then return end
     local id = Readable(UnitGUID(unit)) or Readable(UnitName(unit))
-    if active and owner and id ~= owner then return end
+    if active and owner then
+        if id ~= owner then return end
+    elseif not RT.Engine.IsBoss(unit) then
+        return
+    end
     local amount = UnitGetTotalAbsorbs(unit)
     if issecretvalue(amount) then
         if not active then Start(unit, amount, id) end
@@ -107,14 +117,14 @@ local function Apply()
     events:RegisterEvent("ENCOUNTER_START")
     events:RegisterEvent("ENCOUNTER_END")
     Watch(C_InstanceEncounter.IsEncounterInProgress() and RT.InRaidInstance())
-    ShieldBar.Refresh()
+    Restyle()
 end
 
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "shieldBar" then
         Apply()
-    elseif key:find("^bar") and bar and bar:IsShown() then
-        ShieldBar.Refresh()
+    elseif key:find("^bar") then
+        Restyle()
     end
 end)
 
