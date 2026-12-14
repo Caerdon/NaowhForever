@@ -21,6 +21,7 @@ local TIMELINE_STOPS = { [Enum.EncounterTimelineEventState.Canceled] = true,
     [Enum.EncounterTimelineEventState.Paused] = true }
 local DURATION_SLACK = 0.25
 local SAME_CAST = 5
+local TOKEN_SLACK = 0.3
 
 local fightID, stage
 local fight, bars, messages, casts, emotes
@@ -28,7 +29,7 @@ local counts, fired, waiting, early = {}, {}, {}, {}
 local timers, stageTimers, backups = {}, {}, {}
 local due, shownAt, shownBy = {}, {}, {}
 local timelineAbilities = {}
-local castSeen, startSeen = {}, {}
+local castSeen, startSeen, castAt = {}, {}, {}
 local bossNpcs = {}
 local events
 
@@ -366,24 +367,30 @@ local function Watch(on)
     end
 end
 
--- A cast counts once, at its start or, for an instant one, as it succeeds.
+-- A cast counts once, at its start or, for an instant one, as it succeeds, however many of the boss's units show it.
 local function Counted(event, spellID, castGUID)
-    local readable = castGUID and not issecretvalue(castGUID)
-    if CAST_START[event] then
-        if readable then castSeen[castGUID] = true end
-        startSeen[spellID] = true
+    if Readable(castGUID) then
+        if castSeen[castGUID] then return false end
+        castSeen[castGUID] = true
         return true
     end
-    if readable then return not castSeen[castGUID] end
-    if not startSeen[spellID] then return true end
-    startSeen[spellID] = nil
-    return false
+    if CAST_START[event] then
+        startSeen[spellID] = true
+    elseif startSeen[spellID] then
+        return false
+    end
+    local now, last = GetTime(), castAt[spellID]
+    castAt[spellID] = now
+    return not last or now - last > TOKEN_SLACK
 end
 
 local function OnCast(event, unit, castGUID, spellID)
-    if issecretvalue(unit) or issecretvalue(spellID) then return end
+    if issecretvalue(spellID) then return end
     local list = casts[spellID]
-    if not list or not unit:match(BOSS_UNIT) or not Counted(event, spellID, castGUID) then return end
+    if not list or issecretvalue(unit) or not (unit:match(BOSS_UNIT) or Engine.IsBoss(unit))
+        or not Counted(event, spellID, castGUID) then
+        return
+    end
     local n = Count("cast:" .. spellID)
     for _, alert in ipairs(list) do
         if RT.Alerts.CastMatches(alert.casts, n) then FireTimes(alert) end
@@ -417,6 +424,7 @@ function Engine.Stop()
     wipe(waiting)
     wipe(castSeen)
     wipe(startSeen)
+    wipe(castAt)
     if events then Watch(false) end
     RT.Display.Clear()
 end

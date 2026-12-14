@@ -99,7 +99,7 @@ local function OnEvent(_, event, ...)
         Log(CHAT_KIND[event], source, text, "boss1", Health("boss1"))
     elseif CAST_KIND[event] then
         local unit, _, spellID = ...
-        if issecretvalue(unit) or not unit:match(BOSS_UNIT) then return end
+        if issecretvalue(unit) or not (unit:match(BOSS_UNIT) or RT.Engine.IsBoss(unit)) then return end
         local name = not issecretvalue(spellID) and C_Spell.GetSpellName(spellID) or SECRET
         Log(CAST_KIND[event], unit, UnitName(unit), spellID, name, Health(unit))
     elseif event == "UNIT_ABSORB_AMOUNT_CHANGED" then
