@@ -192,6 +192,9 @@ NaowhForever_RaidTools/
   replaces what their row guessed from buffs and casts. The game hides your own cooldowns in any combat,
   so in combat yours are timed from your last cast; a cast GUID names its spell when the spell ID is
   hidden. Messages wait out the chat lockdown of boss fights and go at `ENCOUNTER_END`.
+- Your cooldowns are sent after a cast only when it is a tracked spell, shares a tracked spell's name,
+  is hidden, or is Cold Snap (`sync.resets`, 12472), which finishes Ice Block's cooldown; a held send also
+  goes at your next cast.
 - The cooldown list keeps a diagnostic log, `cdLog` (600 lines) and `cdBoss` (200, boss starts, ends and
   held messages), in `raidTools` in the account settings, so testers can send their SavedVariables file.
 - The request popups answer any whisper during chat lockdown, since the sender and text are secret then;
