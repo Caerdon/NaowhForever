@@ -1,6 +1,6 @@
 -- Run with Lua 5.1 from the repository root: the shared minimap layer (Parts.MinimapLayer). A spot the game marks
 -- itself is left to the game while you are near it, and gets its pin back once you are not; spots without that
--- rule keep their pins at any distance.
+-- rule keep their pins at any distance. Standing still moves no pin.
 local function Read(path)
     local f = assert(io.open(path, "rb"))
     local s = f:read("*a"):gsub("\r\n", "\n"); f:close()
@@ -18,7 +18,7 @@ local function Frame()
     function f:RegisterEvent() end
     function f:UnregisterEvent() end
     function f:ClearAllPoints() end
-    function f:SetPoint() end
+    function f:SetPoint() self.placed = (self.placed or 0) + 1 end
     function f:Show() self.shown = true end
     function f:Hide() self.shown = false end
     return f
@@ -76,5 +76,14 @@ local some = Parts.MinimapLayer({ max = 10, new = Frame, paint = function() end,
     gameMarks = function() return false end })
 some:Set(1, spots, #spots)
 Check(Shown(some) == 2, "a near spot the game does not mark keeps its pin")
+
+local placed = some.pins[1].placed
+some:Place()
+Check(some.pins[1].placed == placed, "standing still moves no pin")
+some:Repaint()
+Check(some.pins[1].placed == placed + 1, "a repaint places the pins again")
+player.y = 0.49
+some:Place()
+Check(some.pins[1].placed == placed + 2 and Shown(some) == 2, "a step moves them")
 
 print(("test-minimap-layer: %d checks passed"):format(checks))
