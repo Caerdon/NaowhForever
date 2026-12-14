@@ -1,6 +1,7 @@
 -- Run with Lua 5.1 from the repository root: the journey on the minimap. A world offset lands where the minimap
 -- puts it, turned by your facing when it rotates; and the dots drawn run along the walk to the first point and
 -- each leg after it, one on the first corner, none beyond the circle; a ride in its mode's colour, as on the world map.
+-- Standing still redraws nothing.
 local checks = 0
 local function Check(ok, label) assert(ok, label); checks = checks + 1 end
 local function Near(a, b) return math.abs(a - b) < 1e-6 end
@@ -95,6 +96,15 @@ end
 Check(#shown == 11, "six on the walk to the first point, five on the leg until the circle: " .. #shown)
 Check(corner, "a walk dot sits on the first corner")
 Check(farthest > 90 and farthest <= 97, "none past the circle: " .. farthest)
+
+local first = shown[1]
+first.x = nil
+frame.scripts.OnUpdate(frame, 0.1)
+Check(first.x == nil, "standing still redraws nothing")
+here = { c = 0, x = 0, y = 10 }
+frame.scripts.OnUpdate(frame, 0.1)
+Check(first.x ~= nil, "a step redraws the route")
+here = { c = 0, x = 0, y = 0 }
 
 points = nil
 for _, fn in ipairs(listeners) do fn() end
