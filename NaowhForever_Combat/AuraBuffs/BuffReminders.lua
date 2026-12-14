@@ -380,6 +380,13 @@ local function Picked(family)
     return on
 end
 
+local function PartyPicked()
+    for _, family in ipairs(D.RAID) do
+        if family.party and Picked(family) then return true end
+    end
+    return false
+end
+
 local function HideBlessings()
     return S.Get("hideBlessingsOnPaladin") and select(2, UnitClass("player")) == "PALADIN"
         and GetNumGroupMembers() > 0
@@ -412,12 +419,11 @@ local function AddGroup(playerBuffs)
     local n = GetNumGroupMembers()
     if IsInRaid() then
         local mine
-        for i = 1, n do
-            if UnitIsUnit(RAID_UNITS[i] or ("raid" .. i), "player") then mine = select(3, GetRaidRosterInfo(i)) end
-        end
+        local index = PartyPicked() and UnitInRaid("player")
+        if index then mine = select(3, GetRaidRosterInfo(index)) end
         if Secret(mine) then mine = nil end
         for i = 1, n do
-            local subgroup = select(3, GetRaidRosterInfo(i))
+            local subgroup = mine and select(3, GetRaidRosterInfo(i))
             AddMember(RAID_UNITS[i] or ("raid" .. i), playerBuffs, mine ~= nil and not Secret(subgroup) and subgroup == mine)
         end
     else
