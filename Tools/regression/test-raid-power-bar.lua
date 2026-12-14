@@ -179,6 +179,12 @@ do
     f.world.power, f.world.max = 75, 120
     f.Fire("UNIT_POWER_UPDATE", "player", "ALTERNATE")
     Check(f.bar.value == 75 and f.bar.high == 120, "a power update repaints it")
+    f.world.power, f.world.max = 90, 150
+    f.Fire("UNIT_POWER_UPDATE", "player", "MANA")
+    f.Fire("UNIT_MAXPOWER", "player", "MANA")
+    Check(f.bar.value == 75 and f.bar.high == 120, "a mana update leaves it alone")
+    f.Fire("UNIT_MAXPOWER", "player", "ALTERNATE")
+    Check(f.bar.value == 90 and f.bar.high == 150, "a new alternate max repaints it")
     f.world.bar = nil
     f.Fire("UNIT_POWER_BAR_HIDE", "player")
     Check(not f.bar.shown, "UNIT_POWER_BAR_HIDE hides it")

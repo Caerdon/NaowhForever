@@ -9,6 +9,7 @@ local Display = RT.Display
 
 local UNIT = "player"
 local ALTERNATE = Enum.PowerType.Alternate
+local ALTERNATE_TOKEN = "ALTERNATE"
 local SAMPLE_VALUE, SAMPLE_MAX = 60, 100
 local TEXT_NAME = "Encounter Power"
 
@@ -59,8 +60,11 @@ function PowerBar.Refresh()
     end
 end
 
-local function OnEvent(_, event)
-    if event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" then return Paint() end
+local function OnEvent(_, event, _, powerType)
+    if event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" then
+        if powerType == ALTERNATE_TOKEN then Paint() end
+        return
+    end
     PowerBar.Refresh()
 end
 
