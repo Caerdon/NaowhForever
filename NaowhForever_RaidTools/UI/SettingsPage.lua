@@ -15,6 +15,7 @@ local VOLUME_RANGE, RATE_RANGE = { 0, 100, 1 }, { -10, 10, 1 }
 local SPACING_RANGE = { 0, 40, 1 }
 local BAR_WIDTH_RANGE, BAR_HEIGHT_RANGE = { 120, 600, 1 }, { 14, 60, 1 }
 local ICON_RANGE, CIRCLE_RANGE = { 24, 128, 1 }, { 32, 160, 1 }
+local TEXT_ICON_RANGE = { 5, 80, 1 }
 local MARKER_RANGE, MARKER_SPACING_RANGE = { 16, 48, 1 }, { 0, 16, 1 }
 local PULL_RANGE = { 3, 30, 1 }
 local TEXT_OFFSET_RANGE = { -100, 100, 1 }
@@ -96,7 +97,9 @@ if not RT.STANDALONE_ON then
             { key = "textSpacing", label = "Spacing", slider = SPACING_RANGE, needs = On, why = OFF },
             { key = "textGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
             { key = "textIcon", label = "Spell Icon", toggle = true, needs = On, why = OFF,
-              help = "A reminder with a spell shows its icon before the words, sized to the text." },
+              help = "A reminder with a spell shows its icon before the words." },
+            { key = "textIconSize", label = "Icon Size", slider = TEXT_ICON_RANGE, needs = Needs("textIcon"),
+              why = "Needs Spell Icon" },
             Decimals("text"),
             TextLook("text"),
             Look("text", { background = "card", needs = On, why = OFF }),

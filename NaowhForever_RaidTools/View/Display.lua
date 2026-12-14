@@ -52,7 +52,7 @@ local PREVIEW = {
     { text = "Soak", display = "Circle" },
 }
 local SAMPLE = {
-    Text = { textFontSize = 24 },
+    Text = { textFontSize = 24, textIconSize = 24 },
     Bar = { barWidth = 300, barHeight = 24, barFontSize = 13 },
     Icon = { iconSize = 44, iconFontSize = 12, iconTimerSize = 16 },
     Circle = { circleSize = 56, circleFontSize = 12, circleTimerSize = 16 },
@@ -125,12 +125,13 @@ function build.Text(parent)
     f.back = Parts.HudBackdrop(f)
     function f:Style(style)
         local size = Get(style, "textFontSize")
-        self:SetSize(TEXT_WIDTH, size)
+        local iconSize = Get(style, "textIconSize")
+        self:SetSize(TEXT_WIDTH, math.max(size, iconSize))
         Parts.HudFont(self.label, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
         Parts.HudFont(self.time, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
         self.back:SetMode(Get(style, "textBackground"))
-        self.stepY = size + Get(style, "textSpacing")
-        self.iconSize = Get(style, "textIcon") and size or false
+        self.iconSize = Get(style, "textIcon") and iconSize or false
+        self.stepY = math.max(size, self.iconSize or 0) + Get(style, "textSpacing")
         self.iconText = false
     end
     function f:Start(item)
