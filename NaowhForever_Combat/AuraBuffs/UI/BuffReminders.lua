@@ -226,7 +226,8 @@ local function SetAction(cell, entry)
     end
     cell.slot, cell.unit = slot, entry.unit
     cell:SetAttribute("spell1", entry.spell)
-    cell:SetAttribute("unit1", entry.unit)
+    cell:SetAttribute("unit1", entry.unit
+        or (entry.consumable and entry.item and not (slot or D.SCROLL_AURAS[entry.item]) and "player" or nil))
     if entry.spell then cell:SetAttribute("type1", "spell") elseif not entry.item then cell:SetAttribute("type1", nil) end
 end
 
@@ -245,6 +246,7 @@ local function Show(list)
             Cell.Place(cell, frame, below and extra or main, size, entry.icon, entry.count, Cell.Line(entry.consumable))
             cell.rangeIn, cell.rangeMissing = nil, nil
             cell.items, cell.spells, cell.key, cell.tip = entry.items, entry.spells, entry.key, entry.tip
+            cell.consumable = entry.consumable
             cell.spell, cell.single, cell.solo, cell.feed = entry.spell, entry.single, entry.solo, entry.feed
             SetAction(cell, entry)
             cell.stock = entry.items and not entry.up and Stock(entry.items) or nil

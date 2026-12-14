@@ -1955,7 +1955,7 @@ do
         for _, f in ipairs(t.frames) do
             if rawget(f, "count") and f.shown and rawget(f, "attributes") then
                 local a = f.attributes
-                return (a.type1 or "") .. " " .. tostring(a.spell1 or a.item1)
+                return (a.type1 or "") .. " " .. tostring(a.spell1 or a.item1) .. " " .. tostring(a.unit1)
             end
         end
     end
@@ -1975,7 +1975,7 @@ do
         units = { player = "WARLOCK", party1 = "PRIEST" }, known = known, auras = { player = {}, party1 = {} } })
     t.Login()
     Check("grouped with none up: the best Create rank", t.Shown(), "spell:20752")
-    Check("none carried: a click creates one", Click(t), "spell 20752")
+    Check("none carried: a click creates one", Click(t), "spell 20752 player")
     Check("listens to the group's auras", t.Listening("UNIT_AURA") and t.Listening("GROUP_ROSTER_UPDATE"), true)
     t.state.combat = true
     t.Fire("UNIT_SPELLCAST_SENT", "player", "", "cast1", 20752)
@@ -1985,7 +1985,7 @@ do
     t.state.bags = { 16892 }
     t.Fire("BAG_UPDATE_DELAYED")
     t.Advance(0.5)
-    Check("one carried: a click uses it", Click(t), "item item:16892")
+    Check("one carried: a click uses it on your target", Click(t), "item item:16892 nil")
     t.state.auras.party1 = { { 20763, 1800, 1800, "party2" } }
     t.Fire("UNIT_AURA", "party1")
     t.Advance(0.5)
@@ -3168,6 +3168,15 @@ do
 
     t.Set("sleepingBag", false)
     Check("switched off: gone", t.Shown(), "")
+end
+
+-- A Juju clicked from the row goes on you, never on a friendly target; a scroll still goes on your target.
+do
+    local JUJU_POWER, SCROLL = 12451, 10306
+    local t = Fixture({ settings = { personalBuffs = false }, instance = "raid", bags = { JUJU_POWER, SCROLL } })
+    t.Login()
+    Check("the Juju is cast on you", CellOf(t, "item:" .. JUJU_POWER).attributes.unit1, "player")
+    Check("the scroll keeps your target", CellOf(t, "item:" .. SCROLL).attributes.unit1, nil)
 end
 
 -- Thorns Only on Tank: in a group, Thorns reminds you only of the tanks; solo, of you.

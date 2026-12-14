@@ -7,6 +7,7 @@ local T = ns.THEME
 local Parts = ns.Shared.Parts
 local St = A.Style
 local R, Cell = A.Buffs, A.BuffCell
+local D = ns.BuffReminderData
 local ItemBar = ns.Shared.ItemBar
 
 local COLS, SIZE, PAD, GAP = St.MENU_COLS, St.MENU_CELL, St.MENU_PAD, St.MENU_GAP
@@ -80,7 +81,7 @@ local function Button(count)
     return button
 end
 
-local function Fill(items, slot, feed)
+local function Fill(items, slot, feed, consumable)
     local count = 0
     wipe(seen)
     for _, id in ipairs(items) do
@@ -90,7 +91,7 @@ local function Fill(items, slot, feed)
             local button = Button(count)
             button.spellID = nil
             button:SetAttribute("spell1", nil)
-            button:SetAttribute("unit1", nil)
+            button:SetAttribute("unit1", consumable and not (slot or D.SCROLL_AURAS[id]) and "player" or nil)
             if feed then
                 ItemBar.SetPetFood(button, id)
             elseif slot then
@@ -160,7 +161,7 @@ function Menu.Open(cell)
     end
     if not popup then Build() end
     popup.owner = cell
-    local count = cell.items and Fill(cell.items, cell.slot, cell.feed) or FillSpells(cell.spells)
+    local count = cell.items and Fill(cell.items, cell.slot, cell.feed, cell.consumable) or FillSpells(cell.spells)
     Anchor(cell, Lay(count, SIZE))
     popup:SetShown(count > 0)
 end
