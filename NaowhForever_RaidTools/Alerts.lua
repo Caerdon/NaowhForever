@@ -418,13 +418,20 @@ function Alerts.Export(list)
 end
 
 function Alerts.Import(text)
+    local have = {}
+    for _, alert in ipairs(Alerts.List()) do have[Alerts.Line(alert)] = alert end
     local count, last = 0, nil
     for line in (text:gsub("||", "|") .. "\n"):gmatch("(.-)\r?\n") do
         local alert = Alerts.Parse(line)
         if alert then
-            alert.pack = nil
-            last = Alerts.Add(alert)
-            count = count + 1
+            local key = Alerts.Line(alert)
+            last = have[key]
+            if not last then
+                alert.pack = nil
+                last = Alerts.Add(alert)
+                have[key] = last
+                count = count + 1
+            end
         end
     end
     return count, last

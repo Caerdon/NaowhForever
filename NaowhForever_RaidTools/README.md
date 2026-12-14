@@ -78,7 +78,8 @@ NaowhForever_RaidTools/
   model screenshotted on black and on white, its alpha taken from the pair, cropped to the card's 2:1
   slot. A boss with journal art (Onyxia) uses that instead.
 - Reminders are saved account-wide (`raidTools` in the account settings) and shared by Export and
-  Import.
+  Import. Import skips a line identical to a reminder already in the list, so pasting the same export
+  twice does not double it.
 - The Load tab has no spec row: Forever has one spec per class, named for the class, so it only repeated
   Classes. A reminder still saves and exports `specs` so older strings import, but nothing reads it.
 - Only While Tanking the Boss is checked as the reminder comes up, so it follows a tank swap. Forever has no

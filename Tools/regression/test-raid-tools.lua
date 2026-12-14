@@ -1,6 +1,6 @@
 -- Run with Lua 5.1 from the repository root: Raid Tools' boss reminders. A reminder survives Export and
--- Import, pasted lines are added beside the ones already there, a boss with an encounter ID matches by
--- it, a boss without one matches by the name the fight starts under, the old addon being enabled
+-- Import, pasted lines are added beside the ones already there unless identical to one, a boss with an
+-- encounter ID matches by it, a boss without one matches by the name the fight starts under, the old addon being enabled
 -- keeps the module off, the fight probe stays off until turned on, then logs a fight timed from its pull, and the
 -- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
 -- Reminders fire on BigWigs and DBM bars and messages: a bar one when its bar has its seconds left, counted per
@@ -106,7 +106,10 @@ do
     local text = Alerts.Export(Alerts.List())
     Check(text:find("^alert:"), "an exported reminder is one alert: line")
     local count, last = Alerts.Import(text .. "\nnot a reminder\n" .. text)
-    Check(count == 2 and #Alerts.List() == 3, "pasted lines are added beside the ones already there; others are skipped")
+    Check(count == 0 and #Alerts.List() == 1 and last == alert, "a pasted reminder already there is skipped, as are other lines")
+    alert.name = "Old Breath"
+    count, last = Alerts.Import(text .. "\n" .. text)
+    Check(count == 1 and #Alerts.List() == 2, "a new one is added beside the ones there, once however often the paste repeats it")
     Check(last.name == "Breath" and last.boss == "Onyxia" and last.type == "Bar" and last.text == "Dodge {skull}"
         and last.lead == 5 and last.spellID == 18435 and last.classes.MAGE, "an imported reminder keeps its settings")
     Check(table.concat(last.ticks, ",") == "2,4" and last.barIcon == false, "and its bar ticks and icon")
@@ -860,8 +863,10 @@ do
         "restored, it is the latest shared version")
 
     local kept = #db
-    player.Import(table.concat(robin.PackLines(), "\n"))
-    Check(#db == kept + 4 and not db[#db].pack, "pasting the lines makes the player's own copies")
+    local pasted = table.concat(robin.PackLines(), "\n")
+    Check(player.Import(pasted) == 0 and #db == kept, "pasting lines already there adds nothing")
+    Check(player.Import((pasted:gsub("text:", "text:Changed ", 1))) == 1 and #db == kept + 1 and not db[#db].pack,
+        "a changed one becomes the player's own copy")
 
     local robinsOwn = #robin.List()
     robin.MergePack(robin.PackLines())
