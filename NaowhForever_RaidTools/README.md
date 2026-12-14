@@ -126,7 +126,8 @@ NaowhForever_RaidTools/
   ID and name, yells, emotes, boss casts, boss shields and timeline events are saved with their time from the pull, with
   what the reminders loaded for it and did with each boss mod bar and message, to see why one did not come up
   (`raidTools.probe`, the newest 3000 lines), to set reminder times and fill in `Data/Raids.lua`. It
-  listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`.
+  listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`;
+  outside a fight it logs only boss mod bars and messages heard in a raid.
 - The text, bar, icon and circle reminders, the Encounter Power Bar and the Boss Shield Bar are HUD Editor elements, with sample
   reminders looping while it is open. A reminder mover's Settings opens its look card in a panel beside it,
   so size and look are changed in place; the look cards are on no options page. A boss pull stops the samples.

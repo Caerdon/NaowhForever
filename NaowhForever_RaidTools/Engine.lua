@@ -155,7 +155,6 @@ local function ShowAlert(alert, reminder, duration, source)
 end
 
 local function Fire(alert, delay, list, source)
-    if source then due[alert] = GetTime() + math.max(delay, 0) end
     local reminder = RT.Alerts.Reminder(alert)
     local duration = math.max(MIN_SHOW, alert.lead + math.min(delay, 0))
     if delay <= 0 then
@@ -171,7 +170,7 @@ local function Backup(alert, time)
     local lead = math.min(alert.lead, time)
     backups[#backups + 1] = C_Timer.NewTimer(time - lead, function()
         local now = GetTime()
-        local near = due[alert] and math.abs(due[alert] - now) <= SAME_CAST
+        local near = due[alert] and math.abs(due[alert] - (now + lead)) <= SAME_CAST
             or shownAt[alert] and now - shownAt[alert] <= SAME_CAST
         if near then return RT.Fire("Trace", "skipped", alert.name, "backup not needed") end
         RT.Fire("Trace", "backup", alert.name, time)
@@ -186,7 +185,7 @@ local function ScheduleBackups(lists)
             for _, alert in ipairs(list) do
                 if not seen[alert] then
                     seen[alert] = true
-                    for _, time in ipairs(alert.times) do Backup(alert, time) end
+                    for _, time in ipairs(alert.backups) do Backup(alert, time) end
                 end
             end
         end
@@ -226,6 +225,7 @@ local function StartBar(bar)
                 waiting[bar.stop] = waiting[bar.stop] or {}
                 table.insert(waiting[bar.stop], list)
                 local wait = alert.barLeft and math.max(bar.length - alert.barLeft, 0) or 0
+                due[alert] = bar.at + bar.length
                 Fire(alert, wait - elapsed, list, bar.count:match("^%a+"))
             end
         end
@@ -255,7 +255,12 @@ end
 
 local function OnModBarStop(stop)
     C_Timer.After(0, function()
-        for _, list in ipairs(waiting[stop] or {}) do Cancel(list) end
+        for _, list in ipairs(waiting[stop] or {}) do
+            for alert, own in pairs(fired) do
+                if own == list then due[alert] = nil end
+            end
+            Cancel(list)
+        end
         waiting[stop] = nil
     end)
 end
@@ -272,7 +277,10 @@ local function OnModMessage(key, module)
         local n = Count("message:" .. key)
         RT.Fire("Trace", "message", key, n)
         for _, alert in ipairs(list) do
-            if RT.Alerts.CastMatches(alert.casts, n) then Fire(alert, 0, nil, "message") end
+            if RT.Alerts.CastMatches(alert.casts, n) then
+                due[alert] = GetTime()
+                Fire(alert, 0, nil, "message")
+            end
         end
     end)
 end
@@ -429,9 +437,12 @@ local function OnEvent(_, event, ...)
             Schedule(fight, 1, timers)
             ScheduleBackups({ bars, messages })
             Watch(true)
-            ReplayEarly()
         end
-        RT.Fire("Trace", "engine", inRaid, fight, bars, messages)
+        -- A frame later, so the fight probe has logged the pull before what the reminders made of it.
+        C_Timer.After(0, function()
+            RT.Fire("Trace", "engine", inRaid, fight, bars, messages)
+            if bars then ReplayEarly() end
+        end)
     elseif event == "ENCOUNTER_END" then
         Engine.Stop()
     elseif event == "ENCOUNTER_TIMELINE_EVENT_ADDED" then

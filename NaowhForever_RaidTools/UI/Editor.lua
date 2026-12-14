@@ -270,8 +270,8 @@ function build.Trigger(parent)
     NumberCell(mod, 3, 0, "STAY UP FOR (S)", "lead", 8)
     WhichOnes(mod, 0, 1)
     TextCell(mod, 1, 1, 3, "BACKUP: SECONDS FROM PULL",
-        function(alert) return Alerts.TimesText(alert.times) end,
-        function(alert, value) alert.times = Alerts.Times(value) end)
+        function(alert) return Alerts.TimesText(alert.backups) end,
+        function(alert, value) alert.backups = Alerts.Times(value) end)
     Help(mod, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
 
     TextCell(bodies.pull, 0, 0, 1, "PHASES",

@@ -9,7 +9,7 @@ local S = ns.UI.ModuleSettings("raidTools", {
     enabled = F.enabled,
     ttsOn = true, ttsRate = 0, countVoice = "naowh", showSpellName = true, speechOnly = false,
     textFont = "", textFontSize = 34, textOutline = "THICKOUTLINE", textBackground = "none",
-    textColor = { r = 1, g = 0.784, b = 0.239 }, textSpacing = 4, textGrow = "down", textIcon = true, textIconSize = 34,
+    textColor = { r = 1, g = 0.784, b = 0.239 }, textSpacing = 4, textGrow = "down", textIcon = true,
     textPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = 180 },
     barWidth = 320, barHeight = 34, barSpacing = 6, barGrow = "down", barFont = "", barFontSize = 16,
     barOutline = "OUTLINE", barTexture = "", barColor = { r = 0, g = 0.569, b = 0.929 }, barTextColor = INK,

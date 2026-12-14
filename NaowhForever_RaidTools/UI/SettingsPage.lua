@@ -54,6 +54,15 @@ local function Decimals(prefix, needs, why)
         why = why or OFF, help = "Countdowns under 3 seconds show tenths, like 2.4." }
 end
 
+-- Unset, the icon keeps following the font size, as it did before it had a size of its own.
+local function TextIconSize()
+    return S.Get("textIconSize") or S.Get("textFontSize")
+end
+
+local function SetTextIconSize(v)
+    S.Set("textIconSize", v)
+end
+
 local function DialogVolume()
     return math.floor((tonumber(GetCVar(DIALOG_CVAR)) or 1) * 100 + 0.5)
 end
@@ -98,7 +107,7 @@ if not RT.STANDALONE_ON then
             { key = "textGrow", label = "Grow", choice = GROW_LIST, needs = On, why = OFF },
             { key = "textIcon", label = "Spell Icon", toggle = true, needs = On, why = OFF,
               help = "A reminder with a spell shows its icon before the words." },
-            { key = "textIconSize", label = "Icon Size", slider = TEXT_ICON_RANGE, needs = Needs("textIcon"),
+            { label = "Icon Size", slider = TEXT_ICON_RANGE, get = TextIconSize, set = SetTextIconSize, needs = Needs("textIcon"),
               why = "Needs Spell Icon" },
             Decimals("text"),
             TextLook("text"),

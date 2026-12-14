@@ -135,7 +135,7 @@ end
 -- What the reminders made of the pull, and of each boss mod bar and message: a bar's last value is another boss,
 -- no fight, or which one of its kind it is, then how many reminders wait on its key.
 local function Trace(kind, ...)
-    if not listening then return end
+    if not listening or not pulled and not RT.InRaidInstance() then return end
     local a, b, c, d = ...
     if kind == "engine" then
         Log("reminders", "raid", a, "pull", b and #b or 0, "bars", Keys(c), "messages", Keys(d))
@@ -175,6 +175,7 @@ end
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "probe" then Apply() end
 end)
+ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")

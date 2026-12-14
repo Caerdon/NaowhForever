@@ -346,9 +346,9 @@ do
     end
     local alert = Alerts.New()
     alert.boss, alert.encounterID, alert.trigger, alert.modKey, alert.lead = "Onyxia", 1084, "bar", "17086", 3
-    alert.barLeft, alert.times = 5, { 22 }
+    alert.barLeft, alert.backups = 5, { 22 }
     Alerts.Add(alert)
-    Check(table.concat(Alerts.Parse(Alerts.Line(alert)).times, ",") == "22", "a bar reminder's backup times read back")
+    Check(table.concat(Alerts.Parse(Alerts.Line(alert)).backups, ",") == "22", "a bar reminder's backup times read back")
     RT.TimelineDurations[1084] = { [17086] = { 20 } }
 
     local boot = frames[#frames]
@@ -387,6 +387,26 @@ do
     Run(119)
     Check(#shown == 1 and shown[1].duration == 3, "with no boss mod or timeline, the backup time shows it")
     Fire("ENCOUNTER_END", 1084, "Onyxia")
+
+    Reset()
+    now, alert.barLeft = 200, nil
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", nil, 17086, 20, 20, "Deep Breath (1)")
+    Stamp()
+    Run(219)
+    Check(#shown == 1, "a bar reminder up from the bar's start still covers its backup time at the cast")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+
+    Reset()
+    now = 300
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    alert.barLeft = 5
+    bigWigs.BigWigs_Timer("BigWigs_Timer", nil, 17086, 20, 20, "Deep Breath (1)")
+    bigWigs.BigWigs_StopBar("BigWigs_StopBar", nil, "Deep Breath (1)")
+    Stamp()
+    Run(319)
+    Check(#shown == 1, "a stopped bar leaves its cast to the backup time")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
 end
 
 -- Custom reminders on the pull, with phases from BigWigs' stages
@@ -404,7 +424,7 @@ do
         function timer:Cancel() self.cancelled = true end
         pending[#pending + 1] = timer
         return timer
-    end }
+    end, After = function(_, fn) fn() end }
     env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
@@ -465,7 +485,7 @@ do
         function timer:Cancel() self.cancelled = true end
         pending[#pending + 1] = timer
         return timer
-    end }
+    end, After = function(_, fn) fn() end }
     env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
@@ -532,7 +552,7 @@ do
         function timer:Cancel() self.cancelled = true end
         pending[#pending + 1] = timer
         return timer
-    end }
+    end, After = function(_, fn) fn() end }
     env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end

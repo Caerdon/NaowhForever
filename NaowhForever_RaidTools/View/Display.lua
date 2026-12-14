@@ -25,8 +25,7 @@ local NAOWH_COUNT_MAX = 10
 local TEXT_WIDTH = 400
 local BAR_INSET = 10
 local ICON_CROP = 0.08
--- An inline spell icon before a text reminder's words, cropped like the other icons (64 * 0.08 = 5).
-local TEXT_ICON = "|T%s:%d:%d:0:0:64:64:5:59:5:59|t "
+local TEXT_ICON_GAP = 6
 local NAME_GAP = 3
 local DECIMALS_UNDER = 3
 local TICK_WIDTH, TICK_ALPHA = 2, 0.8
@@ -122,27 +121,35 @@ function build.Text(parent)
     f.label:SetPoint("CENTER")
     f.time = f:CreateFontString(nil, "OVERLAY")
     f.time:SetPoint("LEFT", f.label, "RIGHT")
+    -- Not inline in the words: a taller inline icon drops the words below the timer's line.
+    f.icon = f:CreateTexture(nil, "OVERLAY")
+    f.icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+    f.icon:SetPoint("RIGHT", f.label, "LEFT", -TEXT_ICON_GAP, 0)
     f.back = Parts.HudBackdrop(f)
     function f:Style(style)
         local size = Get(style, "textFontSize")
-        local iconSize = Get(style, "textIconSize")
-        self:SetSize(TEXT_WIDTH, math.max(size, iconSize))
+        self.iconSize = Get(style, "textIcon") and (Get(style, "textIconSize") or size)
+        local height = math.max(size, self.iconSize or 0)
+        self:SetSize(TEXT_WIDTH, height)
         Parts.HudFont(self.label, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
         Parts.HudFont(self.time, Get(style, "textFont"), size, Get(style, "textOutline"), Get(style, "textBackground"))
         self.back:SetMode(Get(style, "textBackground"))
-        self.iconSize = Get(style, "textIcon") and iconSize or false
-        self.stepY = math.max(size, self.iconSize or 0) + Get(style, "textSpacing")
-        self.iconText = false
+        self.stepY = height + Get(style, "textSpacing")
+        if self.iconSize then self.icon:SetSize(self.iconSize, self.iconSize) end
+        self.placed = false
     end
-    function f:Start(item)
-        self.iconText = false
+    function f:Start()
+        self.placed = false
     end
     function f:Paint(item, left, style)
-        if self.iconText == false then
-            local size = self.iconSize
-            self.iconText = (size and item.icon) and TEXT_ICON:format(item.icon, size, size) or ""
+        if not self.placed then
+            self.placed = true
+            local shown = self.iconSize and item.icon and true or false
+            self.icon:SetShown(shown)
+            if shown then self.icon:SetTexture(item.icon) end
+            self.label:SetPoint("CENTER", shown and (self.iconSize + TEXT_ICON_GAP) / 2 or 0, 0)
         end
-        self.label:SetText(self.iconText .. item.text)
+        self.label:SetText(item.text)
         self.time:SetText(" " .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
         local c = item.ink or item.colour or Get(style, "textColor")
         self.label:SetTextColor(c.r, c.g, c.b, c.a or 1)
@@ -361,13 +368,14 @@ local function OnUpdate()
         for i = #list, 1, -1 do
             local item = list[i]
             local left = item.expires - now
+            -- Before the release, so a Play Sound After as long as the reminder still plays as it goes.
+            if item.speakAt and left <= item.speakAt then
+                item.speakAt = nil
+                if item.sound then UI._PlayLSMSound(item.sound) else Speak(item.speech) end
+            end
             if left <= 0 then
                 Release(kind, i)
             else
-                if item.speakAt and left <= item.speakAt then
-                    item.speakAt = nil
-                    if item.sound then UI._PlayLSMSound(item.sound) else Speak(item.speech) end
-                end
                 if item.countdown and left > 0 and left <= item.countdown then
                     local n = ceil(left)
                     if n ~= item.counted then

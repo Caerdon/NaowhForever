@@ -117,7 +117,7 @@ function Alerts.New()
         tts = true, say = "", countdown = 0, sound = "",
         roles = {}, classes = {}, specs = {}, names = "", onBoss = false, offBoss = false,
         trigger = "bar", casts = "", modKey = "", soundAfter = 0,
-        custom = false, phases = { 1 }, times = {}, castID = 0, emote = "",
+        custom = false, phases = { 1 }, times = {}, castID = 0, emote = "", backups = {},
     }
 end
 
@@ -184,6 +184,7 @@ function Alerts.Line(alert)
         "times:" .. table.concat(alert.times, ","),
         "castid:" .. alert.castID,
         "emote:" .. Clean(alert.emote),
+        "backup:" .. table.concat(alert.backups, ","),
     }
     return table.concat(parts, ";") .. ";"
 end
@@ -232,6 +233,7 @@ function Alerts.Parse(line)
     alert.phases = Alerts.Phases(fields.ph)
     alert.times = Alerts.Times(fields.times)
     alert.emote = fields.emote or ""
+    alert.backups = Alerts.Times(fields.backup)
     alert.pack = fields.pack ~= "" and fields.pack or nil
     Alerts.Upgrade(alert)
     return alert
