@@ -32,6 +32,7 @@ local TICK_WIDTH, TICK_ALPHA = 2, 0.8
 local PREVIEW_LOOP = 8
 local EDIT_HEIGHT, EDIT_PANEL_GAP = 420, 8
 local POWER_TEXT = "%d / %d"
+local TIMER, TEXT_TIMER = "%s", " %s"
 local POWER_CARD = RT.PAGE .. ":power"
 local SHIELD_CARD = RT.PAGE .. ":shield"
 
@@ -99,6 +100,12 @@ local function Remaining(seconds, hide, decimals)
     return tostring(ceil(seconds))
 end
 
+local function SetTimer(f, text, format)
+    if text == f.timer then return end
+    f.timer = text
+    f.time:SetFormattedText(format, text)
+end
+
 local function SoundPath(key)
     return key and UI.SoundPathFor(key)
 end
@@ -138,8 +145,12 @@ function build.Text(parent)
         if self.iconSize then self.icon:SetSize(self.iconSize, self.iconSize) end
         self.placed = false
     end
-    function f:Start()
-        self.placed = false
+    function f:Start(item, style)
+        self.placed, self.timer = false, nil
+        self.label:SetText(item.text)
+        local c = item.ink or item.colour or Get(style, "textColor")
+        self.label:SetTextColor(c.r, c.g, c.b, c.a or 1)
+        self.time:SetTextColor(c.r, c.g, c.b, c.a or 1)
     end
     function f:Paint(item, left, style)
         if not self.placed then
@@ -149,11 +160,7 @@ function build.Text(parent)
             if shown then self.icon:SetTexture(item.icon) end
             self.label:SetPoint("CENTER", shown and (self.iconSize + TEXT_ICON_GAP) / 2 or 0, 0)
         end
-        self.label:SetText(item.text)
-        self.time:SetText(" " .. Remaining(left, item.hideTimer, Get(style, "textDecimals")))
-        local c = item.ink or item.colour or Get(style, "textColor")
-        self.label:SetTextColor(c.r, c.g, c.b, c.a or 1)
-        self.time:SetTextColor(c.r, c.g, c.b, c.a or 1)
+        SetTimer(self, Remaining(left, item.hideTimer, Get(style, "textDecimals")), TEXT_TIMER)
     end
     return f
 end
@@ -188,7 +195,17 @@ function build.Bar(parent)
         self.name:SetPoint("LEFT", BAR_INSET + Get(style, "barTextX"), Get(style, "barTextY"))
         self.stepY = Get(style, "barHeight") + Get(style, "barSpacing")
     end
-    function f:Start(item)
+    function f:Start(item, style)
+        local c = item.colour or Get(style, "barColor")
+        local ink = item.ink or Get(style, "barTextColor")
+        local back = self.backColour
+        self.back:SetColorTexture(back.r, back.g, back.b, back.a or 1)
+        self.fill:SetStatusBarColor(c.r, c.g, c.b, c.a or 1)
+        self.fill:SetMinMaxValues(0, item.duration)
+        self.name:SetTextColor(ink.r, ink.g, ink.b)
+        self.time:SetTextColor(ink.r, ink.g, ink.b)
+        self.name:SetText(item.text)
+        self.timer = nil
         local iconWidth = item.icon and item.barIcon and self.barHeight or 0
         self.spell:SetShown(iconWidth > 0)
         if iconWidth > 0 then
@@ -217,17 +234,8 @@ function build.Bar(parent)
         end
     end
     function f:Paint(item, left, style)
-        local c = item.colour or Get(style, "barColor")
-        local ink = item.ink or Get(style, "barTextColor")
-        local back = self.backColour
-        self.back:SetColorTexture(back.r, back.g, back.b, back.a or 1)
-        self.fill:SetStatusBarColor(c.r, c.g, c.b, c.a or 1)
-        self.fill:SetMinMaxValues(0, item.duration)
         self.fill:SetValue(left)
-        self.name:SetTextColor(ink.r, ink.g, ink.b)
-        self.time:SetTextColor(ink.r, ink.g, ink.b)
-        self.name:SetText(item.text)
-        self.time:SetText(Remaining(left, item.hideTimer, Get(style, "barDecimals")))
+        SetTimer(self, Remaining(left, item.hideTimer, Get(style, "barDecimals")), TIMER)
     end
     function f:Power(name, low, high, value)
         local c, ink, back = S.Get("barColor"), S.Get("barTextColor"), S.Get("barBackColor")
@@ -275,9 +283,10 @@ function build.Icon(parent)
         self.swipe:SetCooldown(item.expires - item.duration, item.duration)
         self.name:SetText(item.text)
         if item.ink then self.name:SetTextColor(item.ink.r, item.ink.g, item.ink.b) end
+        self.timer = nil
     end
     function f:Paint(item, left, style)
-        self.time:SetText(Remaining(left, item.hideTimer, Get(style, "iconDecimals")))
+        SetTimer(self, Remaining(left, item.hideTimer, Get(style, "iconDecimals")), TIMER)
     end
     return f
 end
@@ -311,15 +320,16 @@ function build.Circle(parent)
         self.name:SetTextColor(RT.INK.r, RT.INK.g, RT.INK.b)
         self.time:SetShown(Get(style, "circleTimer"))
     end
-    function f:Start(item)
+    function f:Start(item, style)
         self.swipe:SetCooldown(item.expires - item.duration, item.duration)
         self.name:SetText(item.text)
         if item.ink then self.name:SetTextColor(item.ink.r, item.ink.g, item.ink.b) end
-    end
-    function f:Paint(item, left, style)
         local c = item.colour or Get(style, "circleColor")
         self.swipe:SetSwipeColor(c.r, c.g, c.b)
-        self.time:SetText(Remaining(left, item.hideTimer, Get(style, "circleDecimals")))
+        self.timer = nil
+    end
+    function f:Paint(item, left, style)
+        SetTimer(self, Remaining(left, item.hideTimer, Get(style, "circleDecimals")), TIMER)
     end
     return f
 end
@@ -469,7 +479,7 @@ function Display.Show(reminder, duration, quiet)
     item.frame = frame
     table.insert(active[kind], item)
     frame:Style()
-    if frame.Start then frame:Start(item) end
+    frame:Start(item)
     frame:Paint(item, duration)
     frame:Show()
     Place(kind)
@@ -494,7 +504,11 @@ local function Restyle()
     if not root then return end
     for _, kind in ipairs(MOVERS) do
         PlaceAnchor(kind)
-        for i = 1, #active[kind] do active[kind][i].frame:Style() end
+        for i = 1, #active[kind] do
+            local item = active[kind][i]
+            item.frame:Style()
+            item.frame:Start(item)
+        end
         Place(kind)
     end
 end
@@ -509,7 +523,7 @@ function Display.Sample(holder, reminder, duration)
         holder.frames[kind] = frame
         item.frame = frame
         frame:Style(SAMPLE[kind])
-        if frame.Start then frame:Start(item) end
+        frame:Start(item, SAMPLE[kind])
         frame:ClearAllPoints()
         local below = (kind == "Icon" or kind == "Circle") and (frame.name:GetStringHeight() + NAME_GAP) / 2 or 0
         frame:SetPoint("CENTER", 0, below)
