@@ -60,14 +60,19 @@ end
 
 function Layer:Place()
     local px, py, wx, wy = Here(self)
-    if not px then return HideFrom(self, 1) end
+    if not px then
+        self.wx = nil
+        return HideFrom(self, 1)
+    end
     local radius = C_Minimap.GetViewRadius()
+    local facing = C_CVar.GetCVarBool(ROTATE_CVAR) and GetPlayerFacing() or 0
+    if wx == self.wx and wy == self.wy and facing == self.facing and radius == self.radius then return end
+    self.wx, self.wy, self.facing = wx, wy, facing
     if not self.at or radius ~= self.radius
         or (wx - self.at[1]) ^ 2 + (wy - self.at[2]) ^ 2 > REFRESH_YARDS * REFRESH_YARDS then
         self.at, self.radius = { wx, wy }, radius
         Gather(self, px, py, radius)
     end
-    local facing = C_CVar.GetCVarBool(ROTATE_CVAR) and GetPlayerFacing() or 0
     local sin, cos = math.sin(facing), math.cos(facing)
     local square = GetMinimapShape and GetMinimapShape() == SQUARE
     local scaleX, scaleY = Minimap:GetWidth() / 2 / radius, Minimap:GetHeight() / 2 / radius
@@ -123,7 +128,7 @@ function Parts.MinimapLayer(opts)
 end
 
 function Layer:Set(mapID, spots, count)
-    self.spots, self.count, self.at = spots, 0, nil
+    self.spots, self.count, self.at, self.wx = spots, 0, nil, nil
     if mapID and spots and count > 0 and Fit(self, mapID) then self.count = count end
     for _, pin in ipairs(self.pins) do pin.spot = nil end
     for _, event in ipairs(MOVE_EVENTS) do
@@ -140,5 +145,6 @@ end
 
 function Layer:Repaint()
     for _, pin in ipairs(self.pins) do pin.spot = nil end
+    self.wx = nil
     if self.count > 0 then self:Place() end
 end
