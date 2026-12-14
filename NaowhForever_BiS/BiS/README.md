@@ -166,6 +166,16 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   list's pool (`R.Hidden`); picks already on a list stay. PvP gear (`R.PvP`) is what its source puts at
   PvP Rank or Alterac Valley, a PvP vendor's, or a reputation reward of a faction on the Journal's PvP
   tab, so without the Journal the battleground factions' rewards stay in.
+- Hide Gear Needing Other Professions (`bisOtherProfessions`, off) leaves gear whose tooltip says it needs a
+  profession you do not have (the game's own `ITEM_MIN_SKILL`, "Requires Engineering (225)") out of the same
+  places as PvP Gear (`R.Hidden`); picks already on a list stay, as you put them there. Crafted gear anyone can
+  wear has no such line, so it stays. Only having the profession counts, not its rank. Wowhead's item data the
+  build reads has no required skill, so it is read from the item's tooltip, once per item and only while the
+  setting is on; an item the client has not loaded is asked for and counts as wearable until it arrives, when
+  the list or picker is built again. The profession is matched by name, as the tooltip and `GetProfessionInfo`
+  both give it in your language. Your professions are read again on `SKILL_LINES_CHANGED` (what the game's own
+  profession book listens to), listened to only while the setting and the module are on, and the lists are
+  refreshed only when one was learned or dropped, not on every skill-up.
 - A slot you change on the Auto list (add, remove, move) is kept in `kept` and never refilled;
   Generate BiS List again lets every slot go back to the Auto picks. To mix more freely, New List can
   start from the Auto list.

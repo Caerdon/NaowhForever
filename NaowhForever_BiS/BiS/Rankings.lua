@@ -45,6 +45,8 @@ local dropDungeon = {}
 local places, details = {}, {}
 local nextPlaces, byName, placePool = {}, {}, {}
 local routePlaces, routeByName, routePool, routeAt, routePicks = {}, {}, {}, {}, {}
+local skillNeeded = {}
+local professions, needsSkill
 local R = {}
 
 local function ByRank(a, b)
@@ -299,8 +301,45 @@ function R.PvP(itemID)
     return kind == "faction" and target.tab == PVP_TAB
 end
 
+local function SkillNeeded(itemID)
+    local need = skillNeeded[itemID]
+    if need ~= nil then return need end
+    if not C_Item.IsItemDataCachedByID(itemID) then
+        C_Item.RequestLoadItemDataByID(itemID)
+        return false
+    end
+    needsSkill = needsSkill or "^" .. ITEM_MIN_SKILL:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+        :gsub("%%%%s", "(.+)"):gsub("%%%%d", "%%d+") .. "$"
+    need = false
+    local data = C_TooltipInfo.GetItemByID(itemID)
+    for _, line in ipairs(data and data.lines or EMPTY) do
+        local text = line.leftText
+        if text and not issecretvalue(text) then need = text:match(needsSkill) or need end
+    end
+    skillNeeded[itemID] = need
+    return need
+end
+
+function R.ReadProfessions()
+    local before = professions
+    professions = {}
+    for _, index in pairs({ GetProfessions() }) do professions[(GetProfessionInfo(index))] = true end
+    if not before then return true end
+    for name in pairs(before) do
+        if not professions[name] then return true end
+    end
+    for name in pairs(professions) do
+        if not before[name] then return true end
+    end
+    return false
+end
+
 function R.Hidden(itemID)
-    return not B.Settings.Get("bisPvP") and R.PvP(itemID)
+    if not B.Settings.Get("bisPvP") and R.PvP(itemID) then return true end
+    local need = B.Settings.Get("bisOtherProfessions") and SkillNeeded(itemID)
+    if not need then return false end
+    if not professions then R.ReadProfessions() end
+    return not professions[need]
 end
 
 function R.Candidates(slot, spec)

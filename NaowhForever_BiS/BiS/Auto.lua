@@ -19,6 +19,7 @@ local AFTER = { [12] = 11, [14] = 13, [OFF_HAND] = MAIN_HAND }
 local TRINKETS = { [13] = true, [14] = true }
 local EVENTS = { "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE" }
 local LOADED = "GET_ITEM_INFO_RECEIVED"
+local SKILLS_CHANGED = "SKILL_LINES_CHANGED"
 local NONE = {}
 
 local pool, pending = {}, {}
@@ -30,6 +31,7 @@ local waiting = false
 local watching
 local queued = false
 local events, OnEvent
+local skillEvents
 
 local function ByScore(a, b)
     if sortBy[a] ~= sortBy[b] then return sortBy[a] > sortBy[b] end
@@ -290,19 +292,52 @@ local function OnWeights()
     if watching then Queue() end
 end
 
+local function Rescore()
+    scoredKey = nil
+    if watching then Queue() end
+end
+
+local function OnSkillsChanged()
+    if not R.ReadProfessions() then return end
+    Rescore()
+    B.ListChanged()
+end
+
+local function WatchSkills()
+    local on = B.On() and S.Get("bisOtherProfessions")
+    if on then
+        if not skillEvents then
+            skillEvents = CreateFrame("Frame")
+            skillEvents:SetScript("OnEvent", OnSkillsChanged)
+        end
+        skillEvents:RegisterEvent(SKILLS_CHANGED)
+        R.ReadProfessions()
+    elseif skillEvents then
+        skillEvents:UnregisterEvent(SKILLS_CHANGED)
+    end
+end
+
 local function OnSetting(key)
     if key == "bis" then
         Watch()
+        WatchSkills()
     elseif key == "bisPvP" then
-        scoredKey = nil
-        if watching then Queue() end
+        Rescore()
+    elseif key == "bisOtherProfessions" then
+        WatchSkills()
+        Rescore()
     elseif key == "bisAutoAhead" and watching then
         Queue()
     end
+end
+
+local function OnApply()
+    Watch()
+    WatchSkills()
 end
 
 B.OnListChange(Watch)
 SW.OnChange(OnWeights)
 SW.OnPlan(function() scoredKey = nil end)
 S.OnChange(OnSetting)
-ns.OnApply(Watch)
+ns.OnApply(OnApply)

@@ -1,7 +1,8 @@
 -- BiS Auto list: each slot gets the items worth most to the spec's weights, from what you wear and
 -- the pool, that need no more than Levels Ahead (default 5) levels over yours; a one-hander counts
 -- the best off hand beside it; Ring 2 skips Ring 1's pick; an item not loaded yet is asked for and
--- waited on; a kept slot is never refilled; a gear change ranks against the pool already scored.
+-- waited on; a kept slot is never refilled; a gear change ranks against the pool already scored;
+-- learning or dropping a profession scores the pool again while Hide Gear Needing Other Professions is on.
 local Load = dofile("Tools/regression/load_files.lua")
 local FILES = { "NaowhForever_BiS/BiS/BiS.lua", "NaowhForever_BiS/BiS/Constants.lua", "NaowhForever_BiS/BiS/Auto.lua" }
 
@@ -14,7 +15,7 @@ local EQUIP = {
 local SLOTS = { head = { 1 }, ring = { 11, 12 }, one = { 16, 17 }, two = { 16 }, off = { 17 }, trinket = { 13, 14 } }
 
 local function Fixture(o)
-    local requested, timers, frame = {}, {}, { events = {} }
+    local requested, timers, frame, frames = {}, {}, { events = {} }, {}
     local list = o.list or { auto = true, slots = {}, extra = {} }
     local spec = { key = "arms-warrior", slots = o.ranked or {}, trinkets = o.trinkets }
     local ns = { LoadOnFirstUse = function() end, QoLSettings = {
@@ -41,10 +42,12 @@ local function Fixture(o)
         C_Item = { RequestLoadItemDataByID = function(id) requested[id] = true end },
         C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
         CreateFrame = function()
-            function frame.SetScript(_, _, fn) frame.script = fn end
-            function frame.RegisterEvent(_, event) frame.events[event] = true end
-            function frame.UnregisterEvent(_, event) frame.events[event] = nil end
-            return frame
+            local f = frames[1] and { events = {} } or frame
+            frames[#frames + 1] = f
+            function f.SetScript(_, _, fn) f.script = fn end
+            function f.RegisterEvent(_, event) f.events[event] = true end
+            function f.UnregisterEvent(_, event) f.events[event] = nil end
+            return f
         end,
         hooksecurefunc = function() end,
         GetTime = function() return o.now or 0 end,
@@ -61,6 +64,7 @@ local function Fixture(o)
         OtherSide = function(id) return (o.otherSide or {})[id] == true end,
         OtherClassQuest = function(id) return (o.otherClass or {})[id] == true end,
         Hidden = function(id) return (o.hidden or {})[id] == true end,
+        ReadProfessions = function() o.reads = (o.reads or 0) + 1 return o.professionsChanged == true end,
         PreRaid = function() if o.preRaid then return o.preRaid, o.preExtra or {} end end,
         RaidDrops = function(slot) local ids = {} for i, id in ipairs((o.raidDrops or {})[slot] or {}) do ids[i] = id end return ids end,
     }
@@ -82,7 +86,8 @@ local function Fixture(o)
     }
     dofile("Tools/regression/plan_stub.lua")(env, ns.StatWeights)
     Load({ FILES[3] }, env)
-    return { Auto = B.Auto, list = list, spec = spec, requested = requested, B = B, timers = timers, frame = frame }
+    return { Auto = B.Auto, list = list, spec = spec, requested = requested, B = B, timers = timers, frame = frame,
+        frames = frames }
 end
 
 local count = 0
@@ -160,6 +165,27 @@ Case("PvP gear hidden by PvP Gear stays out of the pool, and turning it back on 
     o.onSetting("bisPvP")
     picks = m.Auto.Build(m.spec)
     assert(Join(picks[1]) == "2,1" and picks[13][1] == 32, Join(picks[1]) .. " / " .. Join(picks[13]))
+end)
+
+Case("gear needing a profession you lack stays out, and learning it scores the pool again", function()
+    local o = { levelPicks = { [1] = 2 }, ranked = { [1] = { 1 } }, worth = { [1] = 1, [2] = 9 }, hidden = { [2] = true } }
+    o.list = { id = 1, auto = true, slots = {}, extra = {} }
+    local m = Fixture(o)
+    m.B.ListChanged()
+    m.timers[1]()
+    assert(o.list.slots[1] == 1 and not o.list.extra[1], "the next best moves up")
+    o.onSetting("bisOtherProfessions")
+    local skills = m.frames[2]
+    assert(skills and skills.events.SKILL_LINES_CHANGED and o.reads == 1, "listens while it is on")
+    m.timers[2]()
+    local queued = #m.timers
+    skills.script(skills, "SKILL_LINES_CHANGED")
+    assert(#m.timers == queued, "a skill-up that changes no profession refills nothing")
+    o.hidden, o.professionsChanged = {}, true
+    skills.script(skills, "SKILL_LINES_CHANGED")
+    assert(#m.timers == queued + 1, "a new profession queues a refill")
+    m.timers[#m.timers]()
+    assert(o.list.slots[1] == 2 and o.list.extra[1][1] == 1, "the profession's gear is back on top")
 end)
 
 Case("Ring 2 skips Ring 1's pick, and a worn ring counts for either", function()

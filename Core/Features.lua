@@ -140,6 +140,7 @@ ns.FEATURES = {
         bisLootAlert = true,
         bisRoute = false,
         bisPvP = true,
+        bisOtherProfessions = false,
         bisTooltipSpecs = false,
         bisSetMarks = false,
         bisPlannedEnchants = false,
