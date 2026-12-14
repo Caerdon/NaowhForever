@@ -37,9 +37,10 @@ local TEXT_NO_SOUND = "None"
 local TEXT_SUB = "%s  -  %s"
 local TEXT_BOSS_ID = "Boss %s"
 local TEXT_NO_BOSS = "No boss yet"
-local TEXT_TRIGGER_HELP = "Fires on a BigWigs or DBM bar or message for its spell ID or key; blank uses the "
-    .. "Display tab's spell ID. A bar reminder comes up when its bar has Seconds Left, or as the bar starts with "
-    .. "none, and goes if the bar stops. Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
+local TEXT_TRIGGER_HELP = "Fires on a BigWigs or DBM bar or message for its spell ID or key, or the game's own "
+    .. "timeline for it; blank uses the Display tab's spell ID. A bar reminder comes up when its bar has Seconds "
+    .. "Left, or as the bar starts with none, and goes if the bar stops. Backup: times from the pull (1:05 or 65) "
+    .. "it also comes up at when nothing else has. Which ones: blank for all, or 1,3 or 2-4 or 3+ or odd or even."
 local TEXT_PULL_TIMES = "TIMES: SECONDS FROM ITS PHASE'S START"
 local TEXT_AFTER_TIMES = "TIMES: SECONDS AFTER IT (NONE: AT ONCE)"
 local TEXT_OWN_HELP = {
@@ -268,6 +269,9 @@ function build.Trigger(parent)
         function(alert, value) alert.barLeft = tonumber(value) end)
     NumberCell(mod, 3, 0, "STAY UP FOR (S)", "lead", 8)
     WhichOnes(mod, 0, 1)
+    TextCell(mod, 1, 1, 3, "BACKUP: SECONDS FROM PULL",
+        function(alert) return Alerts.TimesText(alert.backups) end,
+        function(alert, value) alert.backups = Alerts.Times(value) end)
     Help(mod, 0, -2 * CELL_HEIGHT, WIDTH, TEXT_TRIGGER_HELP)
 
     TextCell(bodies.pull, 0, 0, 1, "PHASES",

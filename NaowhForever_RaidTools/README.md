@@ -30,8 +30,9 @@ NaowhForever_RaidTools/
                                (RT.PowerBar)
     ShieldBar.lua              the Boss Shield Bar: a raid boss's shield as a bar that empties as it breaks
                                (RT.ShieldBar)
-  Engine.lua                   fires a boss's reminders from BigWigs and DBM bars and messages, and custom
-                               ones also from the pull, BigWigs' stages, boss casts and emotes (RT.Engine)
+  Engine.lua                   fires a boss's reminders from BigWigs and DBM bars and messages, the game's
+                               timeline and backup times from the pull, and custom ones also from the pull,
+                               BigWigs' stages, boss casts and emotes (RT.Engine)
   Probe.lua                    the fight probe, off by default: logs each boss fight for building reminders
                                (RT.Probe)
   SpeechMute.lua               Only Speech on Dialog: mutes the game's sound files so speech has the Dialog
@@ -95,7 +96,14 @@ NaowhForever_RaidTools/
   DBM bars by timer ID, so a spell's cast and cooldown timers count apart. A bar stopped or paused drops what was
   still waiting from it, and the same reminder firing again replaces it. Sound or speech plays Play Sound After
   seconds after the reminder comes up.
-- Reminders made on an ability fire only on the boss mod. Ones made with + Reminder (`custom`, and any saved
+- A bar reminder also fires from the game's encounter timeline (`ENCOUNTER_TIMELINE_EVENT_ADDED`, source
+  Encounter only, so boss mods' own scripted events are left out). In a boss fight an event's spell is secret but
+  its duration is not, so it is matched to an ability by `RT.TimelineDurations` in `Data/Raids.lua`, read from
+  fight probe pulls; a cancelled or paused event drops what was waiting from it. Bar and message reminders can
+  also have backup times from the pull, shown only when no boss mod or timeline has the reminder due or shown
+  within 5 seconds. A boss mod bar and a timeline event for one cast replace each other's wait, and a reminder
+  shown by one source is not shown again by another within 5 seconds, so each cast shows once.
+- Reminders made on an ability fire only on the boss mod and the timeline. Ones made with + Reminder (`custom`, and any saved
   before that flag with no spell) may also fire on the pull, a boss cast (counted once from its start or, for
   an instant one, as it succeeds), or a boss emote or yell. Pull times count from their phase's start: phase 1
   is the pull, later ones start on `BigWigs_SetStage`. The others come up their times after the event.
@@ -115,9 +123,11 @@ NaowhForever_RaidTools/
   asked by enable state as it loads, since it may load before or after this one. Its saved
   reminders do not move over: Export them there and Import them here.
 - The fight probe exists because the game gives no boss timings to read: with it on, each fight's encounter
-  ID and name, yells, emotes, boss casts, boss shields and timeline events are saved with their time from the pull
+  ID and name, yells, emotes, boss casts, boss shields and timeline events are saved with their time from the pull, with
+  what the reminders loaded for it and did with each boss mod bar and message, to see why one did not come up
   (`raidTools.probe`, the newest 3000 lines), to set reminder times and fill in `Data/Raids.lua`. It
-  listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`.
+  listens to nothing while off, and to the fight's events only between `ENCOUNTER_START` and `ENCOUNTER_END`;
+  outside a fight it logs only boss mod bars and messages heard in a raid.
 - The text, bar, icon and circle reminders, the Encounter Power Bar and the Boss Shield Bar are HUD Editor elements, with sample
   reminders looping while it is open. A reminder mover's Settings opens its look card in a panel beside it,
   so size and look are changed in place; the look cards are on no options page. A boss pull stops the samples.

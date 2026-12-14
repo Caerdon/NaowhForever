@@ -5,7 +5,8 @@
 -- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
 -- Reminders fire on BigWigs and DBM bars and messages: a bar one when its bar has its seconds left, counted per
 -- bar and cancelled with it. Custom ones also fire from the pull (later phases on BigWigs' stages), boss casts
--- counted once each, emotes by their words. Older ability reminders and lines become boss mod
+-- counted once each, emotes by their words. Bar reminders also fire from the game's timeline, matched by duration,
+-- and from backup times after the pull, and a cast two sources both see shows once. Older ability reminders and lines become boss mod
 -- ones, and Naowh's presets leave. Reminders shared in a profile merge into a player's own: an unchanged one
 -- follows a newer copy, an edited or deleted one stays that way.
 
@@ -52,10 +53,15 @@ local function Fixture(standalone, extra, shared)
         return frame
     end
     env.C_SpellBook = { IsSpellKnown = function() return false end }
+    env.Enum = { EncounterTimelineEventSource = { Encounter = 0, Script = 1, EditMode = 2 },
+        EncounterTimelineEventState = { Active = 0, Paused = 1, Finished = 2, Canceled = 3 } }
     env.InCombatLockdown = function() return false end
     env.time = os.time
     env.wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
-    local ns = { Print = none, AccountSettings = function() return account end, OnApply = none,
+    local applied = {}
+    local ns = { Print = none, AccountSettings = function() return account end, saved = saved,
+        OnApply = function(fn) applied[#applied + 1] = fn end,
+        Apply = function() for _, fn in ipairs(applied) do fn() end end,
         CharKey = function() return "Tester-Realm" end, UsesMana = function() return true end }
     ns.UI = { ModuleSettings = function(key, defaults)
         assert(key == "raidTools", "Raid Tools' settings are its own")
@@ -229,10 +235,17 @@ do
 
     local boot = frames[#frames]
     boot.script(boot, "PLAYER_LOGIN")
-    RT.Settings.Set("enabled", true)
     local events = frames[#frames]
+    RT.Settings.Set("enabled", false)
+    env.NaowhForever.saved.enabled = true
+    env.NaowhForever.Apply()
+    Check(events.events.ENCOUNTER_START, "a profile that turns Raid Tools on is heard without a reload")
     Check(bigWigs.BigWigs_Timer and bigWigs.BigWigs_StopBar and bigWigs.BigWigs_Message and dbm.DBM_TimerBegin,
         "with BigWigs and DBM loaded, it listens to both")
+    local traced = {}
+    RT.Listen("Trace", function(kind, a, b, c)
+        traced[#traced + 1] = table.concat({ kind, tostring(a), tostring(b), tostring(c) }, " ")
+    end)
     local onyxia = { IsEncounterID = function(_, id) return id == 1084 end }
     local other = { IsEncounterID = function() return false end }
 
@@ -258,6 +271,8 @@ do
     bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, "secret", "secret", 20, "secret")
     bigWigs.BigWigs_Timer("BigWigs_Timer", other, 17086, 2, 2, "Deep Breath")
     Check(#shown == 1, "a hidden bar and another boss's bar are skipped")
+    Check(traced[1] == "bar 17086 20 no fight" and traced[#traced - 1] == "bar hidden nil nil"
+        and traced[#traced] == "bar 17086 2 another boss", "and the probe is told why each was")
     bigWigs.BigWigs_Timer("BigWigs_Timer", onyxia, 17086, 20, 20, "Deep Breath (4)")
     bigWigs.BigWigs_StopBars("BigWigs_StopBars", onyxia)
     Check(Live() == "", "BigWigs stopping its bars drops every waiting reminder")
@@ -282,6 +297,118 @@ do
     Check(#shown == 2, "after the fight, nothing fires")
 end
 
+-- The game's timeline and backup times, each cast shown once
+do
+    local pending, shown, now = {}, {}, 0
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    local bigWigs, state = {}, 0
+    env.BigWigsLoader = { RegisterMessage = function(_, message, fn) bigWigs[message] = fn end }
+    env.issecretvalue = function(v) return v == "secret" end
+    env.issecrettable = function() return false end
+    env.GetTime = function() return now end
+    env.C_Timer = { NewTimer = function(delay, fn)
+        local timer = { delay = delay, fn = fn }
+        function timer:Cancel() self.cancelled = true end
+        pending[#pending + 1] = timer
+        return timer
+    end, After = function(_, fn) fn() end }
+    env.C_EncounterTimeline = { GetEventState = function() return state end }
+    env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "DAMAGER" end
+    RT.Display = { Show = function(r, duration) shown[#shown + 1] = { r = r, duration = duration } end,
+        Clear = none, Lock = none, IsUnlocked = none }
+    local function Live()
+        local delays = {}
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled then delays[#delays + 1] = timer.delay end
+        end
+        table.sort(delays)
+        return table.concat(delays, ",")
+    end
+    local function Run(at)
+        now = at
+        for _, timer in ipairs(pending) do
+            if not timer.cancelled and not timer.ran and timer.at + timer.delay <= at then
+                timer.ran = true
+                timer.fn()
+            end
+        end
+    end
+    local function Stamp()
+        for _, timer in ipairs(pending) do timer.at = timer.at or now end
+    end
+    local function Reset()
+        for i = #pending, 1, -1 do pending[i] = nil end
+        for i = #shown, 1, -1 do shown[i] = nil end
+    end
+    local alert = Alerts.New()
+    alert.boss, alert.encounterID, alert.trigger, alert.modKey, alert.lead = "Onyxia", 1084, "bar", "17086", 3
+    alert.barLeft, alert.backups = 5, { 22 }
+    Alerts.Add(alert)
+    Check(table.concat(Alerts.Parse(Alerts.Line(alert)).backups, ",") == "22", "a bar reminder's backup times read back")
+    RT.TimelineDurations[1084] = { [17086] = { 20 } }
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Fire(...) events.script(events, ...) end
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    Stamp()
+    Check(events.events.ENCOUNTER_TIMELINE_EVENT_ADDED and Live() == "19",
+        "a fight with bar reminders listens to the timeline, and a backup time comes up Stay Up For before it")
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 7, source = 1, spellID = 17086, duration = 20 })
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 8, source = 0, spellID = "secret", duration = 40 })
+    Check(Live() == "19", "the timeline's scripted events and ones of no known duration are skipped")
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 9, source = 0, spellID = "secret", duration = 20.1 })
+    Check(Live() == "15.1,19", "a hidden timeline event is matched to its ability by its duration")
+    state = 3
+    Fire("ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED", 9)
+    Check(Live() == "19", "and a cancelled one drops its waiting reminder")
+
+    state = 0
+    Fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 10, source = 0, spellID = 17086, duration = 20 })
+    bigWigs.BigWigs_Timer("BigWigs_Timer", nil, 17086, 20, 20, "Deep Breath (1)")
+    Stamp()
+    Check(Live() == "15,19", "the timeline and a boss mod bar for the same cast wait once")
+    Run(15)
+    Check(#shown == 1, "and show once")
+    Run(19)
+    Check(#shown == 1, "and its backup time is not needed")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+    Check(not events.events.ENCOUNTER_TIMELINE_EVENT_ADDED, "the timeline is left with the fight")
+
+    Reset()
+    now = 100
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    Stamp()
+    Run(119)
+    Check(#shown == 1 and shown[1].duration == 3, "with no boss mod or timeline, the backup time shows it")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+
+    Reset()
+    now, alert.barLeft = 200, nil
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    bigWigs.BigWigs_Timer("BigWigs_Timer", nil, 17086, 20, 20, "Deep Breath (1)")
+    Stamp()
+    Run(219)
+    Check(#shown == 1, "a bar reminder up from the bar's start still covers its backup time at the cast")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+
+    Reset()
+    now = 300
+    Fire("ENCOUNTER_START", 1084, "Onyxia")
+    alert.barLeft = 5
+    bigWigs.BigWigs_Timer("BigWigs_Timer", nil, 17086, 20, 20, "Deep Breath (1)")
+    bigWigs.BigWigs_StopBar("BigWigs_StopBar", nil, "Deep Breath (1)")
+    Stamp()
+    Run(319)
+    Check(#shown == 1, "a stopped bar leaves its cast to the backup time")
+    Fire("ENCOUNTER_END", 1084, "Onyxia")
+end
+
 -- Custom reminders on the pull, with phases from BigWigs' stages
 do
     local stageFn
@@ -297,7 +424,7 @@ do
         function timer:Cancel() self.cancelled = true end
         pending[#pending + 1] = timer
         return timer
-    end }
+    end, After = function(_, fn) fn() end }
     env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
@@ -358,7 +485,7 @@ do
         function timer:Cancel() self.cancelled = true end
         pending[#pending + 1] = timer
         return timer
-    end }
+    end, After = function(_, fn) fn() end }
     env.GetInstanceInfo = function() return "Onyxia's Lair", "raid" end
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
@@ -425,7 +552,7 @@ do
         function timer:Cancel() self.cancelled = true end
         pending[#pending + 1] = timer
         return timer
-    end }
+    end, After = function(_, fn) fn() end }
     env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
     env.UnitClass = function() return "Mage", "MAGE" end
     env.UnitName = function() return "Tester" end
@@ -830,6 +957,24 @@ do
     Check(next(events.events) == nil, "turned off, it listens to nothing")
     RT.Probe.Clear()
     Check(RT.Probe.Text() == "", "and Clear empties the log")
+    RT.Fire("Trace", "bar", "17086", 20, "no fight")
+    Check(RT.Probe.Text() == "", "off, it logs nothing of the reminders")
+    RT.Settings.Set("probe", true)
+    RT.Fire("Trace", "bar", "17086", 20, "no fight")
+    now = 200
+    Fire("ENCOUNTER_START", 1084, "Onyxia", 9, 40)
+    RT.Fire("Trace", "engine", true, {}, { ["17086"] = { 1, 2 }, ["18431"] = { 1 } }, {})
+    RT.Fire("Trace", "bar", "17086", 20, 1, { 1, 2 })
+    RT.Fire("Trace", "bar", "18500", 30, 1)
+    RT.Fire("Trace", "waiting", "Deep Breath", 15)
+    lines = {}
+    for line in (RT.Probe.Text() .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+    Check(lines[1] == "+? bar 17086 20 no fight" and lines[2]:find("bigwigs=false dbm=false", 1, true),
+        "on, a bar with no fight is logged, and the pull says which boss mods are loaded")
+    Check(lines[4] == "+0.0 reminders raid true pull 0 bars 17086x2,18431x1 messages ",
+        "what the reminders loaded for the pull: " .. tostring(lines[4]))
+    Check(lines[5] == "+0.0 bar 17086 20 1 reminders 2" and lines[6] == "+0.0 bar 18500 30 1"
+        and lines[7] == "+0.0 waiting Deep Breath 15", "each bar with the reminders on its key, and each reminder set waiting")
 end
 
 do
