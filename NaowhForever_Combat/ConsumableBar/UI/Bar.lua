@@ -24,6 +24,7 @@ local RULE_COMBAT_HIDE = "[combat] hide; show"
 local RULE_COMBAT_SHOW = "[combat] show; hide"
 local SPOT = { TOPLEFT = { -1, 1 }, TOPRIGHT = { 1, 1 }, BOTTOMLEFT = { -1, -1 }, BOTTOMRIGHT = { 1, -1 } }
 local HELD = { RIGHT = { -1, 0 }, LEFT = { 1, 0 }, UP = { 0, -1 }, DOWN = { 0, 1 } }
+local ON_SELF = { potion = true, elixir = true, flask = true, food = true, healthstone = true, other = true }
 
 local frame, pending, wakeDue
 local cooldownsDue, visibilityDue
@@ -80,6 +81,7 @@ local function Point(button, entry)
         button.itemID = CB.Resolve(entry)
     else
         local id = CB.Resolve(entry)
+        button:SetAttribute("unit1", id and ON_SELF[CB.Category(id)] and "player" or nil)
         if id and CB.Category(id) == "weapon" then
             ItemBar.SetWeapon(button, id, CB.Flags(entry).track == "offhand" and OFF_HAND or MAIN_HAND)
         else
