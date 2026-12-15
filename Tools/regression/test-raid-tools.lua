@@ -807,6 +807,63 @@ do
     Check(Emote() == 0, "and with its target hidden too, it can't be told so it stays down")
 end
 
+-- A fight with two bosses (Sylvestris on Stormwraith): either one counts as the boss, and a skip says why.
+do
+    local shown, units, skipped = {}, {}, {}
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/Engine.lua" })
+    local Alerts = RT.Alerts
+    env.issecretvalue = function() return false end
+    env.C_Timer = { NewTimer = function(_, fn) return { fn = fn, Cancel = none } end, After = function(_, fn) fn() end }
+    env.GetInstanceInfo = function() return "Hyjal Summit", "raid" end
+    env.UnitClass = function() return "Warrior", "WARRIOR" end
+    env.UnitName = function() return "Tester" end
+    env.UnitGroupRolesAssigned = function() return "TANK" end
+    env.UnitIsDeadOrGhost = function() return false end
+    env.strsplit = function(sep, text)
+        local out = {}
+        for part in (text .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
+        return unpack(out)
+    end
+    env.UnitExists = function(u) return units[u] ~= nil end
+    env.UnitGUID = function(u) return units[u] and units[u].guid end
+    env.UnitClassification = function() return "elite" end
+    env.UnitDetailedThreatSituation = function(_, u) return units[u] and units[u].tanking end
+    env.UnitIsUnit = function() return false end
+    env.C_NamePlate = { GetNamePlates = function() return {} end }
+    env.IsInRaid = function() return true end
+    env.GetNumGroupMembers = function() return 2 end
+    env.GetNumSubgroupMembers = function() return 0 end
+    RT.Display = { Show = function(r) shown[#shown + 1] = r.text end, Clear = none, Lock = none, IsUnlocked = none }
+    RT.Listen("Trace", function(kind, _, why) if kind == "skipped" then skipped[#skipped + 1] = why end end)
+
+    local MOUNT = "Creature-0-1-2-3-250071-0000"
+    local hit = Alerts.New()
+    hit.name, hit.boss, hit.encounterID, hit.trigger, hit.custom = "Hit", "Sylvestris Dusksong", 3340, "emote", true
+    hit.onBoss = true
+    Alerts.Add(hit)
+    local taunt = Alerts.New()
+    taunt.name, taunt.boss, taunt.encounterID, taunt.trigger, taunt.custom = "Taunt", "Sylvestris Dusksong", 3340, "emote", true
+    taunt.offBoss = true
+    Alerts.Add(taunt)
+
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local events = frames[#frames]
+    local function Emote()
+        for i = #shown, 1, -1 do shown[i] = nil end
+        for i = #skipped, 1, -1 do skipped[i] = nil end
+        events.script(events, "CHAT_MSG_RAID_BOSS_EMOTE", "Sylvestris shouts!", "Sylvestris Dusksong")
+        return table.concat(shown, ",")
+    end
+    events.script(events, "ENCOUNTER_START", 3340, "Sylvestris Dusksong")
+    Check(Emote() == "" and skipped[1] == "no boss in sight" and skipped[2] == "no boss in sight",
+        "with no boss in sight both stay down, and the probe says so")
+    units.target = { guid = MOUNT, tanking = true }
+    Check(Emote() == "Hit", "tanking the mount is tanking the boss")
+    units.target.tanking = false
+    Check(Emote() == "Taunt" and skipped[1] == "not tanking", "the mount on the other tank is the cue to taunt")
+end
+
 -- Older reminders, and Naowh's presets
 do
     local RT = Fixture(false)

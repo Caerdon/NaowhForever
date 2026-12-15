@@ -63,7 +63,10 @@ local function BossesOf(encounterID)
     wipe(bossNpcs)
     for _, raid in ipairs(RT.Raids) do
         for _, boss in ipairs(raid.bosses) do
-            if boss.encounter == encounterID and boss.npc then bossNpcs[boss.npc] = true end
+            if boss.encounter == encounterID then
+                if boss.npc then bossNpcs[boss.npc] = true end
+                for _, npc in ipairs(boss.npcs or {}) do bossNpcs[npc] = true end
+            end
         end
     end
 end
@@ -127,6 +130,9 @@ end
 -- Checked as it comes up, not at the pull, so a tank swap moves the reminder to whoever has the boss then.
 local function Show(reminder, duration)
     local label = reminder.text or reminder.spellID
+    if (reminder.onBoss or reminder.offBoss) and Engine.BossOnMe() == nil then
+        return RT.Fire("Trace", "skipped", label, "no boss in sight")
+    end
     if reminder.onBoss and not Engine.HasBoss() then return RT.Fire("Trace", "skipped", label, "not tanking") end
     if reminder.offBoss and not Engine.OffTanking() then return RT.Fire("Trace", "skipped", label, "not off-tanking") end
     RT.Fire("Trace", "shown", label, duration)

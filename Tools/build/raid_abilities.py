@@ -5,7 +5,10 @@ Reads a checkout of https://github.com/BigWigsMods/BigWigs_Forever and rewrites 
 module uses: its options in their order, then any other key it sends a bar or message for. Keys it
 only sends a message or cast bar for (no BigWigs_Timer) go in `messageOnly`, so a reminder made on
 one starts as a message reminder. Named keys ("stages", "adds", "berserk") are typed into the
-editor's BigWigs Key instead. A boss with no module, or a module with no keys, keeps what it has.
+editor's BigWigs Key instead. A fight whose module enables on more than one NPC lists them all in `npcs`,
+so Only While Tanking the Boss and cast reminders know a second boss or mount; ADDS are left out, since a
+module also enables on adds a tank holds. A boss with no module, or a module with no
+keys, keeps what it has.
 
 Usage: python Tools/build/raid_abilities.py <BigWigs_Forever checkout> [--check]
 --check changes nothing and exits 1 when Raids.lua differs from the modules.
@@ -21,6 +24,8 @@ KEY = r"(-?\d+|\"[^\"]+\")"
 # Calls that send BigWigs_Timer, the ones a bar reminder fires on (CastBar sends BigWigs_CastTimer).
 TIMER_CALLS = re.compile(r":(?:CDBar|Bar)\(\s*" + KEY)
 MESSAGE_CALLS = re.compile(r":(?:Message|TargetMessage|PersonalMessage|StackMessage|CastBar)\(\s*" + KEY)
+ADDS = {12129}  # Onyxian Warder
+ENABLE_MOBS = re.compile(r"RegisterEnableMob\(([\d,\s]+)\)")
 BOSS_LINE = re.compile(r"^(\s*\{ name = .*?encounter = (\d+), abilities = \{)([^}]*)(\}.*)$")
 
 
@@ -56,7 +61,9 @@ def read_module(path):
     messages = numeric(MESSAGE_CALLS.findall(code))
     abilities = [k for k in numeric(keys) if k in timers or k in messages]
     abilities += [k for k in timers + messages if k not in abilities]
-    return int(found.group(1)), abilities, [k for k in abilities if k not in timers]
+    mobs = re.search(ENABLE_MOBS, code)
+    npcs = [int(n) for n in mobs.group(1).split(",") if int(n) not in ADDS] if mobs else []
+    return int(found.group(1)), abilities, [k for k in abilities if k not in timers], npcs
 
 
 def lua_list(keys):
@@ -83,10 +90,12 @@ def main():
     for line in raw.split(newline):
         boss = BOSS_LINE.match(line)
         if boss and int(boss.group(2)) in modules:
-            _, abilities, message_only = modules[int(boss.group(2))]
+            _, abilities, message_only, npcs = modules[int(boss.group(2))]
             new = boss.group(1)[: -len("abilities = {")] + "abilities = " + lua_list(abilities)
             if message_only:
                 new += ", messageOnly = " + lua_list(message_only)
+            if len(npcs) > 1:
+                new += ", npcs = " + lua_list(npcs)
             new += " },"
             if new != line:
                 changed.append(re.search(r'name = "([^"]+)"', line).group(1))
