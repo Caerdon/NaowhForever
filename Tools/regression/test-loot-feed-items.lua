@@ -78,7 +78,11 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 
 local now = 0
+local zone, wall = "Elwynn Forest", 1000
 local env = setmetatable({
+    GetRealZoneText = function() return zone end,
+    time = function() return wall end,
+    C_QuestLog = { GetTitleForQuestID = function() return "Quest" end },
     NaowhForever = ns, UIParent = New("Frame"), GameTooltip = New("GameTooltip"),
     CreateFrame = function(kind, name, parent) return New(kind, parent, name) end,
     CreateColor = function() return {} end,
@@ -474,5 +478,136 @@ ns.LootFeed.StartStop()
 now = 40000
 check("stopping it holds the clock", TipOf(box):find("Gold per Hour (Paused)|100 in 600s", 1, true) ~= nil)
 defaults.lootFeedManualStart = false
+
+ns.ResetLootFeedSession()
+check("with Keep Farm History off, a reset keeps nothing", account.lootFeedHistory == nil)
+now = 50000
+Loot(WOOL)
+events.scripts.OnEvent(events, "QUEST_TURNED_IN", 1, 0, 50)
+events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-1")
+events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-2")
+text = TipOf(box)
+check("quest money counts on its own line", text:find("Quest rewards=50", 1, true) ~= nil)
+check("not as money looted", text:find("Money=0", 1, true) ~= nil)
+check("kills by you or your group are counted", text:find("Mobs killed=2", 1, true) ~= nil)
+local order, _, _, _, live = ns.LootFeed.Session()
+check("each item keeps its quality", order[1].quality == 1)
+check("and the session what each zone earned", live.zones["Elwynn Forest"] == 150)
+
+ns.ResetLootFeedSession()
+defaults.lootFeedHistory = true
+now = 60000
+zone = "Westfall"
+Loot(WOOL, 2)
+zone = "Elwynn Forest"
+Loot(WOOL)
+events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-3")
+now = 60600
+wall = 2000
+ns.ResetLootFeedSession()
+local history = account.lootFeedHistory["Me-Realm"]
+local kept = history and history.list[1]
+check("with Keep Farm History on, a reset keeps the session", kept and #history.list == 1)
+check("its value, time, kills and items", kept.value == 300 and kept.time == 600 and kept.kills == 1
+    and kept.items == 3 and kept.at == 2000)
+check("under the zone it earned most in", kept.zone == "Westfall")
+check("and adds it to the totals", history.totals.sessions == 1 and history.totals.value == 300)
+ns.ResetLootFeedSession()
+check("an empty session is not kept", #history.list == 1)
+events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-4")
+now = 60700
+ns.ResetLootFeedSession()
+check("a kill starts the clock, so a session of kills alone is kept", #history.list == 2
+    and history.list[2].kills == 1 and history.list[2].time == 100)
+
+Loot(LINEN)
+now = 61000
+wall = 3000
+events.scripts.OnEvent(events, "PLAYER_LOGOUT")
+defaults.lootFeedKeepSession = false
+box = Reload(false)
+check("a session ended by logout is kept at the next login", #history.list == 3 and history.list[3].at == 3000)
+check("and is not kept twice", account.lootFeedSessions["Me-Realm"] == nil)
+check("the totals add up", history.totals.value == 400)
+
+account.lootFeedSessions["Me-Realm"] = { time = 60, at = 0, value = 100, money = 0, auction = 100, vendor = 100,
+    items = { { WOOL, 1, 100 } } }
+box = Reload(false)
+local old = history.list[4]
+check("a session saved before the breakdown is kept too", old and old.quest == 0 and old.kills == 0
+    and old.zone == nil and old.items == 1)
+for i = #frames, 1, -1 do
+    if frames[i].events.CHAT_MSG_LOOT then
+        events = frames[i]
+        break
+    end
+end
+
+for _ = 1, 300 do
+    Loot(WOOL)
+    ns.ResetLootFeedSession()
+end
+check("only the last 300 sessions are listed", #history.list == 300)
+check("while the totals count every one", history.totals.sessions == 304)
+ns.LootFeed.ClearHistory()
+check("Clear forgets this character's history", account.lootFeedHistory["Me-Realm"] == nil
+    and ns.LootFeed.History() == nil)
+defaults.lootFeedHistory = false
+
+function methods:SetFont() end
+function methods:GetStringHeight() return 10 end
+function methods:GetStringWidth() return #(self.text or "") * 6 end
+function methods:SetSize(w, h) self.w, self.h = w, h end
+function methods:GetSize() return self.w or 0, self.h or 0 end
+function methods:GetWidth() return self.w or 0 end
+function methods:GetHeight() return self.h or 0 end
+function methods:IsMouseOver() return false end
+function methods:HookScript(k, fn) self.hooks = self.hooks or {}; self.hooks[k] = fn end
+local Parts = ns.Shared.Parts
+Parts.HudBackdrop = function() return { SetMode = function(_, mode) return mode end } end
+Parts.HudFlags = function(outline) return outline or "" end
+Parts.HudText = function(fs) return fs end
+Parts.Coins = function(copper) return tostring(copper) end
+Parts.BarButton = function(parent, texture, tipText, hint, onClick)
+    local button = New("Button", parent)
+    button.icon = New("Texture", button)
+    button.icon.texture, button.tip, button.hint, button.click = texture, tipText, hint, onClick
+    button:SetSize(16, 16)
+    return button
+end
+env.C_Item.GetItemQualityColor = function(quality) return quality, 1, 1, "ffffffff" end
+local St = ns.Shared.Style
+local cardChunk = assert(loadfile("NaowhForever_QoL/Loot/GoldPerHourCard.lua"))
+setfenv(cardChunk, env)
+cardChunk()
+defaults.lootFeedOutline, defaults.lootFeedGPHLook = "", "card"
+S.Set("lootFeedGPHLook", "card")
+local card = box.card
+check("Box Look Card shows the card in place of the line", card and card.shown and not box.row.shown)
+ns.ResetLootFeedSession()
+check("before any loot the card waits for it", card.status.text == "Starts with your next loot or kill"
+    and card.toggle.icon.texture == St.PLAY and card.controls.shown)
+now = 70000
+card.toggle.click()
+now = 70065
+ns.LootFeed.StartStop()
+ns.LootFeed.StartStop()
+check("play starts the clock at once, before any loot", card.status.text == "Elwynn Forest" .. St.PLACE_DOT .. "1:05"
+    and card.toggle.icon.texture == St.PAUSE)
+check("while it runs the buttons wait for a hover", not card.controls.shown)
+check("rows with nothing in them stay hidden", not card.rows.kills.label.shown and not card.rows.quest.label.shown)
+Loot(WOOL, 2)
+events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-9")
+check("the card adds up what the session earned", card.rows.earned.value.text == "200"
+    and card.rows.items.value.text == "200" and card.rows.looted.value.text == "2")
+check("and shows the kills once there are some", card.rows.kills.label.shown and card.rows.kills.value.text == "1")
+check("a stripe shows value by quality", card.stripe.shown and card.stripe.parts[1].shown)
+check("the box takes the card's size", box.w == card.w and box.h == card.h and card.w > 0)
+ns.LootFeed.StartStop()
+check("paused, the card says so and offers play again", card.status.text:find("^Paused") ~= nil
+    and card.toggle.icon.texture == St.PLAY and card.controls.shown)
+S.Set("lootFeedGPHLook", "line")
+check("Box Look Line brings the one-line box back", box.row.shown and not card.shown)
+defaults.lootFeedGPHLook = nil
 
 print(("test-loot-feed-items: %d checks passed"):format(checks))

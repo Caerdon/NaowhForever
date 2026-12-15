@@ -71,6 +71,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
 function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) fn(...) end end
 
 local env = setmetatable({
+    GetRealZoneText = function() return "Elwynn Forest" end,
     NaowhForever = ns, UIParent = New("Frame"), GameTooltip = New("GameTooltip"),
     CreateFrame = function(kind, name, parent) return New(kind, parent, name) end,
     CreateColor = function() return {} end,
