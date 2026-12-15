@@ -40,7 +40,7 @@ local SHRUNK = 0.001
 local DEFAULT_X, DEFAULT_Y = -469, -141
 local TSM_SOURCE = "dbminbuyout"
 local EVENTS = { "CHAT_MSG_LOOT", "CHAT_MSG_MONEY", "CHAT_MSG_COMBAT_XP_GAIN",
-    "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED" }
+    "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT" }
 
 local TEXT_COINS = ns.L("Coins")
 local TEXT_PER_HOUR = ns.L("%dg %ds %dc/Hr")
@@ -55,7 +55,9 @@ local TEXT_GPH_NONE = "--"
 local TEXT_GPH_SESSION = ns.L("%s in %s this session.")
 local TEXT_GPH_RESET = ns.L("Ctrl+Right-click to start again.")
 local TEXT_GPH_PAUSE = ns.L("Shift+Right-click to pause or resume.")
+local TEXT_GPH_LIST = ns.L("Click to see every item.")
 local TEXT_GPH_PAUSED = ns.L("Gold per Hour (Paused)")
+local TEXT_GPH_WAITING = ns.L("Gold per Hour (Not Started)")
 local TEXT_GPH_AUCTION = ns.L("Items at auction")
 local TEXT_GPH_VENDOR = ns.L("Items at a vendor")
 local TEXT_GPH_MONEY = ns.L("Money")
@@ -313,6 +315,15 @@ local function Started()
     return sessionStart ~= nil or session.time > 0
 end
 
+local function Waiting()
+    return not Started() and S.Get("lootFeedManualStart")
+end
+
+local function Title()
+    if session.paused then return TEXT_GPH_PAUSED end
+    return Waiting() and TEXT_GPH_WAITING or TEXT_GPH
+end
+
 local function PerHour()
     return math.floor(sessionValue / math.max(Elapsed() / HOUR, MIN_HOURS))
 end
@@ -332,9 +343,13 @@ local function Coins(copper)
     return C_CurrencyInfo.GetCoinTextureString(copper)
 end
 
+function ns.LootFeed.Session()
+    return session.order, sessionValue, Elapsed(), not (session.paused or Waiting())
+end
+
 local function OnBoxEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:SetText(session.paused and TEXT_GPH_PAUSED or TEXT_GPH)
+    GameTooltip:SetText(Title())
     if Started() then
         local r, g, b = HIGHLIGHT_FONT_COLOR:GetRGB()
         GameTooltip:AddLine(TEXT_GPH_SESSION:format(Coins(sessionValue), SecondsToTime(Elapsed())), r, g, b)
@@ -352,22 +367,23 @@ local function OnBoxEnter(self)
             end
         end
     end
+    GameTooltip:AddLine(TEXT_GPH_LIST, GRAY_FONT_COLOR:GetRGB())
     GameTooltip:AddLine(TEXT_GPH_PAUSE, GRAY_FONT_COLOR:GetRGB())
     GameTooltip:AddLine(TEXT_GPH_RESET, GRAY_FONT_COLOR:GetRGB())
     GameTooltip:Show()
 end
 
 local function ShowRate()
+    if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange() end
     if not (box and box:IsShown()) then return end
     local per = Started() and PerHour() or 0
-    Look.Fill(box, COIN_ICON, session.paused and TEXT_GPH_PAUSED or TEXT_GPH, per == 0 and TEXT_GPH_NONE or nil,
-        nil, per)
+    Look.Fill(box, COIN_ICON, Title(), per == 0 and TEXT_GPH_NONE or nil, nil, per)
     if GameTooltip:IsOwned(box) then OnBoxEnter(box) end
     if sessionStart and not boxClock then boxClock = C_Timer.NewTicker(GPH_TICK, ShowRate) end
 end
 
 local function Counting()
-    if session.paused then return false end
+    if session.paused or Waiting() then return false end
     if not sessionStart then sessionStart = GetTime() end
     return true
 end
@@ -409,13 +425,49 @@ function ns.ResetLootFeedSession()
     ShowRate()
 end
 
-local function TogglePause()
-    if session.paused then
-        session.paused = nil
-        if session.time > 0 then sessionStart = GetTime() end
+local function StartStop()
+    if session.paused or Waiting() then
+        session.paused, sessionStart = nil, GetTime()
     else
         session.time, sessionStart, session.paused = Elapsed(), nil, true
         StopBoxClock()
+    end
+    ShowRate()
+end
+
+ns.LootFeed.StartStop = StartStop
+
+local function SessionStore()
+    local account = ns.AccountSettings()
+    account.lootFeedSessions = account.lootFeedSessions or {}
+    return account.lootFeedSessions, ns.CharKey(account.lootFeedSessions)
+end
+
+local function SaveSession()
+    local store, key = SessionStore()
+    if not Started() then
+        store[key] = nil
+        return
+    end
+    local items = {}
+    for i, entry in ipairs(session.order) do items[i] = { entry.link, entry.count, entry.worth } end
+    store[key] = { time = Elapsed(), at = GetTime(), running = sessionStart ~= nil, value = sessionValue,
+        money = session.money, auction = session.auction, vendor = session.vendor, paused = session.paused,
+        items = items }
+end
+
+local function LoadSession(isReload)
+    local store, key = SessionStore()
+    local saved = store[key]
+    if not (saved and (isReload or S.Get("lootFeedKeepSession"))) then return end
+    session.time, sessionValue = saved.time, saved.value
+    session.money, session.auction, session.vendor = saved.money, saved.auction, saved.vendor
+    session.paused = saved.paused or (not isReload and S.Get("lootFeedManualStart")) or nil
+    sessionStart = isReload and saved.running and saved.at or nil
+    for _, item in ipairs(saved.items) do
+        local entry = { link = item[1], count = item[2], worth = item[3] }
+        session.items[entry.link] = entry
+        session.order[#session.order + 1] = entry
     end
     ShowRate()
 end
@@ -631,6 +683,10 @@ local function LootMessage(text)
 end
 
 local function OnEvent(_, event, text, ...)
+    if event == "PLAYER_LOGOUT" then
+        if S.Get("lootFeedGPH") or S.Get("lootFeedGPHBox") then SaveSession() end
+        return
+    end
     if event == "BAG_UPDATE_DELAYED" then
         RefreshBags()
         return
@@ -786,11 +842,15 @@ local function CreateFeed()
 end
 
 local function OnBoxMouseUp(_, button)
+    if button == "LeftButton" then
+        ns.OpenLootSession()
+        return
+    end
     if button ~= "RightButton" then return end
     if IsControlKeyDown() then
         ns.ResetLootFeedSession()
     elseif IsShiftKeyDown() then
-        TogglePause()
+        StartStop()
     end
 end
 
@@ -871,4 +931,12 @@ end)
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
-boot:SetScript("OnEvent", Apply)
+boot:RegisterEvent("PLAYER_ENTERING_WORLD")
+boot:SetScript("OnEvent", function(self, event, _, isReload)
+    if event == "PLAYER_LOGIN" then
+        Apply()
+        return
+    end
+    self:UnregisterAllEvents()
+    if On() then LoadSession(isReload) end
+end)

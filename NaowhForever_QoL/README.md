@@ -153,6 +153,7 @@ NaowhForever_QoL/
     Alts.lua            your characters per realm and faction (ns.AltRealm, ns.AltList, ns.OpenForgetAltMenu)
     LootFeed.lua        the Loot Feed, gold per hour and quick loot (ns.ResetLootFeedSession, ns.LootFeed)
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
+    LootSession.lua     the Loot Session window: every item gold per hour counted (ns.OpenLootSession)
     LootRolls.lua       Loot Rolls: the group's choices, rolls and winner for each drop, in a small window
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
@@ -2232,6 +2233,9 @@ NaowhForever_QoL/
 - The window gets its size back after its close animation finishes, so it never flashes on the way out.
 - A Spacing of -1 lets neighbouring lines share one border.
 - Quest Item Border uses the bag slot's `C_Container.GetContainerItemQuestInfo`, as the bags do: a quest it starts and you have not taken gets the !, any other quest item the border. The item may not be in the bags yet when its loot line arrives, so lines read it again once the bags settle; an item not found in the bags is marked from its Quest item class alone. The quest mark takes the quality border's place, as in the bags.
+- The gold per hour session is saved per character at logout while Gold per Hour or its box is on (`lootFeedSessions` in the account settings, by `ns.CharKey`), which also fires on a reload. A reload always picks it back up, its clock counting the reload, since `GetTime` carries on. After a real logout it comes back only with Keep Session After Logout, with its clock stopped until the next loot, so the time logged out is not counted.
+- Start and stop (Shift+Right-click on the box, or the Loot Session window's button) start the clock at once, rather than at the next loot, so a manual start times the farm from the click. With Start Manually on, a new or reset session counts nothing until started, and one brought back after a logout comes back stopped.
+- The Loot Session window lists items by item ID, as every shared item row does, so two random-suffix versions of one item show under the same name, each with its own count and worth.
 - Quest Border Color desaturates the mark before tinting it, so any color comes out true rather than mixed with the gold. Brightness over 100% shows an additive (ADD blend) copy of the mark at the extra alpha.
 
 ### Loot Rolls
