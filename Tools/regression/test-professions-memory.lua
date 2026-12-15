@@ -355,6 +355,7 @@ ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub
             return S
         end,
         SlimScroll = function(parent) return Widget(parent) end,
+        ScrollGrip = function(bar) return Widget(bar) end,
     },
     ThemeTint = function() return nil end,
     Solid = function(parent) return Widget(parent) end,

@@ -135,8 +135,9 @@ local function Scroll(_, delta)
 end
 
 local function OnScrollValue(self, value)
-    if self.syncing then return end
-    W.offset = math.floor(value + ROUND)
+    local offset = math.floor(value + ROUND)
+    if self.syncing or offset == W.offset then return end
+    W.offset = offset
     List.Render()
 end
 
@@ -571,9 +572,10 @@ function List.Build(frame, below)
     bar.thumb:SetSize(SCROLL_W, THUMB_H)
     bar:SetThumbTexture(bar.thumb)
     bar:SetScript("OnValueChanged", OnScrollValue)
-    bar:EnableMouseWheel(true)
-    bar:SetScript("OnMouseWheel", Scroll)
     if ns.foreverSkin then Parts.ForeverScrollArrows(bar, list, -(SCROLL_W + SCROLL_INSET), bar.thumb) end
+    local hold = ns.UI.ScrollGrip(bar, bar.thumb, nil, grip)
+    hold:EnableMouseWheel(true)
+    hold:SetScript("OnMouseWheel", Scroll)
     win.scroll = bar
 end
 

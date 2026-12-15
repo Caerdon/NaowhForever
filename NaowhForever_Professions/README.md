@@ -484,6 +484,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
   have no straight line round them: the background card behind the recipe has its own frame. The
   difficulty line under a recipe is the game's stat bar (see `Shared/README.md`,
   `Parts.ThresholdLine`).
+- The recipe list's scroll bar is dragged through `UI.ScrollGrip`, never the Slider's own drag: with
+  a thumb most of the bar's height (First Aid, a short list), the game's drag moved the list the
+  opposite way to the mouse.
 - On the overview the title bar keeps the buttons that need no open profession: Shopping List,
   Crafting Queue, Reagents and Alts show there (each also answers `P.Book.Render`, so they exist when
   the overview is the first thing opened), and Disenchant, Skill-up Plan, Link, TSM and Trainers hide.
