@@ -13,6 +13,7 @@ local DOCK_GAP, HEAD_H = 4, 34
 local NEXT_FRAME = 0
 local WATCH_H = 20
 local DRAG_BUTTON = "LeftButton"
+local AH_STRATA = "HIGH"
 local BACK_W, BACK_H, BACK_GAP = 120, 22, 4
 local TEXT_TITLE = "The Market"
 local TEXT_BACK_TIP = ns.L("The Market's full window, in place of Blizzard's.")
@@ -29,7 +30,7 @@ local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger", "writs", "groups"
 local BLIZZARD_PAGES = { Buy = "buy", ItemBuy = "buy", CommoditiesBuy = "buy", WoWTokenBuy = "buy",
     ItemSell = "sell", CommoditiesSell = "sell", WoWTokenSell = "sell", Auctions = "mine" }
 
-local dock, body, tabs, events, ah, watchLine, row, back
+local dock, body, tabs, events, ah, blizzardStrata, watchLine, row, back
 local shown = "buy"
 local blizzardPage, docked
 local closed, stepped = false, false
@@ -218,7 +219,11 @@ end
 
 function Activate()
     if not (Market.PanelsOn() and ah and ns.AuctionHouseShown()) then return end
-    if S.Get("fullWindow") and not stepped then return Cover() end
+    if S.Get("fullWindow") and not stepped then
+        ah:SetFrameStrata(blizzardStrata)
+        return Cover()
+    end
+    ah:SetFrameStrata(AH_STRATA)
     Uncover()
     ShowRow()
     ShowBack()
@@ -246,6 +251,7 @@ local function Deactivate()
     Market.Window.Undock()
     if row then row:Hide() end
     if back then back:Hide() end
+    if ah then ah:SetFrameStrata(blizzardStrata) end
     Changed()
 end
 
@@ -338,6 +344,7 @@ end
 
 local function Hook()
     ah = _G.AuctionHouseFrame
+    blizzardStrata = ah:GetFrameStrata()
     ah:HookScript("OnShow", OnBlizzardShow)
     ah:HookScript("OnHide", OnBlizzardHide)
     hooksecurefunc(ah, "SetPostItem", OnPostItem)

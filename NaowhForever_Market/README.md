@@ -148,6 +148,9 @@ NaowhForever_Market/
   beside it; others missed the one big window, so Full Window brings it back as a setting, off by default.
   The panel is anchored to the right edge of Blizzard's window, top to bottom, on its strata and
   scale, so it follows wherever the panel manager places it; Blizzard's frames are never anchored to it.
+- With the panel beside it, Blizzard's window is lifted to `HIGH` (`AH_STRATA`), the strata of The Market's
+  and the Shopping List's free windows, so Shift + drag over unit frames and action bars keeps it on top. It
+  gets its own strata back when The Market lets go of it, and under Full Window, which covers it one up.
 - Full Window fades Blizzard's window to alpha 0 rather than hiding it (hiding frames other Blizzard code lays
   out taints it), and The Market's window covers it from its top-left corner one strata up, at least its own
   size or Blizzard's window plus `BLIZZARD_TABS` (40) for the tabs under it, in its own scale, so nothing of

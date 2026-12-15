@@ -71,7 +71,7 @@ local function Frame()
     function f:GetScale() return 1 end
     function f:SetFrameStrata(s) self.strata = s end
     function f:Raise() self.raised = true end
-    function f:GetFrameStrata() return "MEDIUM" end
+    function f:GetFrameStrata() return self.strata or "MEDIUM" end
     function f:EnableKeyboard(on) self.keys = on end
     function f:SetPropagateKeyboardInput() end
     function f:RegisterForDrag(button) self.drag = button end
@@ -256,7 +256,8 @@ ah:Open()
 check("Blizzard's window is left as it is", ah.shown and ah.alpha == 1)
 check("The Market's panel shows beside it", Dock.Shown() and panel.points.TOPLEFT[1] == ah
     and panel.points.TOPLEFT[2] == "TOPRIGHT" and panel.points.BOTTOMLEFT[2] == "BOTTOMRIGHT")
-check("on Blizzard's strata", panel.strata == "MEDIUM")
+check("Blizzard's window is lifted to HIGH, over unit frames and action bars", ah.strata == "HIGH")
+check("and the panel goes on its strata", panel.strata == "HIGH")
 check("raised over other frames on it", panel.raised)
 check("with Buy first, as Blizzard's window opens on Buy", Pages.buy.shown and not Pages.sell.shown
     and not Pages.mine.shown)
@@ -422,6 +423,7 @@ marketOn = false
 ns.Apply()
 check("turning The Market off at the auctioneer puts everything away", not row.shown and not window.shown
     and not Dock.Shown() and ns.MarketAuctionTabs() == nil and ns.MarketAuctionWindow() == nil)
+check("and gives Blizzard's window its own strata back", ah.strata == "MEDIUM")
 ah:Close()
 
 ah:Open()
@@ -438,6 +440,7 @@ Window.Open = function(page) opened = page; window:Show() end
 ah:Open()
 check("with Full Window on, The Market's window covers Blizzard's", covering and covering.to == ah and window.shown)
 check("Blizzard's window is faded out, not hidden", ah.alpha == 0 and ah.shown)
+check("and keeps its own strata, so the window covers it from one above", ah.strata == "MEDIUM")
 check("and the panel and the tabs under Blizzard's window stay away", not Dock.Shown() and not row.shown
     and ns.MarketAuctionTabs() == nil)
 check("Professions' panels sit beside the window", ns.MarketAuctionWindow() == window)
@@ -450,7 +453,8 @@ check("right-clicking a bag item opens the window's Sell with it", opened == "se
 
 covering.aside()
 check("its Blizzard button fades Blizzard's window back in and lets go of it", ah.alpha == 1 and not covering)
-check("with the panel and the tabs under it, as without Full Window", Dock.Shown() and row.shown)
+check("with the panel and the tabs under it, as without Full Window", Dock.Shown() and row.shown
+    and ah.strata == "HIGH")
 local back = lastButton
 check("and a The Market button above Blizzard's window, at its top right", buttons == 1 and back.shown
     and back.points.BOTTOMRIGHT[1] == ah and back.points.BOTTOMRIGHT[2] == "TOPRIGHT")
@@ -458,7 +462,7 @@ row.click("farm")
 check("a tab under Blizzard's window still docks the window there", docking and docking.page == "farm")
 back.click()
 check("The Market button covers Blizzard's window again", covering and ah.alpha == 0 and not docking
-    and not Dock.Shown() and not row.shown and not back.shown)
+    and not Dock.Shown() and not row.shown and not back.shown and ah.strata == "MEDIUM")
 
 covering = nil
 window:Hide()
