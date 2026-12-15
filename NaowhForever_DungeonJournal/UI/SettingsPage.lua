@@ -337,6 +337,19 @@ local function DeclareJournal()
         },
     })
     page:Card({
+        id = "speedrunSplits", name = "Speedrun Splits", order = ORDER_THIRD, switch = "speedrunSplits",
+        switchWhy = JournalWhy,
+        help = "A raid timer you start yourself, with each boss kill against your best.",
+        search = "raid speedrun timer splits best time boss kill clear",
+        summary = OpacitySummary("splitsAlpha"),
+        rows = {
+            { key = "splitsAlpha", label = "Opacity", slider = OPACITY_RANGE, unit = "%", scale = TO_FRACTION,
+              help = "How solid the Speedrun Splits panel is." },
+            { key = "splitsScale", label = "Window Scale", slider = SCALE_RANGE, unit = "%",
+              scale = TO_FRACTION, help = "How big the Speedrun Splits panel is." },
+        },
+    })
+    page:Card({
         id = "keys", name = "Key Binding", order = ORDER_FOURTH,
         help = "The key that opens the Journal.",
         search = "up down arrow keys ctrl+f ctrl f search recent reset kills loot",

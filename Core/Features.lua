@@ -221,6 +221,7 @@ ns.FEATURES = {
         pickUpRoute = false,
         runSharing = false,
         runSync = false,
+        speedrunSplits = false,
     },
     statWeights = {
         enabled = false,
