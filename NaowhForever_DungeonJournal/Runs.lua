@@ -160,7 +160,7 @@ local function Finish(dungeon, now)
 end
 
 local function OnKill(boss, now, dungeon)
-    if not (On() and dungeon) then return end
+    if not (On() and dungeon) or dungeon.raid then return end
     local start = Kills.RunStart()
     if not start then return end
     if not open or open.ended or open.start ~= start then Begin(dungeon, start, start == now) end
@@ -303,7 +303,7 @@ local function OnRun(here, login)
     if not On() then return end
     open = open or Stored()
     local now = time()
-    if not here then
+    if not here or here[1].raid then
         pulled = nil
         if open and login then
             Close(open)

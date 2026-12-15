@@ -1085,6 +1085,8 @@ in the pull request it opens.
 - The Run Panel's runs follow that run (`Kills.OnRun`, `Kills.OnKill`), so they start and end
   with it. A run picked up by a reset starts at that kill, not at the door: it is marked `partial`
   and left out of bests and averages, since the trash before it is missing from its times.
+- A raid is not a Run Panel run: inside one the Journal's kill log keeps going, but no run starts, a
+  dungeon run open before it counts as left, and a raid boss's kill is not a split.
 - An instance reset is seen from the creatures: the fifth field of a creature's GUID is its copy of
   the instance (`Shared.LayerOf`), read from kills, your target and nameplates. Back inside within
   `RUN_GRACE` after a reset, the first creature of a new copy ends the old run and starts a new one
