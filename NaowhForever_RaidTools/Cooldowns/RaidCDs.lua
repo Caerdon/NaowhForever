@@ -1643,7 +1643,7 @@ zone.Read = function(s, t, sig)
     local list = lists[1] == t.prevShort and lists[2] or lists[1]
     local read = zone.lit[sig]
     if not read then
-        read = { slot = {}, lit = {}, n = 0 }
+        read = { slot = {}, lit = {}, n = 0, own = {}, to = {}, taken = {}, guids = {} }
         zone.lit[sig] = read
     end
     local now = GetTime()
@@ -1658,14 +1658,39 @@ zone.Read = function(s, t, sig)
             end
         end
         read.n = k
-    end
-    local k = 0
-    for x = 1, read.n do
-        if read.slot[x] ~= s.index then
-            k = k + 1
-            list[k] = read.lit[x]
+        local own, to, taken, guids = wipe(read.own), wipe(read.to), wipe(read.taken), wipe(read.guids)
+        local spell = zone.want[sig].id
+        read.rest = nil
+        for i = 1, #slots do
+            local m = slots[i].member
+            if m and m.guid then guids[m.guid] = i end
+        end
+        for i = 1, #slots do
+            local o = slots[i]
+            for j = 1, MAX do
+                if o.any[j] == sig then own[i] = true end
+            end
+            local m = o.member
+            if own[i] and m then
+                if not m.shares then read.rest = read.rest or i end
+                local at = m.guid and guids[CD.Assigned(m.guid, spell) or ""]
+                if at and not taken[at] then to[i], taken[at] = at, true end
+            end
         end
     end
+    local rest = read.rest == s.index
+    local mine = zone.mine[sig]
+    local n = (mine and now - mine < JUST_CAST) and 0 or read.n
+    local k, heard = 0, 0
+    for x = 1, n do
+        local i = read.slot[x]
+        if i ~= s.index and (read.to[s.index] == i or (rest and not read.own[i] and not read.taken[i])) then
+            k = k + 1
+            list[k] = read.lit[x]
+            heard = heard + 2 ^ i
+        end
+    end
+    if t.zheard ~= heard then t.zheard, t.primed = heard, false end
     for i = k + 1, list.n do list[i] = nil end
     list.n = k
     return list
