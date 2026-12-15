@@ -399,4 +399,78 @@ S.Set("lootFeedQuestBorder", false)
 check("turning it off takes the marks away", not Line(LATE).questMark.shown and not objective.questMark.shown)
 check("and the quality borders come back", objective.qualityBorder._frame.shown)
 
+local account = {}
+ns.AccountSettings = function() return account end
+ns.CharKey = function() return "Me-Realm" end
+ns.ResetLootFeedSession()
+now = 10000
+Loot(WOOL, 2)
+now = 10600
+events.scripts.OnEvent(events, "PLAYER_LOGOUT")
+local saved = account.lootFeedSessions["Me-Realm"]
+check("logout saves the session for this character", saved and saved.value == 200 and saved.time == 600)
+check("with its items", saved.items[1][1] == WOOL and saved.items[1][2] == 2 and saved.items[1][3] == 200)
+
+local function Reload(isReload)
+    local first = #frames + 1
+    chunk()
+    for i = first, #frames do
+        local f = frames[i]
+        if f.events.PLAYER_LOGIN then
+            f.scripts.OnEvent(f, "PLAYER_LOGIN")
+            f.scripts.OnEvent(f, "PLAYER_ENTERING_WORLD", not isReload, isReload)
+        end
+    end
+    for i = first, #frames do
+        local f = frames[i]
+        if f.scripts.OnMouseUp and f.parent == env.UIParent then return f end
+    end
+end
+local function TipOf(b)
+    b.scripts.OnEnter(b)
+    return table.concat(tip, "|")
+end
+defaults.lootFeedGPHBox = true
+now = 10700
+box = Reload(true)
+text = TipOf(box)
+check("a reload picks the session back up, its clock counting the reload", text:find("200 in 700s", 1, true) ~= nil)
+check("with every item", text:find(WOOL .. " x2=200", 1, true) ~= nil)
+local opened
+ns.OpenLootSession = function() opened = true end
+box.scripts.OnMouseUp(box, "LeftButton")
+check("clicking the box opens the item list", opened)
+
+box = Reload(false)
+check("a new login starts from zero by default", not TipOf(box):find("Items at auction", 1, true))
+defaults.lootFeedKeepSession = true
+box = Reload(false)
+check("Keep Session After Logout brings it back", TipOf(box):find("200 in 600s", 1, true) ~= nil)
+now = 20000
+check("without counting the time logged out", TipOf(box):find("200 in 600s", 1, true) ~= nil)
+
+defaults.lootFeedManualStart = true
+box = Reload(false)
+check("and comes back stopped with Start Manually on", TipOf(box):find("(Paused)", 1, true) ~= nil)
+for i = #frames, 1, -1 do
+    if frames[i].events.CHAT_MSG_LOOT then
+        events = frames[i]
+        break
+    end
+end
+
+ns.ResetLootFeedSession()
+check("Start Manually: a new session waits to be started", TipOf(box):find("(Not Started)", 1, true) ~= nil)
+now = 30000
+Loot(WOOL)
+check("and counts no loot until then", not TipOf(box):find("Wool", 1, true))
+ns.LootFeed.StartStop()
+now = 30600
+Loot(WOOL)
+check("once started it counts loot, its clock from the start", TipOf(box):find("100 in 600s", 1, true) ~= nil)
+ns.LootFeed.StartStop()
+now = 40000
+check("stopping it holds the clock", TipOf(box):find("Gold per Hour (Paused)|100 in 600s", 1, true) ~= nil)
+defaults.lootFeedManualStart = false
+
 print(("test-loot-feed-items: %d checks passed"):format(checks))
