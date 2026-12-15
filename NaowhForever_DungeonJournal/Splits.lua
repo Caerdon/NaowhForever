@@ -1,4 +1,4 @@
--- Splits.lua: Speedrun Splits: a raid run timed from Start, each boss kill against your best split for it, and the bests a finished or stopped run keeps (J.Splits).
+-- Splits.lua: Speedrun Splits: a raid run timed from Start, each boss kill against your best split for it, and the bests a finished run keeps (J.Splits).
 local ns = _G.NaowhForever
 
 local J = ns.Journal
@@ -53,7 +53,7 @@ end
 
 local function End(run, at)
     run.ended = at
-    KeepBests(run)
+    if run.done then KeepBests(run) end
 end
 
 local function OnKill(boss, now, dungeon)
@@ -70,9 +70,11 @@ local function OnKill(boss, now, dungeon)
     Changed()
 end
 
-local function OnRun(where)
+local function OnRun(where, login)
     if not On() then return end
     here = where and where[1].raid and where[1] or nil
+    local run = Current()
+    if login and not here and run and not run.ended then End(run, time() - run.start) end
     Changed("place")
 end
 
@@ -92,7 +94,8 @@ function Splits.Here()
 end
 
 function Splits.Run()
-    return Current()
+    local run = Current()
+    if run and (not run.ended or not here or run.dungeon == here.key) then return run end
 end
 
 function Splits.Running()

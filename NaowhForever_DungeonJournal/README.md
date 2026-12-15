@@ -1158,14 +1158,15 @@ in the pull request it opens.
   so its clock is the one the group agreed on. It counts the bosses the Run Panel counts (`Runs.Counts`):
   numbered, run as an encounter and not sharing a fight. A boss's split is the time from Start to its
   first kill; another raid's kills are not split.
-- The run ends when every counted boss is dead, or when you press Stop. Either way each split faster
-  than your best for that boss is kept, as a split is the same time from Start whether the run was
-  finished or not. The total is kept as your best only from a run that killed every counted boss, so a
-  stopped part-clear never sets a best time.
+- The run ends when every counted boss is dead, when you press Stop, or when you log in outside a raid
+  with it still going. Bests, the total and each boss's split, are kept only from a run that killed every
+  counted boss: a split is the time from Start, so a run started part way through a lockout would set
+  boss splits no full clear could beat.
 - A run is compared against the bests saved when it started (`vs`), so a new best on the way does not
   turn its own deltas to zero. Reset drops the run and keeps nothing; while it is running it asks first.
 - The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside a
-  raid and while a run is going; closing it keeps it closed until the next loading screen.
+  raid and while a run is going; closing it keeps it closed until you next zone into a raid. In a raid
+  other than the one a finished run was in, it shows that raid's bests instead of the old run.
 - The panel's time redraws from an OnUpdate set only while a run is going, and only when `time()` has
   moved on; the boss rows are drawn on a kill, Start, Stop or Reset.
 - Run Sharing (`runSharing`, off by default) writes a run as `!NRUN1!` and the deflated, printable

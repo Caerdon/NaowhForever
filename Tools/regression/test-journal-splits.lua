@@ -180,7 +180,7 @@ Case("killing every counted boss ends the run and keeps it as the best", functio
         "the total and every split are kept")
 end)
 
-Case("Stop keeps faster splits but no best time, and a run is compared with the bests at its Start", function()
+Case("Stop keeps no bests, and a run is compared with the bests at its Start", function()
     local w = Fixture()
     w.Enter("HyjalSummit")
     w.Splits.Start()
@@ -195,8 +195,8 @@ Case("Stop keeps faster splits but no best time, and a run is compared with the 
     w.Splits.Stop()
     assert(run.ended == 480 and not run.done and not w.Splits.Running(), "Stop ends it unfinished")
     local best = w.Splits.Best("HyjalSummit")
-    assert(best.kills[3337] == 80 and best.kills[3349] == 300 and best.done == 600,
-        "the faster split is kept, the slower one and the total are not")
+    assert(best.kills[3337] == 100 and best.kills[3349] == 300 and best.done == 600,
+        "a stopped run's faster split is not kept")
     assert(run.vs.kills[3337] == 100, "the run still shows against what it started with")
 end)
 
@@ -216,6 +216,29 @@ Case("Reset keeps nothing", function()
     w.Kill(3337, 60)
     w.Splits.Reset()
     assert(w.Splits.Best("HyjalSummit") == nil, "a reset run keeps no split")
+end)
+
+Case("a finished run shows only in its own raid", function()
+    local w = Fixture()
+    w.Enter("OnyxiasLair")
+    w.Splits.Start()
+    w.Kill(1084, 30)
+    assert(w.Splits.Run() and w.Splits.Run().done == 30, "the finished run shows in its raid")
+    w.Enter("HyjalSummit")
+    assert(w.Splits.Run() == nil, "not in another one")
+end)
+
+Case("logging in outside a raid ends a run left going", function()
+    local w = Fixture()
+    w.Enter("HyjalSummit")
+    w.Splits.Start()
+    w.Kill(3337, 60)
+    w.now = w.now + 40
+    w.here = nil
+    w.Fire("PLAYER_ENTERING_WORLD", true, false)
+    local run = w.account.journalSplitRun
+    assert(run.ended == 100 and not w.Splits.Running(), "ended at login")
+    assert(w.Splits.Best("HyjalSummit") == nil, "and keeps no bests")
 end)
 
 Case("the run carries on outside the raid", function()

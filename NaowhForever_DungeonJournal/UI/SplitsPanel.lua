@@ -16,7 +16,8 @@ local SETTINGS_PAGE = "Dungeon Journal/Journal"
 local SETTINGS_CARD = "speedrunSplits"
 local BUTTON_W, BUTTON_GAP = 56, 4
 
-local TEXT_TITLE = ns.L("Speedrun Splits")
+local MOVER_LABEL = "Speedrun Splits"
+local TEXT_TITLE = ns.L(MOVER_LABEL)
 local TEXT_SETTINGS_TIP = ns.L("Speedrun Splits settings")
 local TEXT_SETTINGS_HINT = ns.L("Opens the Speedrun Splits settings.")
 local TEXT_START = ns.L("Start")
@@ -63,7 +64,7 @@ local function SavePosition(point, relPoint, x, y)
 end
 
 local function Mover(frame, onMoved)
-    return ns.UI.AttachMover(frame, TEXT_TITLE, onMoved, SETTINGS_PAGE, SETTINGS_PAGE .. ":" .. SETTINGS_CARD)
+    return ns.UI.AttachMover(frame, MOVER_LABEL, onMoved, SETTINGS_PAGE, SETTINGS_PAGE .. ":" .. SETTINGS_CARD)
 end
 
 local function Delta(seconds)
@@ -207,7 +208,7 @@ local function Wanted()
 end
 
 local function Refresh(kind)
-    if kind == "place" then closed = nil end
+    if kind == "place" and Splits.Here() then closed = nil end
     if not Wanted() then
         if panel then Hide() end
         return
