@@ -1,4 +1,4 @@
--- RaidListWindow.lua: the Raid List window (/nf raidlist): how many of each consumable on the list you carry against how many you want, green once you have them; type or drop an item to add it, click a row to change its count, right-click to remove it; and the list's import and export.
+-- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you carry against how many you want, green once you have them; type or drop an item to add it, click a row to change its count, right-click to remove it; and the list's import and export.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -14,6 +14,7 @@ local HEADER, PAD, FOOTER, INSET = St.WINDOW_HEADER, St.WINDOW_PAD, St.WINDOW_FO
 local CARD_INSET = 6
 local ROW_H, ICON, GAP = 24, 18, 6
 local INPUT_H = St.SEARCH_H
+local TOP = HEADER + PAD + INPUT_H + PAD
 local MAX_ROWS = 30
 local LAST_BAG = 5
 local QUESTION_ICON = 134400
@@ -33,12 +34,20 @@ local TEXT_BAD_NEED = "Type how many you want, from 1 to 9999."
 local TEXT_EXPORT = "Copy this to share your Raid List"
 local TEXT_PASTE = "Paste a Raid List"
 local TEXT_NOT_A_LIST = "That is not a Raid List."
-local TEXT_REPLACE = "Replace your Raid List with this one (%d items)?"
+local TEXT_REPLACE = "Replace your list %s with this one (%d items)?"
+local TEXT_LISTS = "Your Raid Lists"
+local TEXT_LIST_HELP = "Click to pick, make, rename or share a list."
+local TEXT_NEW, TEXT_RENAME, TEXT_DELETE = "New List", "Rename This List", "Delete This List"
+local TEXT_SHARE, TEXT_USE_SHARED = "Share This List", "Use a Shared List"
+local TEXT_NAME_NEW = "Name your new list"
+local TEXT_DELETE_ASK = "Delete the list %s?"
+local TEXT_TAKEN = "You already have a list called %s."
+local TEXT_FULL = "You have as many lists as you can keep. Delete one first."
 local TEXT_INPUT = "Item ID or name, then Enter"
 local TEXT_NOT_FOUND = "Couldn't find an item \"%s\". Type its item ID, or carry one in your bags and type its name."
 local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
-local window, rows, input, empty
+local window, rows, input, empty, picker
 local requested = {}
 
 local function Name(entry)
@@ -54,7 +63,9 @@ end
 
 local function Refresh()
     if not (window and window:IsShown()) then return end
-    local list = RaidList.Entries()
+    local lists, current = RaidList.Lists()
+    picker.label:SetText(lists[current].name)
+    local list = lists[current].entries
     for i = 1, MAX_ROWS do
         local row, entry = rows[i], list[i]
         row:SetShown(entry ~= nil)
@@ -79,7 +90,7 @@ local function Refresh()
     end
     local shown = math.min(#list, MAX_ROWS)
     empty:SetShown(shown == 0)
-    window:SetHeight(HEADER + PAD + math.max(shown, 1) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
+    window:SetHeight(TOP + math.max(shown, 1) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
 end
 
 local function AskNeed(entry, need, onNeed)
@@ -152,7 +163,7 @@ end
 
 local function NewRow(i)
     local row = CreateFrame("Button", nil, window)
-    row:SetPoint("TOPLEFT", INSET, -(HEADER + PAD + (i - 1) * ROW_H))
+    row:SetPoint("TOPLEFT", INSET, -(TOP + (i - 1) * ROW_H))
     row:SetPoint("RIGHT", -INSET, 0)
     row:SetHeight(ROW_H)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -177,6 +188,54 @@ local function NewRow(i)
     return row
 end
 
+local function NewList()
+    ns.PromptText(TEXT_NAME_NEW, "", RaidList.LIST_NAME_MAX, function(text)
+        local name = RaidList.ReadName(text)
+        if not name then return end
+        if RaidList.Find(name) then return RT.Print(TEXT_TAKEN:format(name)) end
+        if not RaidList.New(name) then RT.Print(TEXT_FULL) end
+    end)
+end
+
+local function RenameList()
+    local lists, current = RaidList.Lists()
+    ns.PromptText(TEXT_RENAME, lists[current].name, RaidList.LIST_NAME_MAX, function(text)
+        local name = RaidList.ReadName(text)
+        if not name then return end
+        local found = RaidList.Find(name)
+        if found and found ~= current then return RT.Print(TEXT_TAKEN:format(name)) end
+        RaidList.Rename(name)
+    end)
+end
+
+local function DeleteList()
+    local lists, current = RaidList.Lists()
+    ns.Confirm(TEXT_DELETE_ASK:format(lists[current].name), RaidList.Delete)
+end
+
+local function ListMenu()
+    local lists, current = RaidList.Lists()
+    ns.DropdownMenu(picker, function(root)
+        root:CreateTitle(TEXT_LISTS)
+        for i, list in ipairs(lists) do
+            root:CreateRadio(list.name, function() return i == current end, function() RaidList.Pick(i) end)
+        end
+        root:CreateDivider()
+        root:CreateButton(TEXT_NEW, NewList)
+        root:CreateButton(TEXT_RENAME, RenameList)
+        root:CreateButton(TEXT_DELETE, DeleteList):SetEnabled(#lists > 1)
+        root:CreateDivider()
+        root:CreateButton(TEXT_SHARE, RaidList.Export)
+        root:CreateButton(TEXT_USE_SHARED, RaidList.Import)
+    end)
+end
+
+local function PickerEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(TEXT_LIST_HELP, T.fg.r, T.fg.g, T.fg.b, true)
+    GameTooltip:Show()
+end
+
 local function OnShow(self)
     wipe(requested)
     for _, event in ipairs(EVENTS) do self:RegisterEvent(event) end
@@ -198,10 +257,16 @@ local function Build()
     window:HookScript("OnHide", OnHide)
     window:SetScript("OnEvent", Refresh)
 
+    picker = ns.Button(window, "", WIDTH, INPUT_H, ListMenu)
+    picker:SetPoint("TOPLEFT", INSET, -(HEADER + PAD))
+    picker:SetPoint("TOPRIGHT", -INSET, -(HEADER + PAD))
+    picker:HookScript("OnEnter", PickerEnter)
+    picker:HookScript("OnLeave", GameTooltip_Hide)
+
     rows = {}
     for i = 1, MAX_ROWS do rows[i] = NewRow(i) end
     empty = ns.Font(window, St.SMALL_SIZE, nil, T.muted)
-    empty:SetPoint("TOPLEFT", INSET, -(HEADER + PAD + GAP))
+    empty:SetPoint("TOPLEFT", INSET, -(TOP + GAP))
     empty:SetPoint("RIGHT", -INSET, 0)
     empty:SetJustifyH("LEFT")
     empty:SetText(TEXT_EMPTY)
@@ -233,9 +298,13 @@ end
 
 function RaidList.Import()
     ns.PromptText(TEXT_PASTE, "", ANY_LENGTH, function(text)
-        local entries = RaidList.Decode(text)
+        local entries, name = RaidList.Decode(text)
         if not entries then return RT.Print(TEXT_NOT_A_LIST) end
-        ns.Confirm(TEXT_REPLACE:format(#entries), function() RaidList.Replace(entries) end)
+        local function Store()
+            if not RaidList.Store(name, entries) then RT.Print(TEXT_FULL) end
+        end
+        if not RaidList.Find(name) then return Store() end
+        ns.Confirm(TEXT_REPLACE:format(name, #entries), Store)
     end)
 end
 

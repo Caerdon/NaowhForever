@@ -1064,7 +1064,7 @@ do
     List.Add(13457)
     Check(#List.Entries() == count, "an item already on the list is not added twice")
     List.Add(12345)
-    Check(#List.Entries() == count + 1 and RT.Data().raidLists["Tester-Realm"].entries == List.Entries(),
+    Check(#List.Entries() == count + 1 and RT.Data().raidLists["Tester-Realm"].lists[1].entries == List.Entries(),
         "a new one is, saved for this character")
     List.ResetToPreset()
     Check(#List.Entries() == count, "and Reset puts the preset back")
@@ -1142,18 +1142,43 @@ do
     local text = List.Encode()
     Check(text:find("^!NFRL1!"), "the shared list is marked as one")
     Check(List.Entries()[1].mail == nil and List.Entries()[1].need == 3, "the mail count stays out of the lines")
-    local entries = List.Decode(text)
-    Check(#entries == count and entries[1].name == List.Entries()[1].name and entries[1].need == 3
+    local entries, name = List.Decode(text)
+    Check(name == "Raid Night" and #entries == count and entries[1].name == List.Entries()[1].name and entries[1].need == 3
         and entries[count].item == 12345 and entries[count].need == 8, "and reads back line for line")
     Check(List.Decode("hello") == nil and List.Decode("!NFRL1!S999") == nil, "anything else is not a list")
     vault[#vault + 1] = { v = 1, entries = { { item = -1 }, { items = { 1, 2 } }, { item = 5, need = 0, name = "a|cff" },
         "line", { items = { 7, "x" }, name = "Pots" } } }
-    entries = List.Decode("!NFRL1!S" .. #vault)
-    Check(#entries == 2 and entries[1].item == 5 and entries[1].need == nil and entries[1].name == "acff"
+    entries, name = List.Decode("!NFRL1!S" .. #vault)
+    Check(name == "Shared List" and #entries == 2 and entries[1].item == 5 and entries[1].need == nil and entries[1].name == "acff"
         and entries[2].items[1] == 7 and #entries[2].items == 1, "a damaged line is dropped, a bad count or name cleaned")
-    List.Replace(entries)
-    Check(List.Entries() == entries and RT.Data().raidLists["Tester-Realm"].mail[13446] == 5,
-        "an import replaces the lines and keeps the mail count")
+    local saved = RT.Data().raidLists["Tester-Realm"]
+    Check(List.Store("raid night", entries) and #saved.lists == 1 and List.Entries() == entries and saved.mail[13446] == 5,
+        "an import with a list's name replaces its lines and keeps the mail count")
+    Check(List.ReadName("  Full |cffConsume  ") == "Full cffConsume" and List.ReadName("   ") == nil
+        and #List.ReadName(("x"):rep(40)) == List.LIST_NAME_MAX, "a list name is cleaned, trimmed and kept short")
+    Check(List.New("Pug Raid") and #saved.lists == 2 and saved.current == 2 and #List.Entries() == count - 1,
+        "a new list is picked and starts from the preset")
+    List.Add(13457, 2)
+    List.Pick(1)
+    Check(List.Entries() == entries and List.Find("PUG RAID") == 2 and List.Find("Other") == nil,
+        "each list keeps its own lines, found by name in any case")
+    List.Rename("Full Consume")
+    Check(saved.lists[1].name == "Full Consume" and select(2, List.Lists()) == 1, "the picked list can be renamed")
+    vault[#vault + 1] = { v = 1, name = "Tank Night", entries = { { item = 9 } } }
+    entries, name = List.Decode("!NFRL1!S" .. #vault)
+    Check(name == "Tank Night" and List.Store(name, entries) and #saved.lists == 3 and saved.current == 3
+        and List.Entries()[1].item == 9, "an import with a new name is added as its own list")
+    List.Delete()
+    Check(#saved.lists == 2 and saved.current == 2 and saved.lists[2].name == "Pug Raid", "the picked list can be deleted")
+    for i = 3, 10 do List.New("List " .. i) end
+    Check(#saved.lists == 10 and not List.New("Eleven") and #saved.lists == 10, "ten lists at most")
+    for _ = 1, 9 do List.Delete() end
+    List.Delete()
+    Check(#saved.lists == 1 and saved.current == 1 and saved.lists[1].name == "Full Consume", "the last list is never deleted")
+    RT.Data().raidLists["Old-Realm"] = { entries = { { item = 12345 } } }
+    env.NaowhForever.CharKey = function() return "Old-Realm" end
+    Check(List.Entries()[1].item == 12345 and RT.Data().raidLists["Old-Realm"].lists[1].name == "Raid Night"
+        and RT.Data().raidLists["Old-Realm"].entries == nil, "a list saved before named lists moves into a first one")
     S.Set("raidListStored", false)
     Check(next(events.events) == nil, "turned off, the mailbox is not read")
 end
