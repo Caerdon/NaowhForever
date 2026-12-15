@@ -395,6 +395,8 @@ ns.FEATURES = {
         minimapIcons = false,
         gatheredPins = false,
         spawnPins = false,
+        chestSpots = false,
+        chestAlert = false,
     },
     swingTimer = {
         enabled = true,

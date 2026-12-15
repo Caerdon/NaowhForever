@@ -1,5 +1,5 @@
--- MapPins.lua: every spot herbs and veins grow and the ones you have gathered, on the world map, and noting each
--- one as you gather it.
+-- MapPins.lua: every spot herbs and veins grow, chests spawn and the herbs and veins you have gathered, on the world
+-- map, and noting each one as you gather it.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -17,7 +17,8 @@ local CELLS = 1000
 local EMPTY = {}
 local SPAWN_EVENTS = { "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED" }
 local OWN_KEYS = { enabled = true, gatheredPins = true, spawnPins = true, gatheredPinSize = true, ore = true,
-    herb = true, myProfessions = true, skillColors = true, oreColor = true, herbColor = true }
+    herb = true, myProfessions = true, skillColors = true, oreColor = true, herbColor = true, chestSpots = true,
+    chest = true, chestColor = true }
 local TEXT_LINE = "%s (%d)"
 local TEXT_COUNT = ns.L("Gathered %d times, last %s.")
 local TEXT_WAYPOINT = ns.L("Click for a waypoint (again to remove it).")
@@ -41,7 +42,7 @@ local function Spawns()
 end
 
 local function On()
-    return Gathered() or Spawns()
+    return Gathered() or Spawns() or Spots.Chests()
 end
 
 local function Redraw()
@@ -90,7 +91,8 @@ function NaowhForeverGatheredPinMixin:OnMouseEnter()
     local entry, node = self.entry, self.node
     local m, soft = T.muted, T.accentSoft
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(TEXT_LINE:format(ns.L(node[3]), node[2]), 1, 1, 1)
+    local name = ns.L(node[3])
+    GameTooltip:SetText(node[1] == "chest" and name or TEXT_LINE:format(name, node[2]), 1, 1, 1)
     local tier = Spots.Tier(self.id)
     if tier then
         local c = St.TIER_RGB[tier]
@@ -149,9 +151,9 @@ local function AddGathered(map, mapID)
     end
 end
 
-local function AddSpawns(map, mapID)
+local function AddSpawns(map, mapID, gather, chests)
     local anyGathered = next(near) ~= nil
-    for i = 1, Spots.ForMap(mapID, spots) do
+    for i = 1, Spots.ForMap(mapID, spots, gather, chests) do
         local at = i * 3
         local id, spotX, spotY = spots[at - 2], spots[at - 1], spots[at]
         local x, y = OpenMap.Spot(map, mapID, spotX / C.SPOT_SCALE, spotY / C.SPOT_SCALE)
@@ -173,11 +175,13 @@ function provider:RefreshAllData(_, entering)
     pinSize = S.Get("gatheredPinSize")
     local map = self:GetMap()
     local gathered = Gathered()
-    local spawns = Spawns() and (Spots.Wanted("ore") or Spots.Wanted("herb")) and Spots.Load()
+    local gather = Spawns() and (Spots.Wanted("ore") or Spots.Wanted("herb"))
+    local chests = Spots.Chests()
+    local spawns = (gather or chests) and Spots.Load()
     for _, mapID in ipairs(OpenMap.PinMaps(self, entering)) do
         wipe(near)
         if gathered then AddGathered(map, mapID) end
-        if spawns then AddSpawns(map, mapID) end
+        if spawns then AddSpawns(map, mapID, gather, chests) end
     end
 end
 
@@ -227,7 +231,7 @@ local function Apply()
     if events then
         events:UnregisterAllEvents()
         if Gathered() then events:RegisterEvent("LOOT_READY") end
-        if Spawns() then
+        if Spawns() or Spots.Chests() then
             for _, event in ipairs(SPAWN_EVENTS) do events:RegisterEvent(event) end
         end
     end

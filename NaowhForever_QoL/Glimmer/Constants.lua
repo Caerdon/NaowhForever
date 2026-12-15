@@ -28,7 +28,7 @@ ns.Glimmer.C = {
     STATE_CHECK = 0.15,
     STATE_HOLD = 0.15,
     OTHER_ADDONS = { "Lueur", "ForeverLootSparkles" },
-    ICON_SPELL = { herb = 2383, ore = 2580 },
+    ICON_SPELL = { herb = 2383, ore = 2580, chest = 2481 },
     SPOT_SCALE = 1000,
     SNAP = 15,
     MAX_GATHERED = 400,

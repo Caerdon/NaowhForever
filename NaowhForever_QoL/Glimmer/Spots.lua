@@ -1,4 +1,4 @@
--- Spots.lua: where herbs and veins grow (unpacked from Data/Spots.lua on first use), and the ones you have gathered (G.Spots).
+-- Spots.lua: where herbs, veins and chests are (unpacked from Data/Spots.lua on first use), and the herbs and veins you have gathered (G.Spots).
 local ns = _G.NaowhForever
 
 local G = ns.Glimmer
@@ -39,12 +39,12 @@ function Spots.Wanted(category)
     return Has(category)
 end
 
-function Spots.ForMap(mapID, out)
+function Spots.ForMap(mapID, out, gather, chests)
     wipe(out)
     local all = ns.GlimmerSpots and ns.GlimmerSpots[SameMap(mapID)]
     if not all then return 0 end
     wipe(wanted)
-    for _, category in ipairs(GATHER_KINDS) do wanted[category] = Spots.Wanted(category) end
+    for _, category in ipairs(GATHER_KINDS) do wanted[category] = gather and Spots.Wanted(category) end
     local n = 0
     for i = 1, #all, 3 do
         local node = G.NODES[all[i]]
@@ -53,7 +53,18 @@ function Spots.ForMap(mapID, out)
             n = n + 3
         end
     end
+    for i = 1, chests and #all or 0, 3 do
+        local node = G.NODES[all[i]]
+        if node and node[1] == "chest" then
+            out[n + 1], out[n + 2], out[n + 3] = all[i], all[i + 1], all[i + 2]
+            n = n + 3
+        end
+    end
     return n / 3
+end
+
+function Spots.Chests()
+    return G.On() and S.Get("chestSpots") and S.Get("chest") and true or false
 end
 
 function Spots.XY(list, i)
@@ -63,7 +74,7 @@ end
 
 function Spots.Tier(objectID)
     local node = G.NODES[objectID]
-    if not node then return end
+    if not node or node[1] == "chest" then return end
     return Target.Tier(Target.Skill(node[1]), node[2])
 end
 

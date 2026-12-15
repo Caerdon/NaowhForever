@@ -1,5 +1,5 @@
--- Minimap.lua: where herbs and veins grow, on the minimap, each in its own icon and ringed in its skill-up color;
--- while its Find spell tracks, the icon sits on the ring so the game's own dot shows inside when the node is up.
+-- Minimap.lua: where herbs and veins grow and chests spawn, on the minimap, each in its own icon and ringed in its
+-- skill-up color; while its Find spell tracks, the icon sits on the ring so the game's own dot shows inside when it is up.
 local ns = _G.NaowhForever
 
 local G = ns.Glimmer
@@ -12,7 +12,8 @@ local ICON_SHARE = 0.7
 local BADGE_SHARE = 0.45
 local BADGE_AT = 0.57
 local OWN_KEYS = { enabled = true, minimapIcons = true, minimapSize = true, myProfessions = true, ore = true,
-    herb = true, skillColors = true, oreColor = true, herbColor = true }
+    herb = true, skillColors = true, oreColor = true, herbColor = true, chestSpots = true, chest = true,
+    chestColor = true }
 local TEXT_LINE = "%s (%d)"
 
 local layer, events, kinds
@@ -20,13 +21,14 @@ local spots = {}
 local tracked = {}
 
 local function On()
-    return G.On() and S.Get("minimapIcons")
+    return G.On() and S.Get("minimapIcons") or Spots.Chests()
 end
 
 local function OnEnter(pin)
     local node = pin.node
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-    GameTooltip:SetText(TEXT_LINE:format(ns.L(node[3]), node[2]), 1, 1, 1)
+    local name = ns.L(node[3])
+    GameTooltip:SetText(node[1] == "chest" and name or TEXT_LINE:format(name, node[2]), 1, 1, 1)
     local tier = Spots.Tier(pin.id)
     if tier then
         local c = St.TIER_RGB[tier]
@@ -87,7 +89,9 @@ local function Track()
 end
 
 local function Kinds()
-    return (Spots.Wanted("ore") and "o" or "") .. (Spots.Wanted("herb") and "h" or "")
+    local icons = S.Get("minimapIcons")
+    return (icons and Spots.Wanted("ore") and "o" or "") .. (icons and Spots.Wanted("herb") and "h" or "")
+        .. (Spots.Chests() and "c" or "")
 end
 
 local function Refresh()
@@ -99,7 +103,7 @@ local function Refresh()
     Track()
     layer = layer or ns.Shared.Parts.MinimapLayer({ max = C.MINIMAP_MAX, new = NewPin, paint = Paint, xy = Spots.XY })
     local mapID = C_Map.GetBestMapForUnit("player")
-    layer:Set(mapID, spots, mapID and Spots.ForMap(mapID, spots) or 0)
+    layer:Set(mapID, spots, mapID and Spots.ForMap(mapID, spots, S.Get("minimapIcons"), Spots.Chests()) or 0)
 end
 
 local function OnEvent(_, event)

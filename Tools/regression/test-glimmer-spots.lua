@@ -1,11 +1,12 @@
 -- Run with Lua 5.1 from the repository root: Glimmer's spots, packed into NaowhForever_QoL (Data/Spots.lua) and
 -- unpacked by Spots.Load the way the client does (Tools/regression/encoding_util.lua stands in for
--- C_EncodingUtil). Every map and spot of the old NaowhForever_GlimmerData comes back, each spot is a known
--- herb or vein inside its map, the string is let go once unpacked, and nothing unpacks in combat.
+-- C_EncodingUtil). Every map and herb and vein spot of the old NaowhForever_GlimmerData comes back, with the
+-- chests beside them, each spot is a known herb, vein or chest inside its map, the string is let go once
+-- unpacked, and nothing unpacks in combat.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
-local OLD_MAPS, OLD_SPOTS = 46, 26349
+local MAPS, GATHER_SPOTS, CHEST_SPOTS = 46, 26349, 2921
 local FIRST_DUROTAR = { 1617, 378, 297 }
 local SPOT_MAX = 1000
 local PACKED_MAX = 200 * 1024
@@ -49,19 +50,37 @@ check("out of combat the spots unpack", Load() == true and type(ns.GlimmerSpots)
 check("and the string is let go", ns.GlimmerSpotsPacked == nil)
 check("a second call keeps what it has", Load() == true)
 
-local maps, spots, known, inside = 0, 0, true, true
+local maps, gather, chests, known, inside = 0, 0, 0, true, true
 for _, list in pairs(ns.GlimmerSpots) do
     maps = maps + 1
-    spots = spots + #list / 3
     for i = 1, #list, 3 do
-        if not ns.Glimmer.NODES[list[i]] then known = false end
+        local node = ns.Glimmer.NODES[list[i]]
+        if not node then
+            known = false
+        elseif node[1] == "chest" then
+            chests = chests + 1
+        else
+            gather = gather + 1
+        end
         local x, y = list[i + 1], list[i + 2]
         if x < 0 or x > SPOT_MAX or y < 0 or y > SPOT_MAX then inside = false end
     end
 end
-check(("every map and spot of the old data comes back: %d maps, %d spots"):format(maps, spots),
-    maps == OLD_MAPS and spots == OLD_SPOTS)
-check("every spot is a known herb or vein", known)
+check(("every map and herb and vein spot comes back: %d maps, %d spots"):format(maps, gather),
+    maps == MAPS and gather == GATHER_SPOTS)
+check(("and every chest spot: %d"):format(chests), chests == CHEST_SPOTS)
+check("every spot is a known herb, vein or chest", known)
+local worldOnly = true
+for _, list in pairs(ns.GlimmerSpots) do
+    for i = 1, #list, 3 do
+        local node = ns.Glimmer.NODES[list[i]]
+        if node[1] == "chest" and not ns.GlimmerWorldChests[list[i]] then worldOnly = false end
+    end
+end
+check("every chest spot is a world chest's", worldOnly)
+local practice = 178244
+check("a quest's chest is no world chest", ns.Glimmer.NODES[practice][1] == "chest"
+    and not ns.GlimmerWorldChests[practice])
 check("every spot is inside its map", inside)
 local durotar = ns.GlimmerSpots[1411]
 check("in the old order: Durotar's first spot is the same", durotar and durotar[1] == FIRST_DUROTAR[1]

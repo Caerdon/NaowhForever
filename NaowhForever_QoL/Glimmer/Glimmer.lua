@@ -10,6 +10,8 @@ local S = ns.UI.ModuleSettings("glimmer", {
     questSparkle = F.questSparkle,
     minimapIcons = F.minimapIcons, minimapSize = 14, myProfessions = true,
     gatheredPins = F.gatheredPins, spawnPins = F.spawnPins, gatheredPinSize = 18,
+    chestSpots = F.chestSpots,
+    chestAlert = F.chestAlert, chestAlertSound = true, chestAlertSoundKey = "game:mapping",
     style = "sparkles", size = 1, brightness = 1,
     skillColors = true, showLine = true, hideIcon = false,
     hideInstance = true, hideLocked = false,

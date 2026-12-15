@@ -19,19 +19,20 @@ NaowhForever_QoL/
     Constants.lua                  the names, game settings, timings and limits its files share (G.C)
     Data/Nodes.lua                 every herb, vein and chest by object ID, with the skill it needs (G.NODES),
                                    from Tools/build/glimmer_nodes.py
-    Data/Spots.lua                 where herbs and veins grow, packed into one string (ns.GlimmerSpotsPacked),
+    Data/Spots.lua                 where herbs and veins grow and chests spawn, packed into one string (ns.GlimmerSpotsPacked),
                                    from Tools/build/glimmer_nodes.py
     CVars.lua                      the game settings it changes, saved first and put back (G.CVars)
     Target.lua                     what the soft interact target is, its reach and its skill-up chance (G.Target)
-    Spots.lua                      where herbs and veins grow, unpacked on first use, and the ones gathered (G.Spots)
+    Spots.lua                      where herbs, veins and chests are, unpacked on first use, and the ones gathered (G.Spots)
     View/Style.lua                 its look: skill colors, effect sizes and timings (G.Style)
     View/Effects.lua               the five effects on a frame, over the world and on the previews (G.Effects)
     UI/Conflict.lua                the question when another addon changes the same game settings (G.CheckOthers)
     UI/Highlight.lua               the effect and its line on the target's nameplate, the game's cog there
                                    at one size, and its events
-    UI/Minimap.lua                 where herbs and veins grow, as icons on the minimap
+    UI/Minimap.lua                 where herbs and veins grow and chests spawn, as icons on the minimap
     UI/MapPins.xml                 the Gathered pin's template, and the file that fills it
-    UI/MapPins.lua                 every spot herbs and veins grow, and the ones you gathered, on the world map, noted as you loot them
+    UI/MapPins.lua                 every spot herbs and veins grow and chests spawn, and the ones you gathered, on the world map, noted as you loot them
+    UI/ChestAlert.lua              Chest Alert: a toast and a sound the first time Glimmer's soft target is each chest
     UI/SettingsPage.lua            its tab, QoL > Glimmer, declared as cards, with its previews
   TopBar/                          the Top Bar, its card on QoL > Interface; its own README has its files
   Interface/
@@ -212,6 +213,14 @@ NaowhForever_QoL/
 
 
 ## Why
+
+- Chest Spots and Chest Alert count only world chests (ns.GlimmerWorldChests): a chest whose loot is more
+  than a quest item, so a quest's chest is left out. Both follow Light Up Chests, which also keeps
+  Glimmer's soft target settings on.
+- Chest Alert hears of a chest only through the soft interact target, so it reaches no further than
+  Glimmer's Range setting. Forever's client data has two vignettes and no chest among them, so there
+  is no vignette event for a chest further off, and Find Treasure's minimap dots are not readable from
+  addon code.
 
 - Glimmer records gathered nodes at LOOT_READY from known herb and ore object GUIDs in the
   loot sources. This works without a soft-interact target or Interact Key: Gamepad mode

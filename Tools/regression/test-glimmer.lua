@@ -83,7 +83,23 @@ local function Session(settings, opts)
             return S
         end },
     }
-    SHARED.Parts = { HudText = function(fs) return fs end }
+    SHARED.Parts = {
+        HudText = function(fs) return fs end,
+        Toast = function(spec)
+            log.toast = Widget(log)
+            log.toast.spec, log.toast.shown = spec, false
+            function log.toast:HookScript(_, fn) self.onShow = fn end
+            return log.toast
+        end,
+        FillToast = function(toast, title, line, textures) toast.title, toast.line, toast.textures = title, line, textures end,
+        ShowToast = function(toast)
+            log.toasts = (log.toasts or 0) + 1
+            if log.busy or toast.shown then return end
+            toast.shown = true
+            toast.onShow(toast)
+        end,
+    }
+    SHARED.Sounds = { Play = function(key) log.sound, log.sounds = key, (log.sounds or 0) + 1 end }
     SHARED.MapPins = {}
     SHARED.Ago = function() return "today" end
     SHARED.ScalePin = function() end
@@ -129,7 +145,7 @@ local function Session(settings, opts)
             DecompressString = function(s) return s end,
             DeserializeCBOR = function(s)
                 log.dataLoaded = s
-                return { 1429, { 1731, 500, 520, 1618, 510, 500, 1732, 900, 900 } }
+                return { 1429, { 2843, 505, 505, 1731, 500, 520, 1618, 510, 500, 1732, 900, 900 } }
             end,
         },
         Enum = { TooltipDataLineType = { QuestObjective = 8 }, CompressionMethod = { Deflate = 0 } },
@@ -175,9 +191,9 @@ local function Session(settings, opts)
         },
         C_Minimap = {
             GetViewRadius = function() return 100 end,
-            GetNumTrackingTypes = function() return 2 end,
+            GetNumTrackingTypes = function() return 3 end,
             GetTrackingInfo = function(i)
-                local spell = i == 1 and 2580 or 2383
+                local spell = i == 1 and 2580 or i == 2 and 2383 or 2481
                 return { spellID = spell, active = game.tracking == spell }
             end,
         },
@@ -1088,6 +1104,92 @@ do
         mapID = 1430 }, "LeftButton")
     check("its waypoint is on its own map", g.waypoint and g.waypoint[2] == 1430 and g.waypoint[3] == 10)
     api.stitched = false
+end
+
+-- Chest Spots: chests on the world map and minimap on their own switch, without the herbs and veins.
+do
+    local s = Session({ enabled = true, chestSpots = true })
+    s.Login()
+    s.game.mapShown = true
+    s.provider:RefreshAllData()
+    check("chest spots alone: only the chest on the world map", #s.game.pins == 1 and s.game.pins[1].id == CHEST)
+    local pin
+    for _, f in ipairs(s.frames) do
+        if f.ring and f.shown and f.id then
+            check("and only the chest on the minimap", pin == nil and f.id == CHEST)
+            pin = f
+        end
+    end
+    local color = s.S.Get("chestColor")
+    check("ringed in the chest color, with Find Treasure's icon", pin and pin.ring.color[1] == color.r
+        and pin.icon.texture == "spell2481")
+    s.game.tracking = 2481
+    s.Fire("MINIMAP_UPDATE_TRACKING")
+    check("Find Treasure on: the icon moves to the ring's edge", pin.icon.point[2] > 0 and pin.icon.point[3] < 0)
+    s.Set("spawnPins", true)
+    check("with Every Spawn Point too, a miner's veins join it", #s.game.pins == 3)
+    local out = {}
+    check("the veins come first, so chests never crowd them off the minimap",
+        s.ns.Glimmer.Spots.ForMap(1429, out, true, true) == 3 and out[7] == CHEST)
+    s.Set("chest", false)
+    check("Light Up Chests off: the chest goes too", #s.game.pins == 2)
+    s.Set("chest", true)
+    s.Set("chestSpots", false)
+    check("switched off: the veins stay, the chest goes", #s.game.pins == 2)
+end
+
+-- Chest Alert: a toast and a sound the first time Glimmer's soft target is each chest.
+do
+    local off = Session({ enabled = true })
+    off.Login()
+    off.game.guid = GUID(CHEST)
+    off.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("off: no toast for a chest", off.toasts == nil)
+    local a = Session({ enabled = true, chestAlert = true })
+    a.Login()
+    a.game.guid = GUID(COPPER)
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("a vein is no chest", a.toasts == nil)
+    a.game.guid = GUID(178244)
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("a quest's chest is no world chest", a.toasts == nil)
+    a.game.guid = GUID(CHEST)
+    a.game.combat = true
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    a.game.combat = false
+    a.game.instance = true
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    a.game.instance = false
+    check("it rests in combat and in dungeons, like Glimmer", a.toasts == nil)
+    a.game.guid = GUID(CHEST)
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("a chest: one toast named for it, and its sound", a.toasts == 1 and a.toast.title == "Battered Chest"
+        and a.sounds == 1 and a.sound == "game:mapping")
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("the same chest again: nothing more", a.toasts == 1 and a.sounds == 1)
+    a.Set("chestAlertSound", false)
+    a.game.guid = "GameObject-0-1-2-3-2843-0000ABCDF1"
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("another chest with the sound off: a toast and no sound", a.toasts == 2 and a.sounds == 1)
+    a.toast.shown = false
+    a.busy = true
+    a.game.guid = "GameObject-0-1-2-3-2843-0000ABCDF3"
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("a toast waiting behind the game's banner makes no sound yet", a.toasts == 3 and a.sounds == 1)
+    a.busy = false
+    a.Set("chestAlertSound", true)
+    a.ns.Shared.Parts.ShowToast(a.toast)
+    check("it sounds as it shows", a.sounds == 2)
+    a.Set("chestAlert", false)
+    check("switched off: the toast goes", not a.toast.shown)
+    a.game.guid = "GameObject-0-1-2-3-2843-0000ABCDF2"
+    a.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("and no more come", a.toasts == 4)
+    local dark = Session({ enabled = true, chestAlert = true, chest = false })
+    dark.Login()
+    dark.game.guid = GUID(CHEST)
+    dark.Fire("PLAYER_SOFT_INTERACT_CHANGED")
+    check("Light Up Chests off: no alert", dark.toasts == nil)
 end
 
 print(("test-glimmer: %d checks passed"):format(checks))

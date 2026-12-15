@@ -5,7 +5,8 @@ local T = ns.THEME
 local G = ns.Glimmer
 local S = G.Settings
 local C, St = G.C, G.Style
-local Effects, CVars = G.Effects, G.CVars
+local Effects, CVars, Spots = G.Effects, G.CVars, G.Spots
+local Sounds = ns.Shared.Sounds
 
 local Settings = ns.Shared and ns.Shared.Settings
 if not Settings then return end
@@ -24,12 +25,16 @@ local RANGE_RANGE = { 5, 15, 1 }
 local OFFSET_RANGE = { -120, 120, 5 }
 local TO_FRACTION = St.PERCENT_SCALE
 local ORDER_WINDOW, ORDER_LOOK, ORDER_OBJECTS, ORDER_HIDE = 5, 10, 20, 30
-local ORDER_DETECT, ORDER_MINIMAP, ORDER_GATHERED, ORDER_RESTORE = 40, 44, 46, 60
+local ORDER_DETECT, ORDER_MINIMAP, ORDER_GATHERED, ORDER_CHESTS, ORDER_RESTORE = 40, 44, 46, 48, 60
 local MINIMAP_SIZE = { 10, 24, 1 }
 local PIN_SIZE = St.PIN_SIZE_RANGE
 local TEXT_SECTION = ns.L("Glimmer")
-local TEXT_PINS_OFF = ns.L("Turn on Gathered Herbs and Ore or Every Spawn Point")
+local TEXT_PINS_OFF = ns.L("Turn on Gathered Herbs and Ore, Every Spawn Point or Chest Spots")
 local TEXT_SPOTS_OFF = ns.L("Turn on Minimap Icons or Every Spawn Point")
+local TEXT_ICONS_OFF = ns.L("Turn on Minimap Icons or Chest Spots")
+local TEXT_CHEST_OFF = ns.L("Turn on Light Up Chests")
+local TEXT_ALERT_OFF = ns.L("Turn on Chest Alert")
+local TEXT_SOUND_OFF = ns.L("Needs Play a Sound")
 local INTERACT_BINDING = "INTERACTTARGET"
 
 local STYLE_NAMES = {
@@ -212,14 +217,16 @@ page:Card({
     },
 })
 
-local function PinsOn() return G.On() and (S.Get("gatheredPins") or S.Get("spawnPins")) end
+local function PinsOn() return G.On() and (S.Get("gatheredPins") or S.Get("spawnPins")) or Spots.Chests() end
+local function IconsOn() return G.On() and S.Get("minimapIcons") or Spots.Chests() end
 local function SpotsOn() return G.On() and (S.Get("minimapIcons") or S.Get("spawnPins")) end
 
 page:Card({
     id = "minimap", name = "Minimap Icons", order = ORDER_MINIMAP, switch = "minimapIcons",
     help = "Every spot herbs and ore grow near you, on the minimap, ringed in its skill-up color. With Find Herbs or Find Minerals on, the ring is left open and the game's own dot shows in it while the node is up.",
     rows = {
-        { key = "minimapSize", label = "Icon Size", slider = MINIMAP_SIZE, needs = Enabled, why = OFF },
+        { key = "minimapSize", label = "Icon Size", slider = MINIMAP_SIZE, always = true, needs = IconsOn,
+          why = TEXT_ICONS_OFF },
         { key = "myProfessions", label = "Only My Professions", toggle = true, always = true, needs = SpotsOn,
           why = TEXT_SPOTS_OFF,
           help = "Only herbs if you are an herbalist, only ore if you are a miner." },
@@ -242,6 +249,34 @@ page:Card({
 })
 
 table.insert(ns.Shared.MapPins, { title = TEXT_SECTION, store = S, switch = "gatheredPins", rows = GATHERED_ROWS })
+
+local function ChestsOn() return G.On() and S.Get("chest") == true end
+local function ChestsWhy() return G.On() and TEXT_CHEST_OFF or OFF end
+local function AlertOn() return ChestsOn() and S.Get("chestAlert") == true end
+local function AlertWhy() return ChestsOn() and TEXT_ALERT_OFF or ChestsWhy() end
+local function SoundOn() return AlertOn() and S.Get("chestAlertSound") == true end
+local function SoundWhy() return AlertOn() and TEXT_SOUND_OFF or AlertWhy() end
+local function GetSound() return S.Get("chestAlertSoundKey") end
+
+local function SetSound(key)
+    S.Set("chestAlertSoundKey", key)
+    Sounds.Play(key)
+end
+
+page:Card({
+    id = "chests", name = "Chests", order = ORDER_CHESTS,
+    help = "Where chests spawn, and a heads-up when you come near one.",
+    rows = {
+        { key = "chestSpots", label = "Chest Spots", toggle = true, needs = ChestsOn, why = ChestsWhy,
+          help = "Every spot a chest can spawn, on the world map and minimap." },
+        { key = "chestAlert", label = "Chest Alert", toggle = true, needs = ChestsOn, why = ChestsWhy,
+          help = "A toast when Glimmer finds a chest within its range." },
+        { key = "chestAlertSound", label = "Play a Sound", toggle = true, needs = AlertOn, why = AlertWhy },
+        { key = "chestAlertSoundKey", label = "Sound", choice = Sounds.Choices, needs = SoundOn, why = SoundWhy,
+          help = "The game's own alert sounds first, then the addon's. Each plays as you pick it.",
+          get = GetSound, set = SetSound },
+    },
+})
 
 page:Card({
     id = "restore", name = "Game Settings", order = ORDER_RESTORE,

@@ -13,5 +13,6 @@
     <Script file="UI\Highlight.lua"/>
     <Script file="UI\Minimap.lua"/>
     <Include file="UI\MapPins.xml"/>
+    <Script file="UI\ChestAlert.lua"/>
     <Script file="UI\SettingsPage.lua"/>
 </Ui>
