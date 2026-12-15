@@ -1131,11 +1131,11 @@ do
     local entry = List.Entries()[count]
     Check(List.Need(entry) == 6, "an added item keeps how many you want")
     events.script(events, "MAIL_INBOX_UPDATE")
-    local carried, banked, mailed = List.Count(entry)
+    local carried, banked, mailed = List.Count(entry, List.Mail())
     Check(carried == 2 and banked == 3 and mailed == 4, "bags, bank and mail are counted apart")
     List.Add(12345, 8)
     Check(#List.Entries() == count and List.Need(entry) == 8, "adding it again changes how many, not the list")
-    List.SetNeed(1, 3)
+    List.SetNeed(List.Entries()[1], 3)
     Check(List.Need(List.Entries()[1]) == 3, "and a line's count can be changed")
     Check(List.ReadNeed("5") == 5 and not List.ReadNeed("0") and not List.ReadNeed("2.5") and not List.ReadNeed("x")
         and not List.ReadNeed("10000"), "a count is a whole number from 1 to 9999")
@@ -1162,18 +1162,24 @@ do
     List.Pick(1)
     Check(List.Entries() == entries and List.Find("PUG RAID") == 2 and List.Find("Other") == nil,
         "each list keeps its own lines, found by name in any case")
-    List.Rename("Full Consume")
+    List.Rename(1, "Full Consume")
     Check(saved.lists[1].name == "Full Consume" and select(2, List.Lists()) == 1, "the picked list can be renamed")
     vault[#vault + 1] = { v = 1, name = "Tank Night", entries = { { item = 9 } } }
     entries, name = List.Decode("!NFRL1!S" .. #vault)
     Check(name == "Tank Night" and List.Store(name, entries) and #saved.lists == 3 and saved.current == 3
         and List.Entries()[1].item == 9, "an import with a new name is added as its own list")
-    List.Delete()
+    List.Delete(3)
     Check(#saved.lists == 2 and saved.current == 2 and saved.lists[2].name == "Pug Raid", "the picked list can be deleted")
-    for i = 3, 10 do List.New("List " .. i) end
+    List.New("Spare")
+    List.Pick(3)
+    List.Delete(2)
+    Check(#saved.lists == 2 and saved.current == 2 and saved.lists[2].name == "Spare",
+        "deleting a list above the picked one keeps the same list picked")
+    List.Delete(2)
+    for i = 2, 10 do List.New("List " .. i) end
     Check(#saved.lists == 10 and not List.New("Eleven") and #saved.lists == 10, "ten lists at most")
-    for _ = 1, 9 do List.Delete() end
-    List.Delete()
+    for _ = 1, 9 do List.Delete(#saved.lists) end
+    List.Delete(1)
     Check(#saved.lists == 1 and saved.current == 1 and saved.lists[1].name == "Full Consume", "the last list is never deleted")
     RT.Data().raidLists["Old-Realm"] = { entries = { { item = 12345 } } }
     env.NaowhForever.CharKey = function() return "Old-Realm" end

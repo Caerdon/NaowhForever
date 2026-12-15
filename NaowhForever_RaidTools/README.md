@@ -168,7 +168,7 @@ NaowhForever_RaidTools/
   checked every 30 seconds only while that option is picked.
 - Each Raid List entry can carry `need`, how many you want (1 when unset, so old lists read as before).
   With Yellow When in Bank or Mail on, the count is bags only and the mail part is what the mailbox held the
-  last time it was open on that character (`mail` on its list): the game only lists mail while the mailbox is
+  last time it was open on that character (`mail` on the character's record, shared by its lists): the game only lists mail while the mailbox is
   open. A list is shared with its name as `!NFRL1!` plus a serialized, deflated table, outside the profile;
   an import adds it as a new list, or replaces the list with that name after a confirmation.
 - The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,

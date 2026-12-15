@@ -34,7 +34,7 @@ local TEXT_BAD_NEED = "Type how many you want, from 1 to 9999."
 local TEXT_EXPORT = "Copy this to share your Raid List"
 local TEXT_PASTE = "Paste a Raid List"
 local TEXT_NOT_A_LIST = "That is not a Raid List."
-local TEXT_REPLACE = "Replace your list %s with this one (%d items)?"
+local TEXT_REPLACE = "Replace your list %s with this one?"
 local TEXT_LISTS = "Your Raid Lists"
 local TEXT_LIST_HELP = "Click to pick, make, rename or share a list."
 local TEXT_NEW, TEXT_RENAME, TEXT_DELETE = "New List", "Rename This List", "Delete This List"
@@ -65,17 +65,17 @@ local function Refresh()
     if not (window and window:IsShown()) then return end
     local lists, current = RaidList.Lists()
     picker.label:SetText(lists[current].name)
-    local list = lists[current].entries
+    local list, mail = lists[current].entries, RaidList.Mail()
     for i = 1, MAX_ROWS do
         local row, entry = rows[i], list[i]
         row:SetShown(entry ~= nil)
         if entry then
-            local bags, bank, mail = RaidList.Count(entry)
+            local bags, bank, mailed = RaidList.Count(entry, mail)
             local need = RaidList.Need(entry)
             local have, colour
             if S.Get("raidListStored") then
                 have = bags
-                colour = bags >= need and GOOD or bags + bank + mail >= need and STORED or BAD
+                colour = bags >= need and GOOD or bags + bank + mailed >= need and STORED or BAD
             else
                 have = bags + bank
                 colour = have >= need and GOOD or BAD
@@ -143,7 +143,7 @@ local function RowEnter(row)
         GameTooltip:SetItemByID(row.entry.item)
     end
     if S.Get("raidListStored") then
-        local _, bank, mail = RaidList.Count(row.entry)
+        local _, bank, mail = RaidList.Count(row.entry, RaidList.Mail())
         GameTooltip:AddLine(TEXT_STORED:format(bank, mail), T.fg.r, T.fg.g, T.fg.b, true)
     end
     GameTooltip:AddLine(TEXT_ROW_HELP, T.muted.r, T.muted.g, T.muted.b, true)
@@ -156,9 +156,9 @@ local function RowLeave(row)
 end
 
 local function RowClick(row, button)
-    local index = row.index
-    if button == "RightButton" then return RaidList.Remove(index) end
-    AskNeed(row.entry, RaidList.Need(row.entry), function(need) RaidList.SetNeed(index, need) end)
+    local entry = row.entry
+    if button == "RightButton" then return RaidList.Remove(row.index) end
+    AskNeed(entry, RaidList.Need(entry), function(need) RaidList.SetNeed(entry, need) end)
 end
 
 local function NewRow(i)
@@ -204,13 +204,13 @@ local function RenameList()
         if not name then return end
         local found = RaidList.Find(name)
         if found and found ~= current then return RT.Print(TEXT_TAKEN:format(name)) end
-        RaidList.Rename(name)
+        RaidList.Rename(current, name)
     end)
 end
 
 local function DeleteList()
     local lists, current = RaidList.Lists()
-    ns.Confirm(TEXT_DELETE_ASK:format(lists[current].name), RaidList.Delete)
+    ns.Confirm(TEXT_DELETE_ASK:format(lists[current].name), function() RaidList.Delete(current) end)
 end
 
 local function ListMenu()
@@ -304,7 +304,7 @@ function RaidList.Import()
             if not RaidList.Store(name, entries) then RT.Print(TEXT_FULL) end
         end
         if not RaidList.Find(name) then return Store() end
-        ns.Confirm(TEXT_REPLACE:format(name, #entries), Store)
+        ns.Confirm(TEXT_REPLACE:format(name), Store)
     end)
 end
 

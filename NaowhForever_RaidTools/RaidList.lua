@@ -156,15 +156,16 @@ function RaidList.New(name, entries)
     return true
 end
 
-function RaidList.Rename(name)
-    Current(true).name = name
+function RaidList.Rename(index, name)
+    Char(true).lists[index].name = name
     RT.Fire("RaidListChanged")
 end
 
-function RaidList.Delete()
+function RaidList.Delete(index)
     local char = Char(true)
     if #char.lists == 1 then return end
-    table.remove(char.lists, char.current)
+    table.remove(char.lists, index)
+    if char.current > index then char.current = char.current - 1 end
     char.current = math.min(char.current, #char.lists)
     RT.Fire("RaidListChanged")
 end
@@ -187,8 +188,11 @@ function RaidList.ReadNeed(value)
     if need and need >= 1 and need <= MAX_NEED and need == math.floor(need) then return need end
 end
 
-function RaidList.Count(entry)
-    local mail = Char().mail
+function RaidList.Mail()
+    return Char().mail
+end
+
+function RaidList.Count(entry, mail)
     local bags, bank, mailed = 0, 0, 0
     for _, id in ipairs(RaidList.Items(entry)) do
         local carried = C_Item.GetItemCount(id)
@@ -211,8 +215,8 @@ function RaidList.Add(id, need)
     RT.Fire("RaidListChanged")
 end
 
-function RaidList.SetNeed(index, need)
-    Current(true).entries[index].need = need
+function RaidList.SetNeed(entry, need)
+    entry.need = need
     RT.Fire("RaidListChanged")
 end
 
