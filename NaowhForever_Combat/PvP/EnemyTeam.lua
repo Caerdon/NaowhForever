@@ -146,9 +146,9 @@ local function OnZone()
     StopRequests()
     if inBattleground then
         events:RegisterEvent("UPDATE_BATTLEFIELD_SCORE")
-        -- Forever has no RequestBattlefieldScoreData; there the list fills only when the game sends scores.
         if RequestBattlefieldScoreData then
-            ticker = C_Timer.NewTicker(SCORE_REQUEST, RequestBattlefieldScoreData)
+            -- The client's C_Timer rejects a C function as the callback.
+            ticker = C_Timer.NewTicker(SCORE_REQUEST, function() RequestBattlefieldScoreData() end)
             RequestBattlefieldScoreData()
         end
     else

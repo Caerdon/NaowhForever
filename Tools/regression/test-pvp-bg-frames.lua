@@ -260,6 +260,9 @@ do -- Enemy Team
         and rows[1]:IsShown() and not rows[2]:IsShown() and Holder(rows[1]):IsShown())
     check("asks for the scoreboard now and every ten seconds", s.requests == 1 and s.tickers[1].every == 10
         and s.teamEvents.events.UPDATE_BATTLEFIELD_SCORE)
+    s.tickers[1].fn()
+    check("the ticker wraps the request, which the client won't take as a callback",
+        s.tickers[1].fn ~= s.env.RequestBattlefieldScoreData and s.requests == 2)
     s.scores = { Score("Zed", 0, "MAGE"), Score("Me", 1, "WARRIOR"), Score("Abe", 0, "WARRIOR"), Score("Odd", 0, SECRET) }
     s.Team("UPDATE_BATTLEFIELD_SCORE")
     check("the Horde only, by name, each aimed", rows[1].text.text == "Abe" and rows[2].text.text == "Odd"
