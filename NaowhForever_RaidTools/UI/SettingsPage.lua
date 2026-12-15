@@ -230,13 +230,19 @@ if not RT.STANDALONE_ON then
 
     Settings.Page(RT.LIST_PAGE, S):Card({
         id = "raidList", name = "Raid List", switch = "raidList",
-        help = "A shopping list of your raid consumables, counted in your bags and bank (/nf raidlist).",
+        help = "Named shopping lists of your raid consumables, counted in your bags and bank (/nf raidlist).",
         rows = {
             { key = "raidListOpen", label = "Open It", choice = RaidList.OPEN, needs = RaidList.On, why = NEEDS_LIST },
+            { key = "raidListStored", label = "Yellow When in Bank or Mail", toggle = true, needs = RaidList.On,
+              why = NEEDS_LIST, help = "Counts only your bags, and turns yellow when your bank and mail make up the rest." },
             { label = "Open the List", buttonText = "Open", button = RaidList.Show, needs = RaidList.On,
               why = NEEDS_LIST },
             { label = "Put the Preset Back", buttonText = "Reset", button = RaidList.ResetToPreset,
               needs = RaidList.On, why = NEEDS_LIST },
+            { label = "Share This List", buttonText = "Export", button = RaidList.Export, needs = RaidList.On,
+              why = NEEDS_LIST },
+            { label = "Use a Shared List", buttonText = "Import", button = RaidList.Import, needs = RaidList.On,
+              why = NEEDS_LIST },
         },
     })
 end

@@ -165,9 +165,16 @@ NaowhForever_RaidTools/
   per unit, but always a readable zero), and whether each passed the boss check, to find out.
   It takes the Bar Reminders' look and has its own spot in the HUD Editor (`shieldPos`). Its switch
   (`shieldBar`) is off by default.
-- The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
-  first list is a preset for its class and role. Opened at a day and time, it opens once per day,
+- The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`) as up to 10 named
+  lists (`lists`, with `current` the one shown); a character's first list, and each new one, is a preset for
+  its class and role. A character saved with the older single `entries` list has it moved into a first list
+  called Raid Night when read. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.
+- Each Raid List entry can carry `need`, how many you want (1 when unset, so old lists read as before).
+  With Yellow When in Bank or Mail on, the count is bags only and the mail part is what the mailbox held the
+  last time it was open on that character (`mail` on the character's record, shared by its lists): the game only lists mail while the mailbox is
+  open. A list is shared with its name as `!NFRL1!` plus a serialized, deflated table, outside the profile;
+  an import adds it as a new list, or replaces the list with that name after a confirmation.
 - The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,
   and a change in combat waits for `PLAYER_REGEN_ENABLED`. `IsRaidMarkerActive` can return a secret,
   so the placed-marker line uses `SetAlphaFromBoolean`.

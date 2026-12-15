@@ -2,7 +2,8 @@
 -- Import, pasted lines are added beside the ones already there unless identical to one, a boss with an
 -- encounter ID matches by it, a boss without one matches by the name the fight starts under, the old addon being enabled
 -- keeps the module off, the fight probe stays off until turned on, then logs a fight timed from its pull, and the
--- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city.
+-- Raid List stays off until turned on, starts from a preset per character and opens once per raid or city, counts
+-- against how many you want with bank and mail apart, and shares as a string.
 -- Reminders fire on BigWigs and DBM bars and messages: a bar one when its bar has its seconds left, counted per
 -- bar and cancelled with it. Custom ones also fire from the pull (later phases on BigWigs' stages), boss casts
 -- counted once each, emotes by their words. Bar reminders also fire from the game's timeline, matched by duration,
@@ -1120,7 +1121,7 @@ do
     List.Add(13457)
     Check(#List.Entries() == count, "an item already on the list is not added twice")
     List.Add(12345)
-    Check(#List.Entries() == count + 1 and RT.Data().raidLists["Tester-Realm"].entries == List.Entries(),
+    Check(#List.Entries() == count + 1 and RT.Data().raidLists["Tester-Realm"].lists[1].entries == List.Entries(),
         "a new one is, saved for this character")
     List.ResetToPreset()
     Check(#List.Entries() == count, "and Reset puts the preset back")
@@ -1141,6 +1142,108 @@ do
         "a saved day-and-time choice goes back to joining a raid")
     S.Set("raidList", false)
     Check(next(events.events) == nil, "turned off, it listens to nothing")
+end
+
+-- How many of each, the mail count and the shared list
+do
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/RaidList.lua" })
+    local List, S = RT.RaidList, RT.Settings
+    env.UnitClass = function() return "Mage", "MAGE" end
+    env.UnitGroupRolesAssigned = function() return "NONE" end
+    Talents(env, frames, { 0, 31, 20 })
+    local bags, bank = { [12345] = 2 }, { [12345] = 3 }
+    env.C_Item = { GetItemCount = function(id, withBank) return (bags[id] or 0) + (withBank and bank[id] or 0) end }
+    local inbox = { { [1] = { 12345, 4 }, [3] = { 13446, 5 } }, {} }
+    env.ATTACHMENTS_MAX_RECEIVE = 12
+    env.GetInboxNumItems = function() return #inbox end
+    env.GetInboxItem = function(index, attachment)
+        local item = inbox[index][attachment]
+        if item then return "Item", item[1], 1, item[2] end
+    end
+    local vault = {}
+    env.LibStub = function(name)
+        if name == "LibSerialize" then
+            return { Serialize = function(_, v) vault[#vault + 1] = v; return "S" .. #vault end,
+                Deserialize = function(_, str)
+                    local k = tonumber(str:match("^S(%d+)$"))
+                    return k and vault[k] ~= nil, k and vault[k]
+                end }
+        end
+        local same = function(_, v) return v end
+        return { CompressDeflate = same, DecompressDeflate = same, EncodeForPrint = same, DecodeForPrint = same }
+    end
+    env.NaowhForever.Shared = { Decode = dofile("Tools/regression/load_decode.lua")(env, true) }
+    local boot = frames[#frames]
+    boot.script(boot, "PLAYER_LOGIN")
+    local made = #frames
+    S.Set("raidListOpen", "command")
+    S.Set("raidList", true)
+    Check(#frames == made and S.Get("raidListStored") == false, "opened only by command, with bank and mail apart off, it listens to nothing")
+    S.Set("raidListStored", true)
+    local events = frames[made + 1]
+    Check(events and events.events.MAIL_INBOX_UPDATE, "Yellow When in Bank or Mail listens to the mailbox")
+    Check(List.Need(List.Entries()[1]) == 1, "a preset line wants one")
+    List.Add(12345, 6)
+    local count = #List.Entries()
+    local entry = List.Entries()[count]
+    Check(List.Need(entry) == 6, "an added item keeps how many you want")
+    events.script(events, "MAIL_INBOX_UPDATE")
+    local carried, banked, mailed = List.Count(entry, List.Mail())
+    Check(carried == 2 and banked == 3 and mailed == 4, "bags, bank and mail are counted apart")
+    List.Add(12345, 8)
+    Check(#List.Entries() == count and List.Need(entry) == 8, "adding it again changes how many, not the list")
+    List.SetNeed(List.Entries()[1], 3)
+    Check(List.Need(List.Entries()[1]) == 3, "and a line's count can be changed")
+    Check(List.ReadNeed("5") == 5 and not List.ReadNeed("0") and not List.ReadNeed("2.5") and not List.ReadNeed("x")
+        and not List.ReadNeed("10000"), "a count is a whole number from 1 to 9999")
+    local text = List.Encode()
+    Check(text:find("^!NFRL1!"), "the shared list is marked as one")
+    Check(List.Entries()[1].mail == nil and List.Entries()[1].need == 3, "the mail count stays out of the lines")
+    local entries, name = List.Decode(text)
+    Check(name == "Raid Night" and #entries == count and entries[1].name == List.Entries()[1].name and entries[1].need == 3
+        and entries[count].item == 12345 and entries[count].need == 8, "and reads back line for line")
+    Check(List.Decode("hello") == nil and List.Decode("!NFRL1!S999") == nil, "anything else is not a list")
+    vault[#vault + 1] = { v = 1, entries = { { item = -1 }, { items = { 1, 2 } }, { item = 5, need = 0, name = "a|cff" },
+        "line", { items = { 7, "x" }, name = "Pots" } } }
+    entries, name = List.Decode("!NFRL1!S" .. #vault)
+    Check(name == "Shared List" and #entries == 2 and entries[1].item == 5 and entries[1].need == nil and entries[1].name == "acff"
+        and entries[2].items[1] == 7 and #entries[2].items == 1, "a damaged line is dropped, a bad count or name cleaned")
+    local saved = RT.Data().raidLists["Tester-Realm"]
+    Check(List.Store("raid night", entries) and #saved.lists == 1 and List.Entries() == entries and saved.mail[13446] == 5,
+        "an import with a list's name replaces its lines and keeps the mail count")
+    Check(List.ReadName("  Full |cffConsume  ") == "Full cffConsume" and List.ReadName("   ") == nil
+        and #List.ReadName(("x"):rep(40)) == List.LIST_NAME_MAX, "a list name is cleaned, trimmed and kept short")
+    Check(List.New("Pug Raid") and #saved.lists == 2 and saved.current == 2 and #List.Entries() == count - 1,
+        "a new list is picked and starts from the preset")
+    List.Add(13457, 2)
+    List.Pick(1)
+    Check(List.Entries() == entries and List.Find("PUG RAID") == 2 and List.Find("Other") == nil,
+        "each list keeps its own lines, found by name in any case")
+    List.Rename(1, "Full Consume")
+    Check(saved.lists[1].name == "Full Consume" and select(2, List.Lists()) == 1, "the picked list can be renamed")
+    vault[#vault + 1] = { v = 1, name = "Tank Night", entries = { { item = 9 } } }
+    entries, name = List.Decode("!NFRL1!S" .. #vault)
+    Check(name == "Tank Night" and List.Store(name, entries) and #saved.lists == 3 and saved.current == 3
+        and List.Entries()[1].item == 9, "an import with a new name is added as its own list")
+    List.Delete(3)
+    Check(#saved.lists == 2 and saved.current == 2 and saved.lists[2].name == "Pug Raid", "the picked list can be deleted")
+    List.New("Spare")
+    List.Pick(3)
+    List.Delete(2)
+    Check(#saved.lists == 2 and saved.current == 2 and saved.lists[2].name == "Spare",
+        "deleting a list above the picked one keeps the same list picked")
+    List.Delete(2)
+    for i = 2, 10 do List.New("List " .. i) end
+    Check(#saved.lists == 10 and not List.New("Eleven") and #saved.lists == 10, "ten lists at most")
+    for _ = 1, 9 do List.Delete(#saved.lists) end
+    List.Delete(1)
+    Check(#saved.lists == 1 and saved.current == 1 and saved.lists[1].name == "Full Consume", "the last list is never deleted")
+    RT.Data().raidLists["Old-Realm"] = { entries = { { item = 12345 } } }
+    env.NaowhForever.CharKey = function() return "Old-Realm" end
+    Check(List.Entries()[1].item == 12345 and RT.Data().raidLists["Old-Realm"].lists[1].name == "Raid Night"
+        and RT.Data().raidLists["Old-Realm"].entries == nil, "a list saved before named lists moves into a first one")
+    S.Set("raidListStored", false)
+    Check(next(events.events) == nil, "turned off, the mailbox is not read")
 end
 
 print(("test-raid-tools: %d checks passed"):format(checks))

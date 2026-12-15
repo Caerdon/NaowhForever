@@ -1,4 +1,4 @@
--- RaidList.lua: the raid shopping list: the consumables this character wants for raid night, counted in bags and bank, and when its window opens on its own.
+-- RaidList.lua: the raid shopping lists: each character's named lists of the consumables it wants and how many of each, counted in bags, bank and mail, shared as a string, and when its window opens on its own.
 local ns = _G.NaowhForever
 
 local RT = ns.RaidTools
@@ -51,11 +51,19 @@ local HEALER_TREE = { PALADIN = { true }, PRIEST = { true, true }, DRUID = { [3]
 local TANK_TREE = { WARRIOR = 3, PALADIN = 2 }
 local AGILITY_CLASS = { ROGUE = true, HUNTER = true, DRUID = true }
 local NO_WEAPON_BUFF = { HUNTER = true }
+local SHARE_PREFIX, SHARE_VERSION = "!NFRL1!", 1
+local SHARE_PATTERN = "^%s*" .. SHARE_PREFIX:gsub("!", "%%!") .. "(%S+)%s*$"
+local SHARE_LIMITS = { maxChars = 20000, maxBytes = 65536, maxDepth = 4, maxValues = 2000 }
+local MAX_ENTRIES, MAX_ITEMS, NAME_MAX = 30, 20, 60
+local MAX_ID, MAX_NEED = 2 ^ 31, 9999
+local MAX_LISTS, LIST_NAME_MAX = 10, 30
+local FIRST_LIST, SHARED_LIST = "Raid Night", "Shared List"
 
 local events
 local inRaid, resting = false, false
 
 local RaidList = {
+    LIST_NAME_MAX = LIST_NAME_MAX,
     OPEN = { { raid = "When I Join a Raid", city = "When I Enter a City or Town", command = "Only with /nf raidlist" },
         { "raid", "city", "command" } },
 }
@@ -98,21 +106,72 @@ end
 local function Char(save)
     local lists = RT.Data().raidLists
     local key = ns.CharKey(lists)
-    local list = lists[key]
-    if not list then
-        list = { entries = Preset() }
+    local char = lists[key]
+    if not char then
+        char = { lists = { { name = FIRST_LIST, entries = Preset() } }, current = 1 }
         -- Talents can be unreadable early in a login; a preset built then is kept only once it is edited.
-        if save or RT.TalentTree() then lists[key] = list end
+        if save or RT.TalentTree() then lists[key] = char end
+    elseif char.entries then
+        char.lists, char.current, char.entries = { { name = FIRST_LIST, entries = char.entries } }, 1, nil
     end
-    return list
+    return char
+end
+
+local function Current(save)
+    local char = Char(save)
+    return char.lists[char.current]
 end
 
 function RaidList.Entries()
-    return Char().entries
+    return Current().entries
+end
+
+function RaidList.Lists()
+    local char = Char()
+    return char.lists, char.current
+end
+
+function RaidList.ReadName(text)
+    local name = ns.Shared.Decode.Text(text, LIST_NAME_MAX)
+    if name and name ~= "" then return name end
+end
+
+function RaidList.Find(name)
+    for index, list in ipairs(Char().lists) do
+        if list.name:lower() == name:lower() then return index end
+    end
+end
+
+function RaidList.Pick(index)
+    Char(true).current = index
+    RT.Fire("RaidListChanged")
+end
+
+function RaidList.New(name, entries)
+    local char = Char(true)
+    if #char.lists >= MAX_LISTS then return false end
+    char.lists[#char.lists + 1] = { name = name, entries = entries or Preset() }
+    char.current = #char.lists
+    RT.Fire("RaidListChanged")
+    return true
+end
+
+function RaidList.Rename(index, name)
+    Char(true).lists[index].name = name
+    RT.Fire("RaidListChanged")
+end
+
+function RaidList.Delete(index)
+    local char = Char(true)
+    if #char.lists == 1 then return end
+    table.remove(char.lists, index)
+    if char.current > index then char.current = char.current - 1 end
+    char.current = math.min(char.current, #char.lists)
+    RT.Fire("RaidListChanged")
 end
 
 function RaidList.ResetToPreset()
-    Char(true).entries = Preset()
+    Current(true).entries = Preset()
     RT.Fire("RaidListChanged")
 end
 
@@ -120,23 +179,115 @@ function RaidList.Items(entry)
     return entry.items or { entry.item }
 end
 
-function RaidList.Count(entry)
-    local count = 0
-    for _, id in ipairs(RaidList.Items(entry)) do count = count + C_Item.GetItemCount(id, true) end
-    return count
+function RaidList.Need(entry)
+    return entry.need or 1
 end
 
-function RaidList.Add(id)
-    local list = Char(true).entries
-    for _, entry in ipairs(list) do
-        if entry.item == id then return end
+function RaidList.ReadNeed(value)
+    local need = tonumber(value)
+    if need and need >= 1 and need <= MAX_NEED and need == math.floor(need) then return need end
+end
+
+function RaidList.Mail()
+    return Char().mail
+end
+
+function RaidList.Count(entry, mail)
+    local bags, bank, mailed = 0, 0, 0
+    for _, id in ipairs(RaidList.Items(entry)) do
+        local carried = C_Item.GetItemCount(id)
+        bags = bags + carried
+        bank = bank + C_Item.GetItemCount(id, true) - carried
+        mailed = mailed + (mail and mail[id] or 0)
     end
-    list[#list + 1] = { item = id }
+    return bags, bank, mailed
+end
+
+function RaidList.Add(id, need)
+    local list = Current(true).entries
+    for _, entry in ipairs(list) do
+        if entry.item == id then
+            entry.need = need
+            return RT.Fire("RaidListChanged")
+        end
+    end
+    list[#list + 1] = { item = id, need = need }
+    RT.Fire("RaidListChanged")
+end
+
+function RaidList.SetNeed(entry, need)
+    entry.need = need
     RT.Fire("RaidListChanged")
 end
 
 function RaidList.Remove(index)
-    table.remove(Char(true).entries, index)
+    table.remove(Current(true).entries, index)
+    RT.Fire("RaidListChanged")
+end
+
+function RaidList.Encode()
+    local entries = {}
+    local list = Current()
+    for i, entry in ipairs(list.entries) do
+        entries[i] = { name = entry.name, item = entry.item, items = entry.items, need = entry.need }
+    end
+    local LS, LD = LibStub("LibSerialize"), LibStub("LibDeflate")
+    local data = { v = SHARE_VERSION, name = list.name, entries = entries }
+    return SHARE_PREFIX .. LD:EncodeForPrint(LD:CompressDeflate(LS:Serialize(data)))
+end
+
+local function ValidID(id)
+    return type(id) == "number" and id > 0 and id < MAX_ID and id == math.floor(id)
+end
+
+local function ReadEntry(data)
+    if type(data) ~= "table" then return end
+    local entry = { need = RaidList.ReadNeed(data.need), name = ns.Shared.Decode.Text(data.name, NAME_MAX) }
+    if entry.name == "" then entry.name = nil end
+    if type(data.items) == "table" then
+        local items = {}
+        for i = 1, math.min(#data.items, MAX_ITEMS) do
+            if ValidID(data.items[i]) then items[#items + 1] = data.items[i] end
+        end
+        if not (items[1] and entry.name) then return end
+        entry.items = items
+    elseif ValidID(data.item) then
+        entry.item = data.item
+    else
+        return
+    end
+    return entry
+end
+
+function RaidList.Decode(text)
+    local body = type(text) == "string" and text:match(SHARE_PATTERN)
+    local data = body and ns.Shared.Decode.String(body, SHARE_LIMITS)
+    if type(data) ~= "table" or data.v ~= SHARE_VERSION or type(data.entries) ~= "table" then return end
+    local entries = {}
+    for i = 1, math.min(#data.entries, MAX_ENTRIES) do
+        entries[#entries + 1] = ReadEntry(data.entries[i])
+    end
+    if entries[1] then return entries, RaidList.ReadName(data.name) or SHARED_LIST end
+end
+
+function RaidList.Store(name, entries)
+    local index = RaidList.Find(name)
+    if not index then return RaidList.New(name, entries) end
+    local char = Char(true)
+    char.lists[index].entries, char.current = entries, index
+    RT.Fire("RaidListChanged")
+    return true
+end
+
+local function ScanMail()
+    local mail = {}
+    for index = 1, GetInboxNumItems() do
+        for attachment = 1, ATTACHMENTS_MAX_RECEIVE do
+            local _, id, _, count = GetInboxItem(index, attachment)
+            if id then mail[id] = (mail[id] or 0) + count end
+        end
+    end
+    Char(true).mail = mail
     RT.Fire("RaidListChanged")
 end
 
@@ -153,15 +304,21 @@ local function OnResting()
 end
 
 local function OnEvent(_, event)
-    if event == "GROUP_ROSTER_UPDATE" then OnRoster() else OnResting() end
+    if event == "MAIL_INBOX_UPDATE" then
+        ScanMail()
+    elseif event == "GROUP_ROSTER_UPDATE" then
+        OnRoster()
+    else
+        OnResting()
+    end
 end
 
 local function Apply()
     if S.Get("raidListOpen") == "time" then return S.Set("raidListOpen", "raid") end
     if events then events:UnregisterAllEvents() end
     if not RaidList.On() then return end
-    local open = S.Get("raidListOpen")
-    if (open == "raid" or open == "city") and not events then
+    local open, stored = S.Get("raidListOpen"), S.Get("raidListStored")
+    if (open == "raid" or open == "city" or stored) and not events then
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
     end
@@ -173,6 +330,7 @@ local function Apply()
         events:RegisterEvent("PLAYER_UPDATE_RESTING")
         events:RegisterEvent("PLAYER_ENTERING_WORLD")
     end
+    if stored then events:RegisterEvent("MAIL_INBOX_UPDATE") end
 end
 
 local function OnSet(key)
