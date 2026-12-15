@@ -604,7 +604,9 @@ Case("a raid starts no run, its kills are no splits, and entering one leaves the
     local w = Fixture()
     w.here = 3
     w.Enter()
+    assert(not w.Runs.Cleared("OnyxiasLair"), "a raid is not cleared before its bosses die")
     w.Kill(1084, 300)
+    assert(w.Runs.Cleared("OnyxiasLair"), "but is once each of them has died in this visit")
     assert(w.Runs.Open() == nil and w.account.journalRuns == nil, "no run in a raid")
     assert(not w.Listening("PARTY_KILL"), "nothing listened to in a raid")
     assert(w.account.journalKills[1084].n == 1, "the kill log still counts the raid boss")

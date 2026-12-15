@@ -1265,7 +1265,8 @@ in the pull request it opens.
 - A dungeon with no quests for you counts as done, for the name's check and Hide Completed, once you
   have finished a run of each wing that has a numbered boss (`Runs.Cleared`). That is kept apart in `journalCleared` because the runs
   themselves drop out past `KEEP`; runs finished before it existed are found among the kept
-  runs and recorded there. Nothing is recorded while the Run Panel is off.
+  runs and recorded there. Nothing is recorded while the Run Panel is off. A raid opens no run: a wing
+  is recorded once each of its numbered bosses has died since you entered (`Kills.ThisRun`).
 - Find Group shows only while the Group Finder module is on. It opens that module's Browse searching the
   dungeon's activity, matched as the Group Finder matches its listings: by name, else by the instance's
   map ID, so Forever's Stormwind Stockade is the Journal's Stockade. A dungeon with no activity in the

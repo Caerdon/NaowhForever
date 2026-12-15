@@ -159,8 +159,22 @@ local function Finish(dungeon, now)
     return false
 end
 
+local function MarkRaid(dungeon)
+    for i, wing in ipairs(dungeon.wings) do
+        local all = false
+        for _, boss in ipairs(wing.bosses) do
+            if Counts(boss) then
+                all = Kills.ThisRun(boss)
+                if not all then break end
+            end
+        end
+        if all then MarkCleared(dungeon.key, i) end
+    end
+end
+
 local function OnKill(boss, now, dungeon)
-    if not (On() and dungeon) or dungeon.raid then return end
+    if not (On() and dungeon) then return end
+    if dungeon.raid then return MarkRaid(dungeon) end
     local start = Kills.RunStart()
     if not start then return end
     if not open or open.ended or open.start ~= start then Begin(dungeon, start, start == now) end
