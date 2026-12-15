@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 2.1.6
+
+### Added
+- BiS: Hide Gear Needing Other Professions (/nf > Character & Gear > BiS List > Lists) drops gear
+  like Engineering goggles when you don't have the profession.
+- Loot Feed: Quest Border Color and Quest Border Brightness change the quest item border's look.
+  Find them under Quest Item Border in /nf > Bags, Loot & Mail > Loot > Loot Feed.
+- Loot Feed: click the Gold per Hour Box to see every item you looted this session, with Start/Stop
+  and Reset buttons. Turn the box on in /nf > Bags, Loot & Mail > Loot > Loot Feed.
+- Loot Feed: Start Manually makes gold per hour wait until you start it. Find it under Gold per Hour
+  Box in /nf > Bags, Loot & Mail > Loot > Loot Feed.
+- Loot Feed: Keep Session After Logout carries your gold per hour session over to your next login.
+  Find it under Gold per Hour Box in /nf > Bags, Loot & Mail > Loot > Loot Feed.
+
+### Changed
+- Loot Feed: the gold per hour session is no longer lost on a /reload.
+
+### Fixed
+- Raid Cooldowns: a cooldown another player shares now shows in combat even when their name is
+  hidden, their talent wasn't read, or they joined mid-fight, and the list stays up after a reload
+  in combat.
 
 ## 2.1.5
 
