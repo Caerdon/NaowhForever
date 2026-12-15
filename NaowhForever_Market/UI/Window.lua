@@ -49,17 +49,18 @@ local AUCTION_PAGES = {
 }
 local FULL_AFTER = { "farm", "prices", "reagents", "ledger", "writs", "groups" }
 
-local window, body, tabs, fullTabs, ticker, freeStop
+local window, body, tabs, fullTabs, fullPages, ticker, freeStop
 local dockedTo, dockGap, dockPicked, dockClosed
 local covering, coverAside
 local shown, fullShown = "farm", "buy"
 local holders = {}
 
 Market.Pages = {}
-local Window = { PAGES = PAGES }
+local Window = { PAGES = PAGES, AUCTION_PAGES = AUCTION_PAGES }
 Market.Window = Window
 
 function Window.Listed(page)
+    if S.Get("hiddenTabs")[page.key] then return false end
     return not page.orders or Market.Orders.On()
 end
 
@@ -256,24 +257,28 @@ local function Build()
 end
 
 local function BuildFullTabs()
-    local pages = {}
+    fullPages = {}
     for _, page in ipairs(AUCTION_PAGES) do
-        if not page.shopping or (ns.Professions and ns.Professions.Shopping) then pages[#pages + 1] = page end
+        if not page.shopping or (ns.Professions and ns.Professions.Shopping) then fullPages[#fullPages + 1] = page end
     end
     for _, key in ipairs(FULL_AFTER) do
         for _, page in ipairs(PAGES) do
-            if page.key == key then pages[#pages + 1] = page end
+            if page.key == key then fullPages[#fullPages + 1] = page end
         end
     end
-    fullTabs = Market.Tabs.Build(window, FullTabsWidth, pages, ShowPage)
+    fullTabs = Market.Tabs.Build(window, FullTabsWidth, fullPages, ShowPage)
     fullTabs:SetPoint("BOTTOMLEFT", PAD, TABS_BOTTOM)
 end
 
 local function Fallback(key)
-    for _, entry in ipairs(PAGES) do
-        if entry.key == key and not Window.Listed(entry) then return PAGES[1].key end
+    local first
+    for _, entry in ipairs(covering and fullPages or PAGES) do
+        if Window.Listed(entry) then
+            if entry.key == key then return key end
+            first = first or entry.key
+        end
     end
-    return key
+    return first or key
 end
 
 local function Present(page)
@@ -382,7 +387,7 @@ function Window.Shown()
 end
 
 S.OnChange(function(key)
-    if key == "cratesWrits" and Window.Shown() then ShowPage(Fallback(shown)) end
+    if (key == "cratesWrits" or key == "hiddenTabs") and Window.Shown() then ShowPage(Fallback(shown)) end
 end)
 
 function Window.Refresh()

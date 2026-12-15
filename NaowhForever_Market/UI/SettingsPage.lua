@@ -5,8 +5,8 @@ local Market = ns.Market
 local S = Market.Settings
 local Settings = ns.Shared.Settings
 
-local ORDER_AUCTIONEER, ORDER_SELLING, ORDER_AUCTIONS, ORDER_BAGS, ORDER_PRICES, ORDER_WATCH, ORDER_UPGRADES =
-    5, 10, 15, 20, 30, 40, 45
+local ORDER_AUCTIONEER, ORDER_TABS, ORDER_SELLING, ORDER_AUCTIONS, ORDER_BAGS, ORDER_PRICES, ORDER_WATCH, ORDER_UPGRADES =
+    5, 7, 10, 15, 20, 30, 40, 45
 local ORDER_ORDERS, ORDER_SNIPER, ORDER_LEDGER, ORDER_KEYS = 47, 48, 50, 80
 local TEXT_OFF = ns.L("Turn on The Market")
 local TEXT_PROFESSIONS_OFF = "Turn on Professions"
@@ -170,6 +170,25 @@ local function PriceRows()
     return rows
 end
 
+local function TabRow(page)
+    return { key = "hiddenTabs", field = page.key, label = page.label, toggle = true, needs = On, why = Why,
+        help = "Shows this tab in The Market, beside and over the auction house.",
+        get = function() return not S.Get("hiddenTabs")[page.key] end,
+        set = function(v)
+            local hidden = {}
+            for k in pairs(S.Get("hiddenTabs")) do hidden[k] = true end
+            hidden[page.key] = not v or nil
+            S.Set("hiddenTabs", hidden)
+        end }
+end
+
+local function TabRows()
+    local rows = {}
+    for _, page in ipairs(Market.Window.AUCTION_PAGES) do rows[#rows + 1] = TabRow(page) end
+    for _, page in ipairs(Market.Window.PAGES) do rows[#rows + 1] = TabRow(page) end
+    return rows
+end
+
 local function DurationSummary(store)
     return ns.L(DURATIONS[1][store.Get("duration")] or DURATIONS[1][1])
 end
@@ -184,6 +203,13 @@ page:Card({
         { key = "fullWindow", label = "Full Window", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "The Market opens as one big window in place of Blizzard's auction house." },
     },
+})
+
+page:Card({
+    id = "tabs", name = "Tabs", order = ORDER_TABS,
+    help = "Which of The Market's tabs show.",
+    search = "hide tab buy sell auctions shopping farm price graph reagents ledger writs groups",
+    rows = TabRows,
 })
 
 page:Card({

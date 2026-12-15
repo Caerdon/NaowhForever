@@ -379,7 +379,8 @@ end
 
 local function OnSetting(key)
     if key == "enabled" or key == "postKeys" or key == "fullWindow" then Apply() end
-    if key == "cratesWrits" then StyleRow() end
+    if key == "cratesWrits" or key == "hiddenTabs" then StyleRow() end
+    if key == "hiddenTabs" then Dock.Refresh() end
 end
 
 S.OnChange(OnSetting)

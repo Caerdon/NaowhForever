@@ -63,7 +63,7 @@ end
 local placed, moves, freeStops = 0, {}, 0
 local ordersOn = false
 local settingChanged
-local bars, tabBars, settings, closes, scans, escapes = {}, {}, { postKeys = false }, 0, 0, 0
+local bars, tabBars, settings, closes, scans, escapes = {}, {}, { postKeys = false, hiddenTabs = {} }, 0, 0, 0
 local ns = {
     THEME = { muted = {} },
     L = function(text) return text end,
@@ -313,7 +313,23 @@ Window.Open("writs")
 ordersOn = false
 settingChanged("cratesWrits")
 check("turned off while Writs shows, the window moves to Farm", Pages.farm.shown and not Pages.writs.shown)
+settings.hiddenTabs = { farm = true }
+check("a tab hidden in the settings is not listed", not Window.Listed(Window.PAGES[1])
+    and Window.Listed(Window.PAGES[2]))
+settingChanged("hiddenTabs")
+check("hidden while it shows, the window moves to the first tab still listed", Pages.reagents.shown
+    and not Pages.farm.shown)
 window:Hide()
+Window.Open("farm")
+check("and a hidden tab does not open", Pages.reagents.shown and not Pages.farm.shown)
+window:Hide()
+Window.Cover(ah, function() asides = asides + 1 end)
+settings.hiddenTabs = { sell = true }
+settingChanged("hiddenTabs")
+check("over the auction house, a hidden page moves to the first tab still listed", Pages.buy.shown
+    and not Pages.sell.shown)
+settings.hiddenTabs = {}
+Window.Uncover()
 
 Window.DockTo(ah, "reagents", 4, OnPick, OnClose)
 local closedBefore = closed
