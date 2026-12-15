@@ -2232,6 +2232,7 @@ NaowhForever_QoL/
 - The window gets its size back after its close animation finishes, so it never flashes on the way out.
 - A Spacing of -1 lets neighbouring lines share one border.
 - Quest Item Border uses the bag slot's `C_Container.GetContainerItemQuestInfo`, as the bags do: a quest it starts and you have not taken gets the !, any other quest item the border. The item may not be in the bags yet when its loot line arrives, so lines read it again once the bags settle; an item not found in the bags is marked from its Quest item class alone. The quest mark takes the quality border's place, as in the bags.
+- Quest Border Color desaturates the mark before tinting it, so any color comes out true rather than mixed with the gold. Brightness over 100% shows an additive (ADD blend) copy of the mark at the extra alpha.
 
 ### Loot Rolls
 - Everything comes from the game's loot history (`LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`): it already sorts the rolls (Need, then Greed, then Pass, then those still choosing) and names the leader and the winner. The combat log is closed on Forever and chat roll lines are worded per language, so neither is read.

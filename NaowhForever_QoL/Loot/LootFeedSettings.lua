@@ -18,6 +18,8 @@ local GPH_SIZE, GPH_RGB, GPH_GAP = LF.GPH_SIZE, LF.GPH_RGB, LF.GPH_GAP
 local VALUE_INSET, COIN_GAP, PAIR_GAP = LF.VALUE_INSET, LF.COIN_GAP, LF.PAIR_GAP
 local ROUND = ns.QoLConstants.ROUND
 local DISPLAY_TIME_RANGE = { 0.5, 10, 0.5 }
+local BRIGHTNESS_RANGE = { 100, 200, 10 }
+local QUEST_GOLD = { r = 1, g = 0.82, b = 0 }
 
 local TEXT_COINS = LF.TEXT_COINS
 local TEXT_FADES = ns.L("Each line fades out after %ss.")
@@ -390,7 +392,7 @@ local function PaintPreview(preview, state)
     end
     local cloth = S.Get("lootFeedBank") and SAMPLE_CLOTH_BANK or SAMPLE_CLOTH_BAGS
     Look.Fill(samples[2], CLOTH_ICON, Look.SampleName(SAMPLE_CLOTH_NAME), nil, cloth, values and SAMPLE_CLOTH or nil,
-        Enum.ItemQuality.Common)
+        Enum.ItemQuality.Common, LF.QUEST_BORDER)
     shown[#shown + 1] = samples[2]
     Look.Fill(samples[1], PANTS_ICON, Look.SampleName(SAMPLE_PANTS_NAME), nil, SAMPLE_PANTS_BAGS,
         values and SAMPLE_PANTS or nil, Enum.ItemQuality.Uncommon)
@@ -521,5 +523,15 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "Edges each item's icon in its quality color." },
         { key = "lootFeedQuestBorder", label = "Quest Item Border", toggle = true,
           help = "Marks quest items like your bags do, with a ! on items that start a quest." },
+        { key = "lootFeedQuestBorderColor", label = "Quest Border Color", colour = true, needs = "lootFeedQuestBorder",
+          get = function()
+              local c = S.Get("lootFeedQuestBorderColor") or QUEST_GOLD
+              return c.r, c.g, c.b, 1
+          end,
+          set = function(r, g, b) S.Set("lootFeedQuestBorderColor", { r = r, g = g, b = b }) end,
+          help = "Keeps the game's gold until you pick one." },
+        { key = "lootFeedQuestBorderBrightness", label = "Quest Border Brightness", slider = BRIGHTNESS_RANGE, unit = "%",
+          scale = ns.Shared.Style.PERCENT_SCALE, needs = "lootFeedQuestBorder",
+          help = "Above 100% the border glows brighter, like the one in the game's loot window." },
     },
 })

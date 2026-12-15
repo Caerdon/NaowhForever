@@ -31,6 +31,9 @@ function methods:GetParent() return self.parent end
 function methods:SetText(t) self.text = t end
 function methods:SetColor(r, g, b) self.color = { r, g, b } end
 function methods:SetTexture(t) self.texture = t end
+function methods:SetDesaturated(on) self.desaturated = on end
+function methods:SetVertexColor(r, g, b) self.tint = { r, g, b } end
+function methods:SetAlpha(a) self.alpha = a end
 function methods:CreateTexture() return New("Texture", self) end
 function methods:CreateFontString() return New("FontString", self) end
 function methods:CreateAnimationGroup() return New("AnimationGroup", self) end
@@ -40,7 +43,8 @@ local defaults = { enabled = true, lootFeed = true, lootFeedMoney = true, lootFe
     lootFeedQuest = true, lootFeedRep = false, lootFeedCount = 6, lootFeedFade = 5, lootFeedStyle = "dark",
     lootFeedGlow = false, lootFeedValue = true, lootFeedBank = true, lootFeedPrice = "vendor", lootFeedGPH = false,
     hideLootWindow = false, fastLoot = false, lootFeedWidth = 340, lootFeedHeight = 36, lootFeedSpacing = -1,
-    lootFeedGrowth = "up", lootFeedFont = "", lootFeedFontSize = 13 }
+    lootFeedGrowth = "up", lootFeedFont = "", lootFeedFontSize = 13, lootFeedQuestBorderColor = false,
+    lootFeedQuestBorderBrightness = 1 }
 local S = { Get = function(k) return defaults[k] end, Set = function(k, v) defaults[k] = v end }
 
 local THEME = { fg = { r = 1, g = 1, b = 1 }, muted = { r = 0.6, g = 0.6, b = 0.6 },
@@ -379,6 +383,17 @@ check("the line loaded before the switch is marked then too",
 questInfo[6].isActive = true
 Settle()
 check("a quest already taken shows the border", Line(LATE).questMark.texture == QUEST_BORDER)
+
+local mark, glow = Line(LATE).questMark, Line(LATE).questGlow
+check("by default the mark keeps the game's gold, with no glow over it",
+    not mark.desaturated and mark.tint[1] == 1 and mark.tint[3] == 1 and not glow.shown)
+S.Set("lootFeedQuestBorderColor", { r = 0, g = 1, b = 0 })
+check("a picked color tints the mark from grey", mark.desaturated and mark.tint[1] == 0 and mark.tint[2] == 1)
+S.Set("lootFeedQuestBorderBrightness", 1.6)
+check("brightness over 100% lays the same mark over it at the extra alpha",
+    glow.shown and glow.texture == mark.texture and math.abs(glow.alpha - 0.6) < 1e-9 and glow.desaturated)
+S.Set("lootFeedQuestBorderBrightness", 1)
+check("and takes it away at 100%", not glow.shown)
 
 S.Set("lootFeedQuestBorder", false)
 check("turning it off takes the marks away", not Line(LATE).questMark.shown and not objective.questMark.shown)

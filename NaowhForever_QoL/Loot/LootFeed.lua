@@ -20,6 +20,7 @@ local DARK_BG = { r = 0.05, g = 0.05, b = 0.06 }
 local LIGHT_BG = { r = 0.32, g = 0.23, b = 0.14 }
 local LIGHT_EDGE = { r = 0.12, g = 0.08, b = 0.04 }
 local GLOW = { r = 1, g = 0.8, b = 0.3 }
+local WHITE = { r = 1, g = 1, b = 1 }
 local GPH_RGB = { r = 1, g = 0.82, b = 0 }
 local ICON_CROP_LOW, ICON_CROP_HIGH = ns.QoLConstants.ICON_CROP, ns.QoLConstants.ICON_CROP_HIGH
 local ICON_INSET = 1
@@ -130,6 +131,9 @@ function Look.NewRow(parent)
     row.qualityBorder._frame:SetAllPoints(row.icon)
     row.questMark = row:CreateTexture(nil, "ARTWORK", nil, 1)
     row.questMark:SetAllPoints(row.icon)
+    row.questGlow = row:CreateTexture(nil, "ARTWORK", nil, 2)
+    row.questGlow:SetAllPoints(row.icon)
+    row.questGlow:SetBlendMode("ADD")
 
     row.bags = ns.Font(row, BAGS_SIZE, "OUTLINE")
     row.bags:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMLEFT", BAGS_INSET, BAGS_INSET)
@@ -168,10 +172,24 @@ function Look.QualityBorder(row)
     end
 end
 
+local function PaintMark(mark, texture, color)
+    mark:SetTexture(texture)
+    mark:SetDesaturated(color and true or false)
+    local tint = color or WHITE
+    mark:SetVertexColor(tint.r, tint.g, tint.b)
+end
+
 function Look.QuestMark(row)
     local texture = S.Get("lootFeedQuestBorder") and row.questTexture
-    if texture then row.questMark:SetTexture(texture) end
+    local extra = texture and S.Get("lootFeedQuestBorderBrightness") - 1 or 0
+    if texture then
+        local color = S.Get("lootFeedQuestBorderColor")
+        PaintMark(row.questMark, texture, color)
+        PaintMark(row.questGlow, texture, color)
+        row.questGlow:SetAlpha(extra)
+    end
     row.questMark:SetShown(texture and true or false)
+    row.questGlow:SetShown(extra > 0)
 end
 
 function Look.StyleRow(row)
@@ -280,7 +298,7 @@ end
 
 ns.LootFeed = {
     Look = Look, On = On, CountSize = CountSize,
-    COIN_ICON = COIN_ICON, PANTS_ICON = PANTS_ICON, TEXT_COINS = TEXT_COINS,
+    COIN_ICON = COIN_ICON, PANTS_ICON = PANTS_ICON, TEXT_COINS = TEXT_COINS, QUEST_BORDER = QUEST_BORDER,
     SAMPLE_COINS = SAMPLE_COINS, SAMPLE_PANTS = SAMPLE_PANTS, SAMPLE_PANTS_BAGS = SAMPLE_PANTS_BAGS,
     SAMPLE_PANTS_NAME = SAMPLE_PANTS_NAME,
     GPH_SIZE = GPH_SIZE, GPH_RGB = GPH_RGB, GPH_GAP = GPH_GAP,
