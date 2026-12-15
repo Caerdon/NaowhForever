@@ -298,7 +298,11 @@ Other modules call in through `ns`: `ns.IsBisItem` (the Journal, Bag Space, the 
   gear is worth are read once a frame: a
   bag paints every slot in one go, EllesmereUI and Baganator one slot per call. On EllesmereUI's
   buttons its BoE word puts our star after it, Pawn's arrow our item level before it, and its own
-  item level hides while ours stands in for it. A level shows
+  item level hides while ours stands in for it. The rank and the level share the bottom line; where
+  the slot is too narrow for both (EllesmereUI's 34px slots fit a star but not a `#4` beside a `40`),
+  one goes up a line, measured on every paint since the slot size and the texts change. The rank goes
+  up, unless Forever's mark or the gear-set hanger holds the top left and no upgrade arrow holds the
+  top right: then the level does. A slot that small has no room for three rows. A level shows
   on gear only, in its quality's colour (gold for common and poor) so it never reads as a stack count.
 - Other Specs on Tooltips (`bisTooltipSpecs`, off by default) adds a line of every other spec's rank
   for the item on its Pre-raid BiS (`preRaid` in `NaowhForever_BiSData/BiS.lua`, the level-60 lists' votes): the

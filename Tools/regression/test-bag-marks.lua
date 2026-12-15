@@ -40,7 +40,13 @@ local METHODS = {
     SetAlpha = function(f, alpha) f.alpha = alpha end,
     GetFrameLevel = function() return 1 end,
     GetHeight = function() return 37 end,
-    SetPoint = function(f, point, relative) f.points[point] = relative end,
+    GetWidth = function(f) return rawget(f, "width") or 37 end,
+    GetStringWidth = function(f) return rawget(f, "measured") or 0 end,
+    GetStringHeight = function(f) return (rawget(f, "text") or "") ~= "" and 13 or 0 end,
+    SetPoint = function(f, point, relative, a, _, c)
+        f.points[point] = relative
+        f.y = type(relative) == "number" and a or c
+    end,
     SetAllPoints = function(f, relative) f.points.ALL = relative end,
     ClearAllPoints = function(f) for k in pairs(f.points) do f.points[k] = nil end end,
     CreateTexture = function(f) return Frame(f) end,
@@ -264,7 +270,7 @@ local function EllesmereButton()
     local button = Frame()
     button._textOverlay, button.ItemLevelText, button.BindTypeText = Frame(button), Frame(button), Frame(button)
     button.UpgradeIcon = Frame(button)
-    button.UpgradeIcon.shown = false
+    button.UpgradeIcon.shown, button.UpgradeIcon.width = false, 16
     return button
 end
 local paint = state.overlays.NaowhForever
@@ -288,6 +294,56 @@ eHelm.UpgradeIcon.shown = false
 paint(eHelm, data)
 check("without them, the corners of every slot of ours", mark.rank.points.BOTTOMLEFT ~= nil
     and mark.level.points.BOTTOMRIGHT ~= nil and mark.rank.points.LEFT == nil)
+
+-- A slot too narrow for the rank and the level side by side: one of them goes up a line, the
+-- rank unless a mark holds the top left and nothing holds the top right.
+local LINE = 2
+local UP = LINE + 13
+eHelm.width = 34
+mark.rank.measured, mark.level.measured = 16, 15
+ns.Shared.ForeverNew.items[101] = nil
+paint(eHelm, data)
+check("on its 34px slot, a #4 and a 40 do not fit: the rank goes up a line, the level stays",
+    mark.rank.points.BOTTOMLEFT ~= nil and mark.rank.y == UP and mark.level.y == LINE)
+ns.Shared.ForeverNew.items[101] = true
+paint(eHelm, data)
+check("Forever's mark in the top left: the level goes up instead, the rank stays",
+    mark.rank.y == LINE and mark.level.points.BOTTOMRIGHT ~= nil and mark.level.y == UP)
+eHelm.UpgradeIcon.shown = true
+paint(eHelm, data)
+check("Pawn's arrow beside the level: the rank goes up, the level stays by the arrow",
+    mark.rank.y == UP and mark.level.points.RIGHT == eHelm.UpgradeIcon)
+eHelm.UpgradeIcon.shown = false
+eHelm.BindTypeText.text, eHelm.BindTypeText.measured = "BoE", 18
+mark.rank.measured = 8
+paint(eHelm, data)
+check("a star that fits alone, but not after its BoE word: up a line, not after the word",
+    mark.rank.points.LEFT == nil and mark.rank.y == UP and mark.level.y == LINE)
+LEVELS.link1, mark.level.measured = nil, 0
+mark.rank.measured = 16
+paint(eHelm, data)
+check("no level yet: a #4 after its BoE word still goes up by its own height", mark.rank.y == UP)
+LEVELS.link1 = 30
+eHelm.BindTypeText.text = ""
+mark.rank.measured, mark.level.measured = 8, 15
+paint(eHelm, data)
+check("without the word the star fits: back on the bottom line", mark.rank.y == LINE and mark.level.y == LINE)
+eHelm.width, mark.rank.measured, mark.level.measured = nil, nil, nil
+bagFrame.items[1].width = 34
+helm.rank.measured, helm.level.measured = 16, 15
+bagFrame:UpdateItems()
+check("the same in the game's bags", helm.level.y == UP and helm.rank.y == LINE)
+bagFrame.items[1].width = nil
+bagFrame:UpdateItems()
+check("and on a wider slot both share the bottom line", helm.rank.y == LINE and helm.level.y == LINE)
+RANK[102] = 4
+bagFrame.items[2].width = 34
+chest.rank.measured, chest.level.measured = 16, 15
+bagFrame:UpdateItems()
+check("an upgrade's arrow in the top right: the rank goes up", chest.rank.y == UP and chest.level.y == LINE)
+RANK[102], bagFrame.items[2].width, chest.rank.measured, chest.level.measured = nil, nil, nil, nil
+helm.rank.measured, helm.level.measured = nil, nil
+bagFrame:UpdateItems()
 S.Set("bisBagLevels", false)
 bagFrame:UpdateItems()
 paint(eHelm, data)
@@ -360,6 +416,11 @@ local bOther = Frame()
 local bOtherHold = widget.onInit(bOther)
 widget.onUpdate(bOtherHold, { itemID = 102, itemLink = "link2" })
 check("another character's icon, with no bag, still shows the marks", SetOn(bOtherHold).up.shown == true)
+bHelm.width, bHelmHold.width = 34, 37
+bHelmSet.rank.measured, bHelmSet.level.measured = 16, 15
+widget.onUpdate(bHelmHold, { itemID = 101, itemLink = "link1" })
+check("measured on the button, not its corner frame: a 34px slot lifts one", bHelmSet.level.y == UP)
+bHelm.width, bHelmHold.width, bHelmSet.rank.measured, bHelmSet.level.measured = nil, nil, nil, nil
 local bDetails = { itemID = 101, itemLink = "link1" }
 Measure(check)("a Baganator slot painted", 1, function() widget.onUpdate(bHelmHold, bDetails) end)
 
@@ -391,6 +452,13 @@ check("its gear shows the level, the star and Forever's mark", nHelmSet.level.te
     and nHelmSet.rank.text ~= "" and nHelmSet.forever.shown == true and nHelmSet.up.shown == false)
 check("the upgrade arrow on gear better than what you wear", nChestSet.up.shown == true
     and nChestSet.level.text == 25)
+nHelm.width, nHelmSet.rank.measured, nHelmSet.level.measured = 34, 16, 15
+hook(nHelm)
+check("on a 34px Bagnon slot one goes up a line", nHelmSet.level.y == UP)
+nHelm.width = nil
+hook(nHelm)
+check("on its usual 37px both share the bottom line", nHelmSet.level.y == LINE and nHelmSet.rank.y == LINE)
+nHelmSet.rank.measured, nHelmSet.level.measured = nil, nil
 nChest.info = { }
 hook(nChest)
 check("a slot emptied: its marks hide", nChestSet.shown == false)

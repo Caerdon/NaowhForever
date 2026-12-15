@@ -20,6 +20,7 @@ local BAGANATOR_CORNER = { corner = "top_left", priority = 1 }
 local PLAIN_QUALITY = 1
 local PLAIN_LEVEL_RGB = { r = 1, g = 0.82, b = 0 }
 local BIND_GAP = 1
+local RANK_GAP = 2
 local FOREVER_KIND = B.C.FOREVER_KIND
 local SETTINGS = { enabled = true, bis = true, bisBagMarks = true, bisSetMarks = true }
 
@@ -90,32 +91,45 @@ local function Paint(set, id, link)
     return shown
 end
 
+local function Place(set, width, bind, arrow)
+    local left = Parts.MARK_IN + (bind and bind:GetStringWidth() + BIND_GAP or 0)
+    local right = Parts.MARK_IN + (arrow and arrow:GetWidth() or 0)
+    local fits = left + set.rank:GetStringWidth() + RANK_GAP + set.level:GetStringWidth() + right <= width
+    local line = set.rank:GetStringHeight()
+    local topLeft = set.forever:IsShown() or (set.gearMark ~= nil and set.gearMark:IsShown())
+    local liftLevel = not fits and topLeft and not bind and not arrow and not set.up:IsShown()
+    set.level:ClearAllPoints()
+    if arrow then
+        set.level:SetPoint("RIGHT", arrow, "LEFT")
+    else
+        set.level:SetPoint("BOTTOMRIGHT", -Parts.MARK_IN, Parts.MARK_IN + (liftLevel and line or 0))
+    end
+    set.rank:ClearAllPoints()
+    if fits and bind then
+        set.rank:SetPoint("LEFT", bind, "RIGHT", BIND_GAP, 0)
+    else
+        set.rank:SetPoint("BOTTOMLEFT", Parts.MARK_IN, Parts.MARK_IN + ((fits or liftLevel) and 0 or line))
+    end
+end
+
 local function GameBag(frame)
     if not On() then return end
     for _, button in frame:EnumerateValidItems() do
         local bag, slot = button:GetBagID(), button:GetID()
         local id = GetContainerItemID(bag, slot)
         local set = sets[button] or (id and Marks(button, button))
-        if set then Paint(set, id, id and GetContainerItemLink(bag, slot)) end
+        if set then
+            Paint(set, id, id and GetContainerItemLink(bag, slot))
+            Place(set, button:GetWidth())
+        end
     end
 end
 
 local function Corners(set, button)
     local bind = button.BindTypeText
     local word = bind and bind:GetText()
-    set.rank:ClearAllPoints()
-    if word and word ~= "" then
-        set.rank:SetPoint("LEFT", bind, "RIGHT", BIND_GAP, 0)
-    else
-        set.rank:SetPoint("BOTTOMLEFT", Parts.MARK_IN, Parts.MARK_IN)
-    end
     local arrow = button.UpgradeIcon
-    set.level:ClearAllPoints()
-    if arrow and arrow:IsShown() then
-        set.level:SetPoint("RIGHT", arrow, "LEFT")
-    else
-        set.level:SetPoint("BOTTOMRIGHT", -Parts.MARK_IN, Parts.MARK_IN)
-    end
+    Place(set, button:GetWidth(), word and word ~= "" and bind or nil, arrow and arrow:IsShown() and arrow or nil)
 end
 
 local function TheirLevel(button, alpha)
@@ -154,6 +168,7 @@ local function BaganatorSlot(anchor, details)
     end
     local id = details and details.itemID
     Paint(set, id, id and details.itemLink)
+    Place(set, held[anchor]:GetWidth())
     anchor:SetShown(id ~= nil)
     return false
 end
@@ -169,6 +184,7 @@ local function BagnonSlot(button)
         bagnon[button] = true
     end
     Paint(set, id, info.hyperlink)
+    Place(set, button:GetWidth())
 end
 
 local function RepaintBagnon()
