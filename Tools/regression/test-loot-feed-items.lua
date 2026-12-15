@@ -407,6 +407,9 @@ now = 10000
 Loot(WOOL, 2)
 now = 10600
 events.scripts.OnEvent(events, "PLAYER_LOGOUT")
+check("nothing is saved while gold per hour is off", account.lootFeedSessions == nil)
+defaults.lootFeedGPHBox = true
+events.scripts.OnEvent(events, "PLAYER_LOGOUT")
 local saved = account.lootFeedSessions["Me-Realm"]
 check("logout saves the session for this character", saved and saved.value == 200 and saved.time == 600)
 check("with its items", saved.items[1][1] == WOOL and saved.items[1][2] == 2 and saved.items[1][3] == 200)
@@ -430,7 +433,6 @@ local function TipOf(b)
     b.scripts.OnEnter(b)
     return table.concat(tip, "|")
 end
-defaults.lootFeedGPHBox = true
 now = 10700
 box = Reload(true)
 text = TipOf(box)

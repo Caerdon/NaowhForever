@@ -47,8 +47,8 @@ function Draw:Redraw()
     end
     if #order == 0 then self:Note(TEXT_EMPTY) end
     self:Fit(EVENTS)
-    local text = TEXT_SESSION:format(Parts.Coins(value), SecondsToTime(elapsed))
-    summary:SetText(running and text or text .. " " .. TEXT_STOPPED)
+    local text = elapsed >= 1 and TEXT_SESSION:format(Parts.Coins(value), SecondsToTime(elapsed)) or ""
+    summary:SetText(running and text or strtrim(text .. " " .. TEXT_STOPPED))
     startStop.label:SetText(running and TEXT_STOP or TEXT_START)
 end
 

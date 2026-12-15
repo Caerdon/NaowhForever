@@ -344,7 +344,7 @@ local function Coins(copper)
 end
 
 function ns.LootFeed.Session()
-    return session.order, sessionValue, Elapsed(), sessionStart ~= nil
+    return session.order, sessionValue, Elapsed(), not (session.paused or Waiting())
 end
 
 local function OnBoxEnter(self)
@@ -426,11 +426,11 @@ function ns.ResetLootFeedSession()
 end
 
 local function StartStop()
-    if sessionStart then
+    if session.paused or Waiting() then
+        session.paused, sessionStart = nil, GetTime()
+    else
         session.time, sessionStart, session.paused = Elapsed(), nil, true
         StopBoxClock()
-    else
-        session.paused, sessionStart = nil, GetTime()
     end
     ShowRate()
 end
@@ -684,7 +684,7 @@ end
 
 local function OnEvent(_, event, text, ...)
     if event == "PLAYER_LOGOUT" then
-        SaveSession()
+        if S.Get("lootFeedGPH") or S.Get("lootFeedGPHBox") then SaveSession() end
         return
     end
     if event == "BAG_UPDATE_DELAYED" then
