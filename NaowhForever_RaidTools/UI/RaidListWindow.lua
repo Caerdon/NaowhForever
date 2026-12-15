@@ -1,4 +1,4 @@
--- RaidListWindow.lua: the Raid List window (/nf raidlist): how many of each consumable on the list you carry, red at none; type or drop an item to add it, right-click a row to remove it.
+-- RaidListWindow.lua: the Raid List window (/nf raidlist): how many of each consumable on the list you carry against how many you want, green once you have them; type or drop an item to add it, click a row to change its count, right-click to remove it; and the list's import and export.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -18,13 +18,22 @@ local MAX_ROWS = 30
 local LAST_BAG = 5
 local QUESTION_ICON = 134400
 local HOVER_ALPHA = 0.05
-local GOOD, BAD = St.TIME_OK_RGB, St.RED_RGB
+local GOOD, STORED, BAD = St.TIME_OK_RGB, St.TIME_LOW_RGB, St.RED_RGB
+local NEED_LETTERS, ANY_LENGTH = 4, 0
 local EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED" }
 local TEXT_TITLE = "Raid List"
 local TEXT_SUBTITLE = "The consumables you want for raid night."
 local TEXT_ITEM = "Item %d"
 local TEXT_EMPTY = "Nothing on the list. Type an item below or drop one here."
-local TEXT_ROW_HELP = "Right-click to remove it from the list."
+local TEXT_ROW_HELP = "Click to change how many you want, right-click to remove it."
+local TEXT_COUNT = "%d/%d"
+local TEXT_STORED = "%d in your bank, %d in your mail."
+local TEXT_HOW_MANY = "How many %s do you want?"
+local TEXT_BAD_NEED = "Type how many you want, from 1 to 9999."
+local TEXT_EXPORT = "Copy this to share your Raid List"
+local TEXT_PASTE = "Paste a Raid List"
+local TEXT_NOT_A_LIST = "That is not a Raid List."
+local TEXT_REPLACE = "Replace your Raid List with this one (%d items)?"
 local TEXT_INPUT = "Item ID or name, then Enter"
 local TEXT_NOT_FOUND = "Couldn't find an item \"%s\". Type its item ID, or carry one in your bags and type its name."
 local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
@@ -50,12 +59,20 @@ local function Refresh()
         local row, entry = rows[i], list[i]
         row:SetShown(entry ~= nil)
         if entry then
-            local have = RaidList.Count(entry)
-            local colour = have > 0 and GOOD or BAD
+            local bags, bank, mail = RaidList.Count(entry)
+            local need = RaidList.Need(entry)
+            local have, colour
+            if S.Get("raidListStored") then
+                have = bags
+                colour = bags >= need and GOOD or bags + bank + mail >= need and STORED or BAD
+            else
+                have = bags + bank
+                colour = have >= need and GOOD or BAD
+            end
             row.entry, row.index = entry, i
             row.icon:SetTexture(C_Item.GetItemIconByID(RaidList.Items(entry)[1]) or QUESTION_ICON)
             row.name:SetText(Name(entry))
-            row.count:SetText(have)
+            row.count:SetText(TEXT_COUNT:format(have, need))
             row.name:SetTextColor(colour.r, colour.g, colour.b)
             row.count:SetTextColor(colour.r, colour.g, colour.b)
         end
@@ -65,11 +82,22 @@ local function Refresh()
     window:SetHeight(HEADER + PAD + math.max(shown, 1) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
 end
 
+local function AskNeed(entry, need, onNeed)
+    ns.PromptText(TEXT_HOW_MANY:format(Name(entry)), tostring(need), NEED_LETTERS, function(text)
+        need = RaidList.ReadNeed(text)
+        if need then onNeed(need) else RT.Print(TEXT_BAD_NEED) end
+    end)
+end
+
+local function AddItem(id)
+    AskNeed({ item = id }, 1, function(need) RaidList.Add(id, need) end)
+end
+
 local function AddFromCursor()
     local kind, id = GetCursorInfo()
     if kind ~= "item" then return end
     ClearCursor()
-    RaidList.Add(id)
+    AddItem(id)
 end
 
 local function FindItem(text)
@@ -92,7 +120,7 @@ local function AddTyped(box)
     box:SetText("")
     if text == "" then return end
     local id = FindItem(text)
-    if id then RaidList.Add(id) else RT.Print(TEXT_NOT_FOUND:format(text)) end
+    if id then AddItem(id) else RT.Print(TEXT_NOT_FOUND:format(text)) end
 end
 
 local function RowEnter(row)
@@ -103,6 +131,10 @@ local function RowEnter(row)
     else
         GameTooltip:SetItemByID(row.entry.item)
     end
+    if S.Get("raidListStored") then
+        local _, bank, mail = RaidList.Count(row.entry)
+        GameTooltip:AddLine(TEXT_STORED:format(bank, mail), T.fg.r, T.fg.g, T.fg.b, true)
+    end
     GameTooltip:AddLine(TEXT_ROW_HELP, T.muted.r, T.muted.g, T.muted.b, true)
     GameTooltip:Show()
 end
@@ -112,8 +144,10 @@ local function RowLeave(row)
     GameTooltip:Hide()
 end
 
-local function RowClick(row)
-    RaidList.Remove(row.index)
+local function RowClick(row, button)
+    local index = row.index
+    if button == "RightButton" then return RaidList.Remove(index) end
+    AskNeed(row.entry, RaidList.Need(row.entry), function(need) RaidList.SetNeed(index, need) end)
 end
 
 local function NewRow(i)
@@ -121,7 +155,7 @@ local function NewRow(i)
     row:SetPoint("TOPLEFT", INSET, -(HEADER + PAD + (i - 1) * ROW_H))
     row:SetPoint("RIGHT", -INSET, 0)
     row:SetHeight(ROW_H)
-    row:RegisterForClicks("RightButtonUp")
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.hover = ns.Solid(row, "BACKGROUND", T.fg, HOVER_ALPHA)
     row.hover:SetAllPoints()
     row.hover:Hide()
@@ -193,12 +227,25 @@ function RaidList.Show()
     Refresh()
 end
 
+function RaidList.Export()
+    ns.ShowCopyBox(TEXT_EXPORT, RaidList.Encode())
+end
+
+function RaidList.Import()
+    ns.PromptText(TEXT_PASTE, "", ANY_LENGTH, function(text)
+        local entries = RaidList.Decode(text)
+        if not entries then return RT.Print(TEXT_NOT_A_LIST) end
+        ns.Confirm(TEXT_REPLACE:format(#entries), function() RaidList.Replace(entries) end)
+    end)
+end
+
 function ns.ToggleRaidList()
     if window and window:IsShown() then window:Hide() else RaidList.Show() end
 end
 
 local function OnSet(key)
     if window and (key == "enabled" or key == "raidList") and not RaidList.On() then window:Hide() end
+    if key == "raidListStored" then Refresh() end
 end
 
 RT.Listen("RaidListChanged", Refresh)

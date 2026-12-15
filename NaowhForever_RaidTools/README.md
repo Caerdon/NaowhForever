@@ -164,6 +164,11 @@ NaowhForever_RaidTools/
 - The Raid List is saved per character (`raidTools.raidLists`, keyed by `ns.CharKey`); a character's
   first list is a preset for its class and role. Opened at a day and time, it opens once per day,
   checked every 30 seconds only while that option is picked.
+- Each Raid List entry can carry `need`, how many you want (1 when unset, so old lists read as before).
+  With Yellow When in Bank or Mail on, the count is bags only and the mail part is what the mailbox held the
+  last time it was open on that character (`mail` on its list): the game only lists mail while the mailbox is
+  open. The list is shared as `!NFRL1!` plus a serialized, deflated table, outside the profile; an import
+  replaces this character's list after a confirmation.
 - The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,
   and a change in combat waits for `PLAYER_REGEN_ENABLED`. `IsRaidMarkerActive` can return a secret,
   so the placed-marker line uses `SetAlphaFromBoolean`.
