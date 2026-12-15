@@ -89,6 +89,9 @@ check("its scroll bar on the game's art, its own track kept to hide", source:fin
 check("its scroll grip bronze, not the bright accent", source:find(
     "local grip = ns.foreverSkin and Style.FOREVER_RAIL_RGB[1] or T.accent", 1, true)
     and source:find("bar.thumb:SetColorTexture(grip.r, grip.g, grip.b, THUMB_ALPHA)", 1, true))
+check("its scroll bar dragged by the shared grip, not the slider's own drag", source:find(
+    "local hold = ns.UI.ScrollGrip(bar, bar.thumb, nil, grip)", 1, true)
+    and not source:find("bar:SetScript(\"OnMouseWheel\"", 1, true))
 local _, uses = source:gsub("ShowHead%(row, [tf]", "")
 check("every row kind shows or hides the header through ShowHead", uses == 3
     and not source:find("row.head:Show()", 1, true) and not source:find("row.head:Hide()", 1, true))

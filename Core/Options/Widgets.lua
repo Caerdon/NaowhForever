@@ -1277,7 +1277,8 @@ local function ScrollBar(parent, scroll, width, gap)
     return bar, thumb
 end
 
-local function ScrollGrip(bar, thumb, scroll)
+function UI.ScrollGrip(bar, thumb, scroll, idle)
+    idle = idle or T.muted
     bar:EnableMouse(false)
     local grip = CreateFrame("Frame", nil, bar)
     grip:SetAllPoints()
@@ -1289,7 +1290,7 @@ local function ScrollGrip(bar, thumb, scroll)
     end)
     grip:SetScript("OnLeave", function()
         if bar.thumbArt then return ns.Shared.Parts.PaintForeverThumb(bar, false) end
-        thumb:SetColorTexture(T.muted.r, T.muted.g, T.muted.b, SCROLL.thumbAlpha)
+        thumb:SetColorTexture(idle.r, idle.g, idle.b, SCROLL.thumbAlpha)
     end)
     local grabY, grabValue
     local function CursorY()
@@ -1305,7 +1306,7 @@ local function ScrollGrip(bar, thumb, scroll)
     end
     grip:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
-        StopGlide(scroll)
+        if scroll then StopGlide(scroll) end
         grabY, grabValue = CursorY(), bar:GetValue()
         local _, middle = thumb:GetCenter()
         if math.abs(grabY - middle) > thumb:GetHeight() / 2 then grabY = middle end
@@ -1322,7 +1323,7 @@ function UI.SlimScroll(parent, width, gap)
     local scroll = CreateFrame("ScrollFrame", nil, parent)
     local bar, thumb = ScrollBar(parent, scroll, width, gap)
     if ns.foreverSkin then ns.Shared.Parts.ForeverScrollArrows(bar, scroll, gap, thumb) end
-    local grip = ScrollGrip(bar, thumb, scroll)
+    local grip = UI.ScrollGrip(bar, thumb, scroll)
     local function Sync(self, _, range)
         range = range or self:GetVerticalScrollRange()
         local shown = self:GetHeight()
