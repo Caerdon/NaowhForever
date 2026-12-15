@@ -33,14 +33,17 @@ local COPPER_PER_SILVER, COPPER_PER_GOLD = 100, 10000
 local SEPARATE_FROM = 1000
 local HOUR = ns.QoLConstants.SECONDS_PER_HOUR
 local MIN_HOURS = 1 / 60
-local GPH_TICK = 5
+local GPH_TICK, CARD_TICK = 5, 1
 local APPEAR_TIME, FADE_TIME = 0.15, 0.4
 local LOOT_STEP, LOOT_GRACE = 0.05, 1
 local SHRUNK = 0.001
 local DEFAULT_X, DEFAULT_Y = -469, -141
 local TSM_SOURCE = "dbminbuyout"
+local MAX_HISTORY = 300
+local TOTALS = { "time", "value", "money", "quest", "kills", "items" }
+local EMPTY = {}
 local EVENTS = { "CHAT_MSG_LOOT", "CHAT_MSG_MONEY", "CHAT_MSG_COMBAT_XP_GAIN",
-    "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PLAYER_LOGOUT" }
+    "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PARTY_KILL", "PLAYER_LOGOUT" }
 
 local TEXT_COINS = ns.L("Coins")
 local TEXT_PER_HOUR = ns.L("%dg %ds %dc/Hr")
@@ -61,8 +64,11 @@ local TEXT_GPH_WAITING = ns.L("Gold per Hour (Not Started)")
 local TEXT_GPH_AUCTION = ns.L("Items at auction")
 local TEXT_GPH_VENDOR = ns.L("Items at a vendor")
 local TEXT_GPH_MONEY = ns.L("Money")
+local TEXT_GPH_QUEST = ns.L("Quest rewards")
+local TEXT_GPH_KILLS = ns.L("Mobs killed")
 local TEXT_GPH_ITEM = "%s x%d"
 local TEXT_GPH_MOVER = "Gold per Hour"
+local TEXT_RESET_ASK = ns.L("Start the loot session again from zero?")
 local TOP_ITEMS = 8
 
 local feed, gph, unlocked
@@ -70,7 +76,8 @@ local box, boxClock
 local rows, pool = {}, {}
 local coinRow
 local sessionStart, sessionValue = nil, 0
-local session = { time = 0, money = 0, auction = 0, vendor = 0, items = {}, order = {} }
+local session = { time = 0, money = 0, quest = 0, auction = 0, vendor = 0, kills = 0, items = {}, order = {},
+    zones = {} }
 local lootHidden, lootScale, lootHooked
 local lootGen = 0
 local events = CreateFrame("Frame")
@@ -344,7 +351,17 @@ local function Coins(copper)
 end
 
 function ns.LootFeed.Session()
-    return session.order, sessionValue, Elapsed(), not (session.paused or Waiting())
+    return session.order, sessionValue, Elapsed(), sessionStart ~= nil, session
+end
+
+local function State()
+    if session.paused then return "paused" end
+    if Waiting() then return "waiting" end
+    return sessionStart and "running" or "ready"
+end
+
+local function CardShown()
+    return box and box.card and box.card:IsShown()
 end
 
 local function OnBoxEnter(self)
@@ -352,10 +369,16 @@ local function OnBoxEnter(self)
     GameTooltip:SetText(Title())
     if Started() then
         local r, g, b = HIGHLIGHT_FONT_COLOR:GetRGB()
-        GameTooltip:AddLine(TEXT_GPH_SESSION:format(Coins(sessionValue), SecondsToTime(Elapsed())), r, g, b)
-        GameTooltip:AddDoubleLine(TEXT_GPH_AUCTION, Coins(session.auction), nil, nil, nil, r, g, b)
-        GameTooltip:AddDoubleLine(TEXT_GPH_VENDOR, Coins(session.vendor), nil, nil, nil, r, g, b)
-        GameTooltip:AddDoubleLine(TEXT_GPH_MONEY, Coins(session.money), nil, nil, nil, r, g, b)
+        if not CardShown() then
+            GameTooltip:AddLine(TEXT_GPH_SESSION:format(Coins(sessionValue), SecondsToTime(Elapsed())), r, g, b)
+            GameTooltip:AddDoubleLine(TEXT_GPH_AUCTION, Coins(session.auction), nil, nil, nil, r, g, b)
+            GameTooltip:AddDoubleLine(TEXT_GPH_VENDOR, Coins(session.vendor), nil, nil, nil, r, g, b)
+            GameTooltip:AddDoubleLine(TEXT_GPH_MONEY, Coins(session.money), nil, nil, nil, r, g, b)
+            if session.quest > 0 then
+                GameTooltip:AddDoubleLine(TEXT_GPH_QUEST, Coins(session.quest), nil, nil, nil, r, g, b)
+            end
+            if session.kills > 0 then GameTooltip:AddDoubleLine(TEXT_GPH_KILLS, session.kills, nil, nil, nil, r, g, b) end
+        end
         local order = session.order
         if #order > 0 then
             table.sort(order, ByWorth)
@@ -377,9 +400,14 @@ local function ShowRate()
     if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange() end
     if not (box and box:IsShown()) then return end
     local per = Started() and PerHour() or 0
-    Look.Fill(box, COIN_ICON, Title(), per == 0 and TEXT_GPH_NONE or nil, nil, per)
+    local card = CardShown()
+    if card then
+        ns.LootFeed.Card.Paint(box.card, State(), per, Elapsed(), sessionValue, session, GetRealZoneText())
+    else
+        Look.Fill(box.row, COIN_ICON, Title(), per == 0 and TEXT_GPH_NONE or nil, nil, per)
+    end
     if GameTooltip:IsOwned(box) then OnBoxEnter(box) end
-    if sessionStart and not boxClock then boxClock = C_Timer.NewTicker(GPH_TICK, ShowRate) end
+    if sessionStart and not boxClock then boxClock = C_Timer.NewTicker(card and CARD_TICK or GPH_TICK, ShowRate) end
 end
 
 local function Counting()
@@ -390,16 +418,28 @@ end
 
 local function AddSessionValue(copper)
     sessionValue = sessionValue + copper
+    local zone = GetRealZoneText()
+    if zone and zone ~= "" then session.zones[zone] = (session.zones[zone] or 0) + copper end
     ShowRate()
 end
 
-local function AddSessionMoney(copper)
+local function AddSessionMoney(copper, fromQuest)
     if not Counting() then return end
-    session.money = session.money + copper
+    if fromQuest then
+        session.quest = session.quest + copper
+    else
+        session.money = session.money + copper
+    end
     AddSessionValue(copper)
 end
 
-local function AddSessionItem(link, count, worth, vendor)
+local function AddSessionKill()
+    if not Counting() then return end
+    session.kills = session.kills + 1
+    ShowRate()
+end
+
+local function AddSessionItem(link, count, worth, vendor, quality)
     if not Counting() then return end
     vendor = (vendor or 0) * count
     session.vendor = session.vendor + vendor
@@ -407,7 +447,7 @@ local function AddSessionItem(link, count, worth, vendor)
     session.auction = session.auction + (auction and auction * count or vendor)
     local entry = session.items[link]
     if not entry then
-        entry = { link = link, count = 0, worth = 0 }
+        entry = { link = link, count = 0, worth = 0, quality = quality }
         session.items[link] = entry
         session.order[#session.order + 1] = entry
     end
@@ -415,18 +455,77 @@ local function AddSessionItem(link, count, worth, vendor)
     AddSessionValue(worth)
 end
 
+local function HistoryStore()
+    local account = ns.AccountSettings()
+    account.lootFeedHistory = account.lootFeedHistory or {}
+    local all = account.lootFeedHistory
+    local key = ns.CharKey(all)
+    if not all[key] then
+        all[key] = { totals = { sessions = 0, time = 0, value = 0, money = 0, quest = 0, kills = 0, items = 0 },
+            list = {} }
+    end
+    return all[key]
+end
+
+local function MainZone(zones)
+    local best, most
+    for zone, copper in pairs(zones) do
+        if not most or copper > most then best, most = zone, copper end
+    end
+    return best
+end
+
+local function Archive(record)
+    if record.value <= 0 and record.kills <= 0 then return end
+    local history = HistoryStore()
+    local totals = history.totals
+    totals.sessions = totals.sessions + 1
+    for _, field in ipairs(TOTALS) do totals[field] = totals[field] + record[field] end
+    local list = history.list
+    list[#list + 1] = record
+    if #list > MAX_HISTORY then table.remove(list, 1) end
+end
+
+local function LiveRecord()
+    local items = 0
+    for _, entry in ipairs(session.order) do items = items + entry.count end
+    return { at = time(), time = Elapsed(), value = sessionValue, money = session.money, quest = session.quest,
+        kills = session.kills, items = items, zone = MainZone(session.zones) }
+end
+
+local function SavedRecord(saved)
+    local items = 0
+    for _, item in ipairs(saved.items) do items = items + item[2] end
+    return { at = saved.ended or time(), time = saved.time, value = saved.value, money = saved.money,
+        quest = saved.quest or 0, kills = saved.kills or 0, items = items, zone = MainZone(saved.zones or EMPTY) }
+end
+
+function ns.LootFeed.History()
+    local all = ns.AccountSettings().lootFeedHistory
+    return all and all[ns.CharKey(all)]
+end
+
+function ns.LootFeed.ClearHistory()
+    local all = ns.AccountSettings().lootFeedHistory
+    if all then all[ns.CharKey(all)] = nil end
+    if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange() end
+end
+
 function ns.ResetLootFeedSession()
+    if S.Get("lootFeedHistory") and Started() then Archive(LiveRecord()) end
     sessionStart, sessionValue = nil, 0
-    session.time, session.money, session.auction, session.vendor, session.paused = 0, 0, 0, 0, nil
+    session.time, session.money, session.quest, session.auction, session.vendor = 0, 0, 0, 0, 0
+    session.kills, session.paused = 0, nil
     wipe(session.items)
     wipe(session.order)
+    wipe(session.zones)
     if gph then gph:Hide() end
     StopBoxClock()
     ShowRate()
 end
 
 local function StartStop()
-    if session.paused or Waiting() then
+    if not sessionStart then
         session.paused, sessionStart = nil, GetTime()
     else
         session.time, sessionStart, session.paused = Elapsed(), nil, true
@@ -449,26 +548,36 @@ local function SaveSession()
         store[key] = nil
         return
     end
-    local items = {}
-    for i, entry in ipairs(session.order) do items[i] = { entry.link, entry.count, entry.worth } end
-    store[key] = { time = Elapsed(), at = GetTime(), running = sessionStart ~= nil, value = sessionValue,
-        money = session.money, auction = session.auction, vendor = session.vendor, paused = session.paused,
-        items = items }
+    local items, zones = {}, {}
+    for i, entry in ipairs(session.order) do items[i] = { entry.link, entry.count, entry.worth, entry.quality } end
+    for zone, copper in pairs(session.zones) do zones[zone] = copper end
+    store[key] = { time = Elapsed(), at = GetTime(), ended = time(), running = sessionStart ~= nil,
+        value = sessionValue, money = session.money, quest = session.quest, auction = session.auction,
+        vendor = session.vendor, kills = session.kills, paused = session.paused, items = items, zones = zones }
 end
 
 local function LoadSession(isReload)
     local store, key = SessionStore()
     local saved = store[key]
-    if not (saved and (isReload or S.Get("lootFeedKeepSession"))) then return end
+    if not saved then return end
+    if not (isReload or S.Get("lootFeedKeepSession")) then
+        if S.Get("lootFeedHistory") then
+            Archive(SavedRecord(saved))
+            store[key] = nil
+        end
+        return
+    end
     session.time, sessionValue = saved.time, saved.value
     session.money, session.auction, session.vendor = saved.money, saved.auction, saved.vendor
+    session.quest, session.kills = saved.quest or 0, saved.kills or 0
     session.paused = saved.paused or (not isReload and S.Get("lootFeedManualStart")) or nil
     sessionStart = isReload and saved.running and saved.at or nil
     for _, item in ipairs(saved.items) do
-        local entry = { link = item[1], count = item[2], worth = item[3] }
+        local entry = { link = item[1], count = item[2], worth = item[3], quality = item[4] }
         session.items[entry.link] = entry
         session.order[#session.order + 1] = entry
     end
+    for zone, copper in pairs(saved.zones or EMPTY) do session.zones[zone] = copper end
     ShowRate()
 end
 
@@ -583,7 +692,7 @@ local function OnItem(link, count)
         if not quality or quality < S.Get("lootFeedQuality") then return end
         local quest = S.Get("lootFeedQuestBorder") and QuestTexture(link) or nil
         local worth = UnitPrice(link, sellPrice) * count
-        AddSessionItem(link, count, worth, sellPrice)
+        AddSessionItem(link, count, worth, sellPrice, quality)
         local bags = Owned(link)
         bags = bags > 0 and bags or nil
         local _, _, _, hex = C_Item.GetItemQualityColor(quality)
@@ -658,7 +767,7 @@ local function KillXP(text)
 end
 
 local function QuestTurnedIn(questID, xp, money)
-    if money > 0 then AddSessionMoney(money) end
+    if money > 0 then AddSessionMoney(money, true) end
     if xp <= 0 and money <= 0 then return end
     local xpText = xp > 0 and (XP_COLOR .. "+" .. BreakUpLargeNumbers(xp) .. TEXT_QUEST_XP) or nil
     local title = C_QuestLog.GetTitleForQuestID(questID) or TEXT_QUEST
@@ -684,7 +793,7 @@ end
 
 local function OnEvent(_, event, text, ...)
     if event == "PLAYER_LOGOUT" then
-        if S.Get("lootFeedGPH") or S.Get("lootFeedGPHBox") then SaveSession() end
+        if S.Get("lootFeedGPH") or S.Get("lootFeedGPHBox") or S.Get("lootFeedHistory") then SaveSession() end
         return
     end
     if event == "BAG_UPDATE_DELAYED" then
@@ -693,6 +802,10 @@ local function OnEvent(_, event, text, ...)
     end
     if event == "QUEST_TURNED_IN" then
         if S.Get("lootFeedQuest") then QuestTurnedIn(text, ...) end
+        return
+    end
+    if event == "PARTY_KILL" then
+        AddSessionKill()
         return
     end
     if issecretvalue and issecretvalue(text) then return end
@@ -854,8 +967,14 @@ local function OnBoxMouseUp(_, button)
     end
 end
 
+local function ResetAsked()
+    ns.Confirm(TEXT_RESET_ASK, ns.ResetLootFeedSession)
+end
+
 local function CreateBox()
-    box = Look.NewRow(UIParent)
+    box = CreateFrame("Frame", nil, UIParent)
+    box.row = Look.NewRow(box)
+    box.row:SetPoint("TOPLEFT")
     box:SetMovable(true)
     box:SetClampedToScreen(true)
     box:EnableMouse(true)
@@ -878,7 +997,17 @@ local function ApplyBox()
     local pos = S.Get("lootFeedGPHPos")
     box:ClearAllPoints()
     box:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
-    Look.StyleRow(box)
+    local card = S.Get("lootFeedGPHLook") == "card"
+    if card and not box.card then box.card = ns.LootFeed.Card.New(box, StartStop, ResetAsked) end
+    StopBoxClock()
+    box.row:SetShown(not card)
+    if box.card then box.card:SetShown(card) end
+    if card then
+        ns.LootFeed.Card.Style(box.card)
+    else
+        Look.StyleRow(box.row)
+        box:SetSize(box.row:GetSize())
+    end
     box:Show()
     box.mover:SetShown(unlocked == true)
     ShowRate()

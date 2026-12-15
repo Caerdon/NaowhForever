@@ -1,4 +1,4 @@
--- LootSession.lua: the Loot Session window: every item the Loot Feed counted this session, most valuable first.
+-- LootSession.lua: the Loot Session window: this session's breakdown and every item the Loot Feed counted, and the farm history.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -9,19 +9,26 @@ local LF = ns.LootFeed
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
 
 local PAGE = "QoL/Loot & Items"
-local WIDTH, HEIGHT = 520, 520
+local WIDTH, HEIGHT = 520, 560
 local HEADER, PAD, FOOTER, SCROLLBAR = St.WINDOW_HEADER, St.WINDOW_PAD, St.WINDOW_FOOTER, St.SCROLLBAR
 local INSET = St.CONTENT_INSET
+local TAB_H, TAB_GAP, TAB_MARGIN = St.TAB_H, St.TAB_GAP, 28
 local BOTTOM_H = 34
 local BUTTON_W, BUTTON_H = 90, 24
 local CARD_INSET = 6
 local SCROLL_GAP = 4
 local VIEW_SPARE = 8
 local SUMMARY_SIZE = 12
+local LINE_H = 20
+local LABEL_W = 170
+local HOUR = ns.QoLConstants.SECONDS_PER_HOUR
+local MIN_HOURS = 1 / 60
+local DAY_FORMAT, DAY_KEY = "%a %d %b %Y", "%Y-%m-%d"
 local EVENTS = {}
 
 local TEXT_TITLE = ns.L("Loot Session")
-local TEXT_SUBTITLE = ns.L("Every item counted toward gold per hour, most valuable first.")
+local TEXT_SUBTITLE = ns.L("What this session earned, and every session you kept.")
+local TEXT_SESSION_TAB, TEXT_HISTORY_TAB = ns.L("Session"), ns.L("History")
 local TEXT_EMPTY = ns.L("Nothing looted this session yet.")
 local TEXT_LOOTED = ns.L("%d looted")
 local TEXT_SESSION = ns.L("%s in %s this session.")
@@ -29,31 +36,214 @@ local TEXT_STOPPED = ns.L("Stopped.")
 local TEXT_START, TEXT_STOP = ns.L("Start"), ns.L("Stop")
 local TEXT_RESET = ns.L("Reset")
 local TEXT_RESET_ASK = ns.L("Start the loot session again from zero?")
+local TEXT_CLEAR = ns.L("Clear")
+local TEXT_CLEAR_ASK = ns.L("Clear this character's farm history?")
+local TEXT_BREAKDOWN, TEXT_BY_QUALITY, TEXT_ITEMS = "Breakdown", "By Quality", "Items"
+local TEXT_ALL_TIME, TEXT_BY_DAY, TEXT_BY_ZONE = "All Time", "By Day", "By Zone"
+local TEXT_PER_HOUR = ns.L("Gold per hour")
+local TEXT_MONEY = ns.L("Money looted")
+local TEXT_QUEST = ns.L("Quest rewards")
+local TEXT_ITEM_VALUE = ns.L("Item value")
+local TEXT_KILLS = ns.L("Mobs killed")
+local TEXT_ITEMS_LOOTED = ns.L("Items looted")
+local TEXT_SESSIONS = ns.L("Sessions")
+local TEXT_TIME = ns.L("Time farmed")
+local TEXT_EARNED = ns.L("Earned")
+local TEXT_COUNT = ns.L("%d items")
+local TEXT_ROLLUP = ns.L("%s, %s per hour")
+local TEXT_ZONE_ROLLUP = ns.L("%d sessions, %s, %s per hour")
+local TEXT_NO_ZONE = ns.L("Unknown zone")
+local TEXT_HISTORY_OFF = ns.L("Turn on Keep Farm History in the Loot Feed's settings to keep each session here.")
+local TEXT_HISTORY_EMPTY = ns.L("No sessions kept yet. A session is kept here once you reset it or log out.")
 
-local window, view, summary, startStop
+local window, view, summary, startStop, reset, clear, tabs
+local shown = "session"
+local qualityCount, qualityWorth, qualityOrder, rollups, rollupOrder = {}, {}, {}, {}, {}
+
+local TABS = {
+    { key = "session", label = TEXT_SESSION_TAB },
+    { key = "history", label = TEXT_HISTORY_TAB },
+}
 
 local function ByWorth(a, b)
     return a.worth > b.worth
+end
+
+local function ByValue(a, b)
+    return a.value > b.value
+end
+
+local function ByNewest(a, b)
+    return a.at > b.at
+end
+
+local function Higher(a, b)
+    return a > b
+end
+
+local function PerHour(value, elapsed)
+    return math.floor(value / math.max(elapsed / HOUR, MIN_HOURS))
+end
+
+local function NewLine(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row.label = ns.Font(row, St.TEXT_SIZE, nil, T.fg)
+    row.label:SetPoint("LEFT", St.INDENT, 0)
+    row.label:SetWidth(LABEL_W)
+    row.label:SetJustifyH("LEFT")
+    row.label:SetWordWrap(false)
+    row.value = ns.Font(row, St.TEXT_SIZE, nil, T.fg)
+    row.value:SetPoint("RIGHT", 0, 0)
+    row.value:SetJustifyH("RIGHT")
+    row.meta = ns.Font(row, St.SMALL_SIZE, nil, T.muted)
+    row.meta:SetPoint("LEFT", row.label, "RIGHT", St.GAP, 0)
+    row.meta:SetPoint("RIGHT", row.value, "LEFT", -St.GAP, 0)
+    row.meta:SetJustifyH("LEFT")
+    row.meta:SetWordWrap(false)
+    return row
+end
+
+local function SetLine(row, label, value, meta, hex)
+    row.label:SetText(hex and "|c" .. hex .. label .. "|r" or label)
+    row.value:SetText(value)
+    row.meta:SetText(meta or "")
+    return LINE_H
+end
+
+local kinds = View.NewKinds()
+kinds.line = { New = NewLine, Set = SetLine }
+
+local function DrawQualities(order)
+    wipe(qualityCount)
+    wipe(qualityWorth)
+    for _, entry in ipairs(order) do
+        local quality = entry.quality or select(3, C_Item.GetItemInfo(entry.link))
+        if quality then
+            qualityCount[quality] = (qualityCount[quality] or 0) + entry.count
+            qualityWorth[quality] = (qualityWorth[quality] or 0) + entry.worth
+        end
+    end
+    wipe(qualityOrder)
+    for quality in pairs(qualityCount) do qualityOrder[#qualityOrder + 1] = quality end
+    if #qualityOrder == 0 then return end
+    table.sort(qualityOrder, Higher)
+    view:Section(TEXT_BY_QUALITY)
+    for _, quality in ipairs(qualityOrder) do
+        local _, _, _, hex = C_Item.GetItemQualityColor(quality)
+        view:Add("line", _G["ITEM_QUALITY" .. quality .. "_DESC"], Parts.Coins(qualityWorth[quality]),
+            TEXT_COUNT:format(qualityCount[quality]), hex)
+    end
+end
+
+local function DrawSession()
+    local order, value, elapsed, running, session = LF.Session()
+    local items = 0
+    for _, entry in ipairs(order) do items = items + entry.count end
+    if elapsed >= 1 or value > 0 then
+        view:Section(TEXT_BREAKDOWN)
+        view:Add("line", TEXT_PER_HOUR, Parts.Coins(PerHour(value, elapsed)))
+        view:Add("line", TEXT_MONEY, Parts.Coins(session.money))
+        view:Add("line", TEXT_QUEST, Parts.Coins(session.quest))
+        view:Add("line", TEXT_ITEM_VALUE, Parts.Coins(value - session.money - session.quest))
+        view:Add("line", TEXT_ITEMS_LOOTED, items)
+        view:Add("line", TEXT_KILLS, session.kills)
+        DrawQualities(order)
+    end
+    table.sort(order, ByWorth)
+    if #order > 0 then view:Section(TEXT_ITEMS, #order) end
+    for _, entry in ipairs(order) do
+        view:Add("item", (GetItemInfoInstant(entry.link)), TEXT_LOOTED:format(entry.count), Parts.Coins(entry.worth, true))
+    end
+    if #order == 0 then view:Note(TEXT_EMPTY) end
+    local text = elapsed >= 1 and TEXT_SESSION:format(Parts.Coins(value), SecondsToTime(elapsed)) or ""
+    summary:SetText(session.paused and strtrim(text .. " " .. TEXT_STOPPED) or text)
+    startStop.label:SetText(running and TEXT_STOP or TEXT_START)
+end
+
+local function Rollup(key, label, record)
+    local rollup = rollups[key]
+    if not rollup then
+        rollup = { label = label, at = record.at, value = 0, time = 0, sessions = 0 }
+        rollups[key] = rollup
+        rollupOrder[#rollupOrder + 1] = rollup
+    end
+    rollup.value, rollup.time = rollup.value + record.value, rollup.time + record.time
+    rollup.sessions = rollup.sessions + 1
+    if record.at > rollup.at then rollup.at = record.at end
+end
+
+local function DrawRollups(title, list, byZone)
+    wipe(rollups)
+    wipe(rollupOrder)
+    for _, record in ipairs(list) do
+        if byZone then
+            local zone = record.zone or TEXT_NO_ZONE
+            Rollup(zone, zone, record)
+        else
+            Rollup(date(DAY_KEY, record.at), date(DAY_FORMAT, record.at), record)
+        end
+    end
+    table.sort(rollupOrder, byZone and ByValue or ByNewest)
+    view:Section(title, #rollupOrder)
+    for _, rollup in ipairs(rollupOrder) do
+        local rate, spent = Parts.Coins(PerHour(rollup.value, rollup.time), true), SecondsToTime(rollup.time)
+        local meta = byZone and TEXT_ZONE_ROLLUP:format(rollup.sessions, spent, rate) or TEXT_ROLLUP:format(spent, rate)
+        view:Add("line", rollup.label, Parts.Coins(rollup.value), meta)
+    end
+end
+
+local function DrawHistory()
+    local history = LF.History()
+    local kept = history and #history.list > 0
+    if not ns.QoLSettings.Get("lootFeedHistory") then view:Note(TEXT_HISTORY_OFF) end
+    if not kept then
+        view:Note(TEXT_HISTORY_EMPTY)
+    else
+        local totals = history.totals
+        view:Section(TEXT_ALL_TIME)
+        view:Add("line", TEXT_SESSIONS, totals.sessions)
+        view:Add("line", TEXT_TIME, SecondsToTime(totals.time))
+        view:Add("line", TEXT_EARNED, Parts.Coins(totals.value))
+        view:Add("line", TEXT_PER_HOUR, Parts.Coins(PerHour(totals.value, totals.time)))
+        view:Add("line", TEXT_MONEY, Parts.Coins(totals.money))
+        view:Add("line", TEXT_QUEST, Parts.Coins(totals.quest))
+        view:Add("line", TEXT_ITEMS_LOOTED, totals.items)
+        view:Add("line", TEXT_KILLS, totals.kills)
+        DrawRollups(TEXT_BY_DAY, history.list, false)
+        DrawRollups(TEXT_BY_ZONE, history.list, true)
+    end
+    summary:SetText("")
+    clear:SetShown(kept and true or false)
 end
 
 local Draw = {}
 
 function Draw:Redraw()
     self:Clear()
-    local order, value, elapsed, running = LF.Session()
-    table.sort(order, ByWorth)
-    for _, entry in ipairs(order) do
-        self:Add("item", (GetItemInfoInstant(entry.link)), TEXT_LOOTED:format(entry.count), Parts.Coins(entry.worth, true))
+    local onSession = shown == "session"
+    startStop:SetShown(onSession)
+    reset:SetShown(onSession)
+    if onSession then
+        clear:Hide()
+        DrawSession()
+    else
+        DrawHistory()
     end
-    if #order == 0 then self:Note(TEXT_EMPTY) end
     self:Fit(EVENTS)
-    local text = elapsed >= 1 and TEXT_SESSION:format(Parts.Coins(value), SecondsToTime(elapsed)) or ""
-    summary:SetText(running and text or strtrim(text .. " " .. TEXT_STOPPED))
-    startStop.label:SetText(running and TEXT_STOP or TEXT_START)
 end
 
 local function ResetClicked()
     ns.Confirm(TEXT_RESET_ASK, ns.ResetLootFeedSession)
+end
+
+local function ClearClicked()
+    ns.Confirm(TEXT_CLEAR_ASK, LF.ClearHistory)
+end
+
+local function PickTab(key)
+    shown = key
+    Parts.PaintTabs(tabs, key)
+    view:Redraw()
 end
 
 local function OnSessionChange()
@@ -66,8 +256,15 @@ local function Build()
     Parts.TitleBar(window, TEXT_TITLE, TEXT_SUBTITLE, PAGE)
     Parts.FooterBrand(window, PAGE)
 
-    local reset = ns.Button(window, TEXT_RESET, BUTTON_W, BUTTON_H, ResetClicked)
+    tabs = Parts.Tabs(window, 1, TABS, PickTab)
+    Parts.FitTabs(tabs, TABS, TAB_MARGIN, WIDTH - 2 * INSET)
+    tabs:SetPoint("TOPLEFT", INSET, -(HEADER + PAD))
+    Parts.PaintTabs(tabs, shown)
+
+    reset = ns.Button(window, TEXT_RESET, BUTTON_W, BUTTON_H, ResetClicked)
     reset:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)
+    clear = ns.Button(window, TEXT_CLEAR, BUTTON_W, BUTTON_H, ClearClicked)
+    clear:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)
     startStop = ns.Button(window, TEXT_START, BUTTON_W, BUTTON_H, LF.StartStop)
     startStop:SetPoint("RIGHT", reset, "LEFT", -PAD, 0)
     ns.AccentBorder(startStop)
@@ -77,9 +274,9 @@ local function Build()
     summary:SetJustifyH("LEFT")
 
     local scroll = ns.UI.SlimScroll(window)
-    scroll:SetPoint("TOPLEFT", INSET, -(HEADER + PAD))
+    scroll:SetPoint("TOPLEFT", INSET, -(HEADER + PAD + TAB_H + TAB_GAP))
     scroll:SetPoint("BOTTOMRIGHT", -SCROLLBAR - SCROLL_GAP, FOOTER + PAD + BOTTOM_H)
-    view = View.New(scroll, View.NewKinds(), Draw)
+    view = View.New(scroll, kinds, Draw)
     view:SetWidth(WIDTH - INSET - SCROLLBAR - PAD - VIEW_SPARE)
     scroll:SetScrollChild(view)
     LF.OnSessionChange = OnSessionChange

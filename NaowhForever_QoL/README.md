@@ -153,8 +153,10 @@ NaowhForever_QoL/
     BagSpaceIgnore.lua  Bag Space's Ignore List window (ns.ShowBagSpaceIgnoreList)
     Alts.lua            your characters per realm and faction (ns.AltRealm, ns.AltList, ns.OpenForgetAltMenu)
     LootFeed.lua        the Loot Feed, gold per hour and quick loot (ns.ResetLootFeedSession, ns.LootFeed)
+    GoldPerHourCard.lua the Gold per Hour Box as a card: rate, clock and zone, earnings, kills, a stripe of value by quality
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
-    LootSession.lua     the Loot Session window: every item gold per hour counted (ns.OpenLootSession)
+    LootSession.lua     the Loot Session window: the session's breakdown, every item gold per hour counted, and the
+                        farm history by day and zone (ns.OpenLootSession)
     LootRolls.lua       Loot Rolls: the group's choices, rolls and winner for each drop, in a small window
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits
@@ -600,6 +602,12 @@ NaowhForever_QoL/
 - The Forever bank is the character bank tabs; a tab not bought has no slots.
 - The bank is scanned while Alt Item Counts or the Loot Feed's Count Bank Items is on, the bags only for
   Alt Item Counts: the Loot Feed counts the bags itself.
+- The loot session counts kills from `PARTY_KILL`, since the combat log is closed on Forever: it counts
+  killing blows by you and your group, not mobs that die to others.
+- Keep Farm History stores each finished session per character in `account.lootFeedHistory`: running totals,
+  and the last 300 sessions for By Day and By Zone, so the saved file stays small. A session goes under
+  the zone it earned most in. One ended by logout is kept at the next login, when Keep Session After
+  Logout is off.
 - The bag and bank counts read each slot's item ID and stack count through one reused item location,
   not `C_Container.GetContainerItemInfo`, which builds a new table per slot on every bag change.
 - The mail scan (attachments, letters waiting, the soonest expiry) waits a second for a burst of

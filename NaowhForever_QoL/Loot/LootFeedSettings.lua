@@ -38,6 +38,7 @@ local STYLE = { { dark = "Dark", light = "Light", none = "None" }, { "dark", "li
 local PRICE = { { vendor = "Vendor Price", ahscan = "Auction (Naowh Scan)", tsm = "Auction (TSM)" },
     { "vendor", "ahscan", "tsm" } }
 local GROWTH = { { up = "Up", down = "Down" }, { "up", "down" } }
+local BOX_LOOK = { { card = "Card", line = "Line" }, { "card", "line" } }
 
 local FADING = { 1, 0.6, 0.25 }
 local ITEM_ROWS = 2
@@ -496,10 +497,14 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
               .. "since your first loot this session." },
         { key = "lootFeedGPHBox", label = "Gold per Hour Box", toggle = true,
           help = "Keeps gold per hour on screen; hover it for what you looted, at auction and vendor prices." },
+        { key = "lootFeedGPHLook", label = "Box Look", choice = BOX_LOOK, needs = "lootFeedGPHBox",
+          help = "Card shows the session's clock, earnings and kills; Line is the rate on one line." },
         { key = "lootFeedKeepSession", label = "Keep Session After Logout", toggle = true,
           help = "Gold per hour carries on from where it was when you log back in." },
         { key = "lootFeedManualStart", label = "Start Manually", toggle = true,
           help = "Gold per hour waits for you to start it, from the box or its item list." },
+        { key = "lootFeedHistory", label = "Keep Farm History", toggle = true,
+          help = "Keeps each finished session, by day and zone, in the Loot Session window's History tab." },
         { label = "Reset Gold per Hour", button = ResetGPH, buttonText = "Reset", always = true,
           help = "Starts the gold per hour count again from your next loot." },
         Group("Loot Window"),
