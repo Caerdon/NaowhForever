@@ -12,7 +12,7 @@ Field of Honor, Legacy Points from PvP, Gurubashi Arena and each battleground's 
 profession's recipes (gear, consumables, enchants), each with its skill and source; its Item Sets page every
 item set in Forever, with its pieces, where each comes from and its bonuses. Its Run Panel shows the run you are
 in (time, gold, XP, trash and each boss against your best run), and its Runs tab every run you
-have done. Off by default: players turn it
+have done. Speedrun Splits times a raid from Start, each boss kill against your best. Off by default: players turn it
 on in the Dungeon Journal settings page. It works without the BiS List: your BiS is marked only
 while that is on, and the Journal offers to turn it on where it would show.
 
@@ -43,6 +43,7 @@ NaowhForever_DungeonJournal/
   Runs.lua             this character's runs: time, splits, gold, XP, trash, deaths, loot and Need rolls, and the bests they set (J.Runs)
   RunShare.lua         Run Sharing: a run as a string and back, the runs imported, and the run each dungeon is compared against (J.RunShare)
   RunSync.lua          Follow the Group Leader's Run: the leader's first pull and reset, sent to the group and taken by each member's run (J.RunSync)
+  Splits.lua           Speedrun Splits: a raid run timed from Start, each boss kill against your best split, and the bests it keeps (J.Splits)
   Favourites.lua       this character's favourite items, where each drops, and the line naming them in a dungeon (J.Favourites)
   Sharing.lua          asking a group member with Naowh Forever to share a quest, and answering (J.Sharing)
   ShareQuests.lua      Share All: a dungeon's quests in your log shared, one at a time, with the members who need them
@@ -139,6 +140,7 @@ NaowhForever_DungeonJournal/
     Popup.lua          Boss Loot at Cursor (a key binding)
     RareAlert.lua      Rare Alert: a toast and a chime when a rare of your dungeon is up, and a button that targets it
     RunPanel.lua       Run Panel: the run you are in, full or compact, and its summary when it is finished
+    SplitsPanel.lua    Speedrun Splits' panel: the raid run's time against your best, each boss's split, Start, Stop and Reset
     QuestTracker.lua   a dungeon's quests in a small window, one row each (Only My Quests at Max Level, Group Quests by Zone)
     GameTrackerFade.lua Hide the Game's Quest Tracker
     TrackerAuto.lua    Open Tracker in Dungeons (Hide at Max Level) and Show Outside Dungeons
@@ -665,6 +667,11 @@ in the pull request it opens.
   the loot records above, `entered` when you last came in and `copy` the instance copy. Kept per
   character, `journalCleared`: dungeon key -> wing index -> `true` once a run of that wing is finished. Kept for the account, `journalTrash`: dungeon key -> the most trash a
   finished run there killed; and `journalRunPanel`, the panel's position.
+- Kept per character, `journalSplitRun`: Speedrun Splits' run, `{ dungeon, start, kills, vs, ended, done }`.
+  `start` is `time()` at Start, `kills` encounter ID -> seconds from Start, `ended` the seconds it ran
+  when it ended, `done` the same when every counted boss died, and `vs` the bests at Start (`{ kills, done }`).
+  Kept per character too, `journalSplitBest`: raid key -> `{ kills, done }`, the best split for each boss
+  and the best full clear.
 - A dungeon's `shared` (from `Tools/build/journal.py`) is the item IDs Fold Shared Loot lists once
   for it; they stay in each boss's `loot` too.
 - Kept per character too, `journalFavourites`: item ID -> `true` for each favourite; taking one off
@@ -1145,6 +1152,25 @@ in the pull request it opens.
   A confirm accepted after you have left the dungeon does nothing: a new run outside would mark you as
   inside one.
 - Lock Window (`runLocked`) only stops the panel being dragged; it is not in Unlock Mode, so nothing else moves it.
+- Speedrun Splits (`speedrunSplits`, off by default) is the Journal's because the raids' bosses, their
+  encounter IDs and which of them count are its data, and its kills come from the kill log
+  (`Kills.OnKill`, `ENCOUNTER_END` with success 1), as the Run Panel's do. It listens to nothing of its
+  own: while it is off those callbacks return at once and its panel is never built.
+- A Speedrun Splits run starts when you press Start inside a raid, not at the door or the first pull,
+  so its clock is the one the group agreed on. It counts the bosses the Run Panel counts (`Runs.Counts`):
+  numbered, run as an encounter and not sharing a fight. A boss's split is the time from Start to its
+  first kill; another raid's kills are not split.
+- The run ends when every counted boss is dead, when you press Stop, or when you log in outside a raid
+  with it still going. Bests, the total and each boss's split, are kept only from a run that killed every
+  counted boss: a split is the time from Start, so a run started part way through a lockout would set
+  boss splits no full clear could beat.
+- A run is compared against the bests saved when it started (`vs`), so a new best on the way does not
+  turn its own deltas to zero. Reset drops the run and keeps nothing; while it is running it asks first.
+- The run is saved, so it carries on past a reload, a death or a disconnect. The panel shows inside a
+  raid and while a run is going; closing it keeps it closed until you next zone into a raid. In a raid
+  other than the one a finished run was in, it shows that raid's bests instead of the old run.
+- The panel's time redraws from an OnUpdate set only while a run is going, and only when `time()` has
+  moved on; the boss rows are drawn on a kill, Start, Stop or Reset.
 - Run Sharing (`runSharing`, off by default) writes a run as `!NRUN1!` and the deflated, printable
   serialized run: its dungeon, start, time, wing, each boss's split, and the coin, loot value, XP, trash and deaths;
   not its loot, rolls or group. Reading one back keeps only a dungeon the Journal has, splits of its own

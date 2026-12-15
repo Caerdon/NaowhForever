@@ -120,7 +120,7 @@ local CATEGORIES = {
       subtitle = "Meters, timers and warnings for the fight.",
       pages = {
           { name = "Meters & Alerts", cards = { "@Threat Meter", "Threat Meter/Settings", "QoL/Damage Meter",
-              "QoL/Combat:combatAlert", "QoL/Combat:combatTimer" } },
+              "QoL/Combat:combatAlert", "QoL/Combat:combatTimer", "Dungeon Journal/Journal:speedrunSplits" } },
           { name = "Swings & Casts", cards = { "@Swing Timer", "Swing Timer/Settings", "QoL/Combat:gcdTracker",
               "QoL/Combat:focusCastBar", "QoL/Combat:spellQueue" } },
           { name = "Tank & Healer", cards = { "QoL/Combat:coTank", "QoL/Combat:healerMana" } },
