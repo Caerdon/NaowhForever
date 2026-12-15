@@ -137,8 +137,9 @@ do
     local barrow = Named(RT.Raids, "BarrowDeeps").bosses
     Check(onyxia.encounter == 1084, "Onyxia has her encounter ID")
     Check(barrow[3].encounter == 3489 and barrow[4].encounter == 3483, "the Barrow Deeps bosses have their encounter IDs")
-    Check(#barrow[1].abilities > 0 and #barrow[4].abilities > 0 and #barrow[6].abilities == 0,
-        "the Barrow Deeps bosses with BigWigs modules list their abilities")
+    local listed = true
+    for _, boss in ipairs(barrow) do listed = listed and #boss.abilities > 0 end
+    Check(listed, "every Barrow Deeps boss lists its abilities")
     local function Add(boss, encounterID, key)
         local alert = Alerts.New()
         alert.boss, alert.encounterID, alert.modKey = boss, encounterID, key

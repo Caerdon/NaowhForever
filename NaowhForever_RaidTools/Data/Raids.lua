@@ -23,12 +23,12 @@ ns.RaidTools.Raids = {
         { name = "Khalith the Dreadspinner", npc = 259902, model = nil, portrait = "KhalithTheDreadspinner", encounter = 3489, abilities = { 1292327, 1292328, 1308207, 1308194 }, messageOnly = { 1308194 }, npcs = { 259902, 271308 } },
         { name = "Well of Sorrow", npc = 259866, model = nil, portrait = "WellOfSorrow", encounter = 3483, abilities = { 1311134, 1293569, 1293400 } },
         { name = "Amethrax", npc = 259907, model = nil, portrait = "Amethrax", encounter = 3484, abilities = { 1305867, 1304518, 1322304, 1305127 } },
-        { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 3487, abilities = {} },
-        { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 3485, abilities = {} },
-        { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = {} },
+        { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 3487, abilities = { 1295752, 1296873, 1296945, 1297966, 1297971 }, messageOnly = { 1297966 } },
+        { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 3485, abilities = { 1292465, 1292397, 1293180, 1292412, 1292375 }, npcs = { 259905, 259906 } },
+        { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = { 1292753, 1292467, 1292989, 1305053, 1308915, 1285606 }, messageOnly = { 1292989 } },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
-        { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 1297517, 1298437 } },
+        { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 18500, 1297517, 22686 } },
     } },
 }
 
