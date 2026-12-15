@@ -4,12 +4,13 @@
 -- averages leave out the run asked about and reset runs; leaving and coming back adds the time outside;
 -- a new copy of the instance starts a new run; a boss of another dungeon on the same instance map (a
 -- Scarlet Monastery wing) starts that dungeon's run, and the wing told apart before any boss dies moves it; a run with nothing in it is not kept; and nothing is
--- listened to while the Run Panel is off.
+-- listened to while the Run Panel is off, nor in a raid.
 local count = 0
 local function Case(name, fn) fn(); count = count + 1; print("PASS " .. name) end
 
 local SECRET = {}
 local DEADMINES_MAP = 36
+local ONYXIA_MAP = 249
 local NEED, GREED = 0, 3
 
 local Frame = {}
@@ -32,6 +33,8 @@ local function Dungeons()
     } } } }, { key = "Library", name = "Library", instance = DEADMINES_MAP, wings = { { bosses = {
         { npc = 30, name = "Houndmaster Loksey", encounters = { 30 } },
         { npc = 31, name = "Arcanist Doan", encounters = { 31 } },
+    } } } }, { key = "OnyxiasLair", name = "Onyxia's Lair", instance = ONYXIA_MAP, raid = 40, wings = { { bosses = {
+        { npc = 10184, name = "Onyxia", encounters = { 1084 } },
     } } } } }
 end
 
@@ -79,7 +82,8 @@ local function Fixture(opts)
             View = { Parts = { FightLength = function(s) return ("%d:%02d"):format(math.floor(s / 60), s % 60) end } },
             Looted = { OnAdd = function(fn) lootListeners[#lootListeners + 1] = fn end },
             Dungeons = function() return dungeons end,
-            Get = function(key) return key == "Deadmines" and dungeons[1] or key == "Library" and dungeons[2] or nil end,
+            Get = function(key) return key == "Deadmines" and dungeons[1] or key == "Library" and dungeons[2]
+                or key == "OnyxiasLair" and dungeons[3] or nil end,
             Current = function() if seen.inside then return { dungeons[seen.here or 1] } end end,
             Boss = function(npc) return byNpc[npc] end,
             NpcID = function(guid)
@@ -594,6 +598,28 @@ Case("End This Run confirmed after leaving the dungeon does nothing", function()
     w.Runs.End()
     assert(w.Runs.Open() == run and not run.ended and #w.Runs.List() == 1, "the run is left as it was")
     assert(w.account.journalRun.left == before and before ~= nil, "and the kill log still says you are outside")
+end)
+
+Case("a raid starts no run, its kills are no splits, and entering one leaves the dungeon run", function()
+    local w = Fixture()
+    w.here = 3
+    w.Enter()
+    assert(not w.Runs.Cleared("OnyxiasLair"), "a raid is not cleared before its bosses die")
+    w.Kill(1084, 300)
+    assert(w.Runs.Cleared("OnyxiasLair"), "but is once each of them has died in this visit")
+    assert(w.Runs.Open() == nil and w.account.journalRuns == nil, "no run in a raid")
+    assert(not w.Listening("PARTY_KILL"), "nothing listened to in a raid")
+    assert(w.account.journalKills[1084].n == 1, "the kill log still counts the raid boss")
+    w.Leave()
+    w.here = 1
+    w.Enter()
+    local run = w.Runs.Open()
+    w.Kill(1, 60)
+    w.here = 3
+    w.Enter()
+    assert(w.Runs.Open() == run and run.leftAt and not w.Runs.Inside(), "the dungeon run counts as left")
+    w.Kill(1084, 60)
+    assert(run.kills[1084] == nil, "the raid boss is not a split of it")
 end)
 
 Case("nothing is kept or listened to while the Run Panel is off", function()

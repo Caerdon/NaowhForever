@@ -1085,6 +1085,8 @@ in the pull request it opens.
 - The Run Panel's runs follow that run (`Kills.OnRun`, `Kills.OnKill`), so they start and end
   with it. A run picked up by a reset starts at that kill, not at the door: it is marked `partial`
   and left out of bests and averages, since the trash before it is missing from its times.
+- A raid is not a Run Panel run: inside one the Journal's kill log keeps going, but no run starts, a
+  dungeon run open before it counts as left, and a raid boss's kill is not a split.
 - An instance reset is seen from the creatures: the fifth field of a creature's GUID is its copy of
   the instance (`Shared.LayerOf`), read from kills, your target and nameplates. Back inside within
   `RUN_GRACE` after a reset, the first creature of a new copy ends the old run and starts a new one
@@ -1263,7 +1265,8 @@ in the pull request it opens.
 - A dungeon with no quests for you counts as done, for the name's check and Hide Completed, once you
   have finished a run of each wing that has a numbered boss (`Runs.Cleared`). That is kept apart in `journalCleared` because the runs
   themselves drop out past `KEEP`; runs finished before it existed are found among the kept
-  runs and recorded there. Nothing is recorded while the Run Panel is off.
+  runs and recorded there. Nothing is recorded while the Run Panel is off. A raid opens no run: a wing
+  is recorded once each of its numbered bosses has died since you entered (`Kills.ThisRun`).
 - Find Group shows only while the Group Finder module is on. It opens that module's Browse searching the
   dungeon's activity, matched as the Group Finder matches its listings: by name, else by the instance's
   map ID, so Forever's Stormwind Stockade is the Journal's Stockade. A dungeon with no activity in the
