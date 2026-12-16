@@ -10260,3 +10260,4 @@ L["Per Session"] = true
 L["Per Hour"] = true
 L["Shows each amount per hour."] = true
 L["Shows each amount for the whole session."] = true
+L["this session"] = true
