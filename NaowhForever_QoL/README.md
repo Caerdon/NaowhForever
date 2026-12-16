@@ -158,7 +158,7 @@ NaowhForever_QoL/
     LootZones.lua       Start in Farm Zones: the session starts as you enter a farm zone, pauses as you leave
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
     LootSession.lua     the Loot Session window: the session's breakdown, the mobs killed, every item gold per hour counted, the
-                        farm history by day and zone, Prices, Report and Reset Instances (ns.OpenLootSession)
+                        farm history by day, zone and mob, Prices, Report and Reset Instances (ns.OpenLootSession)
     LootRolls.lua       Loot Rolls: the group's choices, rolls and winner for each drop, in a small window
     RollBars.lua        Roll Bars: Blizzard's Need / Greed / Pass popups restyled, with roll counts, who rolled and a BiS glow (ns.RollBars)
     RollBarsSettings.lua the Roll Bars settings card and the preview it edits

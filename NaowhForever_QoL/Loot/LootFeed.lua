@@ -522,12 +522,14 @@ local function MainZone(zones)
     return best
 end
 
-local function Archive(record)
+local function Archive(record, mobs)
     if record.value <= 0 and record.kills <= 0 then return end
     local history = HistoryStore()
     local totals = history.totals
     totals.sessions = totals.sessions + 1
     for _, field in ipairs(TOTALS) do totals[field] = (totals[field] or 0) + record[field] end
+    totals.mobs = totals.mobs or {}
+    for name, count in pairs(mobs or EMPTY) do totals.mobs[name] = (totals.mobs[name] or 0) + count end
     local list = history.list
     list[#list + 1] = record
     if #list > MAX_HISTORY then table.remove(list, 1) end
@@ -560,7 +562,7 @@ function ns.LootFeed.ClearHistory()
 end
 
 function ns.ResetLootFeedSession()
-    if S.Get("lootFeedHistory") and Started() then Archive(LiveRecord()) end
+    if S.Get("lootFeedHistory") and Started() then Archive(LiveRecord(), session.mobs) end
     sessionStart, sessionValue = nil, 0
     session.time, session.money, session.quest, session.auction, session.vendor = 0, 0, 0, 0, 0
     session.junk, session.kills, session.paused = 0, 0, nil
@@ -613,7 +615,7 @@ local function LoadSession(isReload)
     if not saved then return end
     if not (isReload or S.Get("lootFeedKeepSession")) then
         if S.Get("lootFeedHistory") then
-            Archive(SavedRecord(saved))
+            Archive(SavedRecord(saved), saved.mobs)
             store[key] = nil
         end
         return

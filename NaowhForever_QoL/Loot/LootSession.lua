@@ -256,6 +256,7 @@ local function DrawHistory()
         view:Add("line", TEXT_QUEST, Parts.Coins(totals.quest))
         view:Add("line", TEXT_ITEMS_LOOTED, totals.items)
         view:Add("line", TEXT_KILLS, totals.kills)
+        if totals.mobs then DrawMobs(totals.mobs, totals.time, false) end
         DrawRollups(TEXT_BY_DAY, history.list, false)
         DrawRollups(TEXT_BY_ZONE, history.list, true)
     end

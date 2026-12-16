@@ -533,8 +533,10 @@ now = 60700
 ns.ResetLootFeedSession()
 check("a kill starts the clock, so a session of kills alone is kept", #history.list == 2
     and history.list[2].kills == 1 and history.list[2].time == 100)
+check("history adds up the kills by mob", history.totals.mobs.Unknown == 2)
 
 Loot(LINEN)
+events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-1")
 now = 61000
 wall = 3000
 events.scripts.OnEvent(events, "PLAYER_LOGOUT")
@@ -542,6 +544,7 @@ defaults.lootFeedKeepSession = false
 box = Reload(false)
 check("a session ended by logout is kept at the next login", #history.list == 3 and history.list[3].at == 3000)
 check("and is not kept twice", account.lootFeedSessions["Me-Realm"] == nil)
+check("with its kills by mob", history.totals.mobs["Defias Thug"] == 1 and history.totals.mobs.Unknown == 2)
 check("the totals add up", history.totals.value == 850)
 
 account.lootFeedSessions["Me-Realm"] = { time = 60, at = 0, value = 100, money = 0, auction = 100, vendor = 100,
