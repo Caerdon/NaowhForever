@@ -21,8 +21,6 @@ local VIEW_SPARE = 8
 local SUMMARY_SIZE = 12
 local LINE_H = 20
 local LABEL_W = 170
-local HOUR = ns.QoLConstants.SECONDS_PER_HOUR
-local MIN_HOURS = 1 / 60
 local DAY_FORMAT, DAY_KEY = "%a %d %b %Y", "%Y-%m-%d"
 local EVENTS = {}
 
@@ -43,7 +41,9 @@ local TEXT_ALL_TIME, TEXT_BY_DAY, TEXT_BY_ZONE = "All Time", "By Day", "By Zone"
 local TEXT_PER_HOUR = ns.L("Gold per hour")
 local TEXT_MONEY = ns.L("Money looted")
 local TEXT_QUEST = ns.L("Quest rewards")
-local TEXT_ITEM_VALUE = ns.L("Item value")
+local TEXT_VENDOR = ns.L("Vendor")
+local TEXT_AH = ns.L("Potential AH")
+local TEXT_PER_SESSION_TAB, TEXT_PER_HOUR_TAB = ns.L("Per Session"), ns.L("Per Hour")
 local TEXT_KILLS = ns.L("Mobs killed")
 local TEXT_ITEMS_LOOTED = ns.L("Items looted")
 local TEXT_SESSIONS = ns.L("Sessions")
@@ -56,13 +56,18 @@ local TEXT_NO_ZONE = ns.L("Unknown zone")
 local TEXT_HISTORY_OFF = ns.L("Turn on Keep Farm History in the Loot Feed's settings to keep each session here.")
 local TEXT_HISTORY_EMPTY = ns.L("No sessions kept yet. A session is kept here once you reset it or log out.")
 
-local window, view, summary, startStop, reset, clear, tabs
+local window, view, summary, startStop, reset, clear, tabs, modeTabs
 local shown = "session"
 local qualityCount, qualityWorth, qualityOrder, rollups, rollupOrder = {}, {}, {}, {}, {}
 
 local TABS = {
     { key = "session", label = TEXT_SESSION_TAB },
     { key = "history", label = TEXT_HISTORY_TAB },
+}
+
+local MODES = {
+    { key = "session", label = TEXT_PER_SESSION_TAB },
+    { key = "hour", label = TEXT_PER_HOUR_TAB },
 }
 
 local function ByWorth(a, b)
@@ -81,8 +86,10 @@ local function Higher(a, b)
     return a > b
 end
 
-local function PerHour(value, elapsed)
-    return math.floor(value / math.max(elapsed / HOUR, MIN_HOURS))
+local PerHour = LF.Rate
+
+local function Per(amount, elapsed, hourly)
+    return hourly and PerHour(amount, elapsed) or amount
 end
 
 local function NewLine(parent)
@@ -141,12 +148,15 @@ local function DrawSession()
     for _, entry in ipairs(order) do items = items + entry.count end
     if elapsed >= 1 or value > 0 then
         view:Section(TEXT_BREAKDOWN)
-        view:Add("line", TEXT_PER_HOUR, Parts.Coins(PerHour(value, elapsed)))
-        view:Add("line", TEXT_MONEY, Parts.Coins(session.money))
-        view:Add("line", TEXT_QUEST, Parts.Coins(session.quest))
-        view:Add("line", TEXT_ITEM_VALUE, Parts.Coins(value - session.money - session.quest))
-        view:Add("line", TEXT_ITEMS_LOOTED, items)
-        view:Add("line", TEXT_KILLS, session.kills)
+        local hourly = ns.QoLSettings.Get("lootFeedPerHour")
+        local ah = value - session.money - session.quest - session.junk
+        view:Add("line", hourly and TEXT_PER_HOUR or TEXT_EARNED, Parts.Coins(Per(value, elapsed, hourly)))
+        view:Add("line", TEXT_MONEY, Parts.Coins(Per(session.money, elapsed, hourly)))
+        view:Add("line", TEXT_VENDOR, Parts.Coins(Per(session.junk, elapsed, hourly)))
+        view:Add("line", TEXT_AH, Parts.Coins(Per(ah, elapsed, hourly)))
+        view:Add("line", TEXT_QUEST, Parts.Coins(Per(session.quest, elapsed, hourly)))
+        view:Add("line", TEXT_ITEMS_LOOTED, Per(items, elapsed, hourly))
+        view:Add("line", TEXT_KILLS, Per(session.kills, elapsed, hourly))
         DrawQualities(order)
     end
     table.sort(order, ByWorth)
@@ -206,6 +216,8 @@ local function DrawHistory()
         view:Add("line", TEXT_EARNED, Parts.Coins(totals.value))
         view:Add("line", TEXT_PER_HOUR, Parts.Coins(PerHour(totals.value, totals.time)))
         view:Add("line", TEXT_MONEY, Parts.Coins(totals.money))
+        view:Add("line", TEXT_VENDOR, Parts.Coins(totals.junk or 0))
+        view:Add("line", TEXT_AH, Parts.Coins(totals.value - totals.money - totals.quest - (totals.junk or 0)))
         view:Add("line", TEXT_QUEST, Parts.Coins(totals.quest))
         view:Add("line", TEXT_ITEMS_LOOTED, totals.items)
         view:Add("line", TEXT_KILLS, totals.kills)
@@ -221,6 +233,7 @@ local Draw = {}
 function Draw:Redraw()
     self:Clear()
     local onSession = shown == "session"
+    modeTabs:SetShown(onSession)
     startStop:SetShown(onSession)
     reset:SetShown(onSession)
     if onSession then
@@ -246,8 +259,14 @@ local function PickTab(key)
     view:Redraw()
 end
 
-local function OnSessionChange()
-    if window and window:IsShown() then view:QueueRedraw() end
+local function PickMode(key)
+    Parts.PaintTabs(modeTabs, key)
+    ns.QoLSettings.Set("lootFeedPerHour", key == "hour")
+    view:Redraw()
+end
+
+local function OnSessionChange(history)
+    if window and window:IsShown() and (history or shown == "session") then view:QueueRedraw() end
 end
 
 local function Build()
@@ -260,6 +279,10 @@ local function Build()
     Parts.FitTabs(tabs, TABS, TAB_MARGIN, WIDTH - 2 * INSET)
     tabs:SetPoint("TOPLEFT", INSET, -(HEADER + PAD))
     Parts.PaintTabs(tabs, shown)
+    modeTabs = Parts.Tabs(window, 1, MODES, PickMode)
+    Parts.FitTabs(modeTabs, MODES, TAB_MARGIN, WIDTH - 2 * INSET)
+    modeTabs:SetPoint("TOPRIGHT", -INSET, -(HEADER + PAD))
+    Parts.PaintTabs(modeTabs, ns.QoLSettings.Get("lootFeedPerHour") and "hour" or "session")
 
     reset = ns.Button(window, TEXT_RESET, BUTTON_W, BUTTON_H, ResetClicked)
     reset:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)

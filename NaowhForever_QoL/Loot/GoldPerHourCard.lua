@@ -14,15 +14,15 @@ local MIN_W_PER_SIZE, WIDTH_STEP = 14, 8
 local RULE_H, STRIPE_H, STRIPE_TOP = 1, 3, 4
 local COPPER_PER_SILVER = 100
 local ROUND = 0.5
-local KEY_QUEST, KEY_LOOTED, KEY_KILLS, KEY_STRIPE = 1, 2, 4, 8
+local KEY_STRIPE = 1
 local CLOCK_HOURS, CLOCK_MINUTES = "%d:%02d:%02d", "%d:%02d"
 local MINUTE, HOUR = ns.QoLConstants.SECONDS_PER_MINUTE, ns.QoLConstants.SECONDS_PER_HOUR
 local DOT, NONE = St.PLACE_DOT, "--"
-local ROWS = { "earned", "money", "items", "quest", "looted", "kills" }
+local ROWS = { "earned", "money", "vendor", "ah", "quest", "looted", "kills" }
 
 local TEXT_UNIT = ns.L("per hour")
-local TEXT_LABELS = { earned = ns.L("Earned"), money = ns.L("Money looted"), items = ns.L("Item value"),
-    quest = ns.L("Quest rewards"), looted = ns.L("Items looted"), kills = ns.L("Mobs killed") }
+local TEXT_LABELS = { earned = ns.L("Earned"), money = ns.L("Money looted"), vendor = ns.L("Vendor"),
+    ah = ns.L("Potential AH"), quest = ns.L("Quest rewards"), looted = ns.L("Items looted"), kills = ns.L("Mobs killed") }
 local TEXT_PAUSED = ns.L("Paused")
 local TEXT_WAITING = ns.L("Press play to start")
 local TEXT_READY = ns.L("Starts with your next loot or kill")
@@ -219,6 +219,10 @@ local function Stripe(f, order)
     for i = #qualities + 1, #parts do parts[i]:Hide() end
 end
 
+local function Per(amount, elapsed, hourly)
+    return hourly and LF.Rate(amount, elapsed) or amount
+end
+
 local function Row(f, name, value, shown)
     local row = f.rows[name]
     row.on = shown
@@ -248,16 +252,20 @@ function Card.Paint(f, state, per, elapsed, value, session, zone)
     SetText(f.status, status)
     local looted = 0
     for _, entry in ipairs(session.order) do looted = looted + entry.count end
-    local itemValue = value - session.money - session.quest
-    Row(f, "earned", Parts.Coins(value), true)
-    Row(f, "money", Parts.Coins(session.money), true)
-    Row(f, "items", Parts.Coins(itemValue), true)
-    Row(f, "quest", Parts.Coins(session.quest), session.quest > 0)
-    Row(f, "looted", BreakUpLargeNumbers(looted), looted > 0)
-    Row(f, "kills", BreakUpLargeNumbers(session.kills), session.kills > 0)
+    local hourly = S.Get("lootFeedPerHour")
+    local ah = value - session.money - session.quest - session.junk
+    Row(f, "earned", Parts.Coins(value), not hourly)
+    Row(f, "money", Parts.Coins(Per(session.money, elapsed, hourly)), true)
+    Row(f, "vendor", Parts.Coins(Per(session.junk, elapsed, hourly)), true)
+    Row(f, "ah", Parts.Coins(Per(ah, elapsed, hourly)), true)
+    Row(f, "quest", Parts.Coins(Per(session.quest, elapsed, hourly)), session.quest > 0)
+    Row(f, "looted", BreakUpLargeNumbers(Per(looted, elapsed, hourly)), looted > 0)
+    Row(f, "kills", BreakUpLargeNumbers(Per(session.kills, elapsed, hourly)), session.kills > 0)
     f.striped = #session.order > 0
-    local key = (f.rows.quest.on and KEY_QUEST or 0) + (f.rows.looted.on and KEY_LOOTED or 0)
-        + (f.rows.kills.on and KEY_KILLS or 0) + (f.striped and KEY_STRIPE or 0)
+    local key = f.striped and KEY_STRIPE or 0
+    for i, name in ipairs(ROWS) do
+        if f.rows[name].on then key = key + 2 ^ i end
+    end
     Arrange(f, key)
     Fit(f)
     if f.striped then Stripe(f, session.order) end
