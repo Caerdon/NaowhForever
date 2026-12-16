@@ -145,6 +145,7 @@ function ns.BuildInstanceHourPage(parent, y)
         .. "on this account count toward one %d-per-hour cap. "
         .. "Walking back into one you have not reset does not count. The chat warning is set "
         .. "under Instance Tracker settings."), cap), y); y = y - h
+    _, h = W:Button(parent, "Reset Instances", y, ResetInstances); y = y - h
     _, h = W:SectionHeader(parent, "THIS HOUR", y); y = y - h
 
     local summary = string.format(ns.L("Account this hour: %d of %d"), count, cap)

@@ -13,8 +13,11 @@ local WIDTH, HEIGHT = 520, 560
 local HEADER, PAD, FOOTER, SCROLLBAR = St.WINDOW_HEADER, St.WINDOW_PAD, St.WINDOW_FOOTER, St.SCROLLBAR
 local INSET = St.CONTENT_INSET
 local TAB_H, TAB_GAP, TAB_MARGIN = St.TAB_H, St.TAB_GAP, 28
-local BOTTOM_H = 34
+local BOTTOM_H = 58
 local BUTTON_W, BUTTON_H = 90, 24
+local RESET_INSTANCES_W = 120
+local SUMMARY_GAP = 8
+local CHAT_LIMIT = 255
 local CARD_INSET = 6
 local SCROLL_GAP = 4
 local VIEW_SPARE = 8
@@ -55,8 +58,15 @@ local TEXT_ZONE_ROLLUP = ns.L("%d sessions, %s, %s per hour")
 local TEXT_NO_ZONE = ns.L("Unknown zone")
 local TEXT_HISTORY_OFF = ns.L("Turn on Keep Farm History in the Loot Feed's settings to keep each session here.")
 local TEXT_HISTORY_EMPTY = ns.L("No sessions kept yet. A session is kept here once you reset it or log out.")
+local TEXT_REPORT = ns.L("Report")
+local TEXT_REPORT_TITLE = ns.L("Report Loot Session")
+local TEXT_REPORT_LINE = ns.L("Loot session: %s in %s, %s per hour. Money %s, vendor %s, potential AH %s, quest %s, %d kills.")
+local TEXT_REPORT_BEST, TEXT_REPORT_ITEM = ns.L(" Best: %s"), "%s x%d"
+local TEXT_RESET_INSTANCES = ns.L("Reset Instances")
+local TEXT_RESET_INSTANCES_TIP = ns.L("Resets your dungeons. Everyone has to be outside, and in a group only the leader can reset.")
+local TEXT_INSTANCES_HOUR = ns.L("%d of %d new instances this hour on this account.")
 
-local window, view, summary, startStop, reset, clear, tabs, modeTabs
+local window, view, summary, startStop, reset, clear, tabs, modeTabs, report, resetInstances
 local shown = "session"
 local qualityCount, qualityWorth, qualityOrder, rollups, rollupOrder = {}, {}, {}, {}, {}
 
@@ -236,6 +246,7 @@ function Draw:Redraw()
     modeTabs:SetShown(onSession)
     startStop:SetShown(onSession)
     reset:SetShown(onSession)
+    report:SetShown(onSession)
     if onSession then
         Parts.PaintTabs(modeTabs, ns.QoLSettings.Get("lootFeedPerHour") and "hour" or "session")
         clear:Hide()
@@ -252,6 +263,42 @@ end
 
 local function ClearClicked()
     ns.Confirm(TEXT_CLEAR_ASK, LF.ClearHistory)
+end
+
+local function ChatCoins(copper)
+    local gold, silver = math.floor(copper / 10000), math.floor(copper / 100) % 100
+    if gold > 0 then return ("%dg %ds"):format(gold, silver) end
+    if silver > 0 then return ("%ds %dc"):format(silver, copper % 100) end
+    return ("%dc"):format(copper % 100)
+end
+
+local function ReportText()
+    local order, value, elapsed, _, session = LF.Session()
+    local ah = value - session.money - session.quest - session.junk
+    local text = TEXT_REPORT_LINE:format(ChatCoins(value), SecondsToTime(elapsed),
+        ChatCoins(PerHour(value, elapsed)), ChatCoins(session.money), ChatCoins(session.junk),
+        ChatCoins(ah), ChatCoins(session.quest), session.kills)
+    table.sort(order, ByWorth)
+    local best
+    for _, entry in ipairs(order) do
+        local item = TEXT_REPORT_ITEM:format(entry.link, entry.count)
+        local longer = best and best .. ", " .. item or item
+        if #text + #TEXT_REPORT_BEST:format(longer) > CHAT_LIMIT then break end
+        best = longer
+    end
+    return best and text .. TEXT_REPORT_BEST:format(best) or text
+end
+
+local function ReportClicked()
+    local text = ReportText()
+    Parts.ShareMenu(report, TEXT_REPORT_TITLE, text, TEXT_REPORT_TITLE, text)
+end
+
+local function InstancesTip()
+    local IT = ns.InstanceTracker
+    if not (IT and IT.Enabled()) then return TEXT_RESET_INSTANCES_TIP end
+    local count, cap = IT.Hour()
+    return TEXT_RESET_INSTANCES_TIP .. "\n\n" .. TEXT_INSTANCES_HOUR:format(count, cap)
 end
 
 local function PickTab(key)
@@ -290,9 +337,14 @@ local function Build()
     startStop = ns.Button(window, TEXT_START, BUTTON_W, BUTTON_H, LF.StartStop)
     startStop:SetPoint("RIGHT", reset, "LEFT", -PAD, 0)
     ns.AccentBorder(startStop)
+    report = ns.Button(window, TEXT_REPORT, BUTTON_W, BUTTON_H, ReportClicked)
+    report:SetPoint("BOTTOMLEFT", INSET, FOOTER + PAD)
+    resetInstances = ns.Button(window, TEXT_RESET_INSTANCES, RESET_INSTANCES_W, BUTTON_H, ResetInstances)
+    resetInstances:SetPoint("LEFT", report, "RIGHT", PAD, 0)
+    ns.Tooltip(resetInstances, TEXT_RESET_INSTANCES, InstancesTip)
     summary = ns.Font(window, SUMMARY_SIZE, nil, T.muted)
-    summary:SetPoint("LEFT", window, "BOTTOMLEFT", INSET, FOOTER + PAD + BUTTON_H / 2)
-    summary:SetPoint("RIGHT", startStop, "LEFT", -PAD, 0)
+    summary:SetPoint("BOTTOMLEFT", INSET, FOOTER + PAD + BUTTON_H + SUMMARY_GAP)
+    summary:SetPoint("RIGHT", -INSET, 0)
     summary:SetJustifyH("LEFT")
 
     local scroll = ns.UI.SlimScroll(window)
