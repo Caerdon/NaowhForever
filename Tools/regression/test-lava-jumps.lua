@@ -1,7 +1,7 @@
 -- Loads LavaJumps.lua against stubbed frames and checks that it costs nothing while off, starts its
 -- bar on the third lava tick in an instance, grades a jump over a tick as PERFECT or OK and a jump
 -- into one as MISS, goes away when the ticks stop with no jump or a jump far from the window, and
--- ignores physical, nature, shadow, open-world and stray hits.
+-- ignores physical, nature, shadow, open-world, battleground and stray hits.
 -- Run from the repo root: lua Tools/regression/test-lava-jumps.lua
 local f = assert(io.open(arg[1] or "NaowhForever_QoL/Travel/LavaJumps.lua", "rb"))
 local source = f:read("*a"); f:close()
@@ -41,7 +41,7 @@ local values = {
 }
 local S = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
 
-local now, falling, inInstance = 1000, false, true
+local now, falling, instance = 1000, false, "party"
 local frames, named = {}, {}
 local line, grade
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L,
@@ -70,7 +70,7 @@ local env = setmetatable({
     end,
     GetTime = function() return now end,
     IsFalling = function() return falling end,
-    IsInInstance = function() return inInstance end,
+    IsInInstance = function() return instance ~= "none", instance end,
     GetNetStats = function() return 0, 0, 0, 100 end,
 }, { __index = _G })
 local chunk = assert(loadstring(source, "LavaJumps"))
@@ -111,14 +111,21 @@ now = now + 1
 Nature()
 check("poison and other nature ticks never start it", not bar.shown and bar.scripts.OnUpdate == nil)
 
-inInstance = false
+instance = "none"
 Tick()
 now = now + 1
 Tick()
 now = now + 1
 Tick()
 check("fire outside an instance never starts it", not bar.shown and bar.scripts.OnUpdate == nil)
-inInstance = true
+instance = "pvp"
+Tick()
+now = now + 2
+Tick()
+now = now + 2
+Tick()
+check("a fire damage over time tick in a battleground never starts it", not bar.shown and bar.scripts.OnUpdate == nil)
+instance = "party"
 
 now = now + 5
 Tick()

@@ -173,7 +173,9 @@ end
 
 local function OnEvent(_, event, _, action, _, _, school)
     if event == "UNIT_COMBAT" then
-        if action == WOUND and school == SCHOOL_FIRE and IsInInstance() then OnTick() end
+        if action ~= WOUND or school ~= SCHOOL_FIRE then return end
+        local _, kind = IsInInstance()
+        if kind == "party" or kind == "raid" then OnTick() end
     else
         Stop()
     end
