@@ -40,7 +40,8 @@ local SHRUNK = 0.001
 local DEFAULT_X, DEFAULT_Y = -469, -141
 local TSM_SOURCE = "dbminbuyout"
 local MAX_HISTORY = 300
-local TOTALS = { "time", "value", "money", "quest", "kills", "items" }
+local TOTALS = { "time", "value", "money", "quest", "junk", "kills", "items" }
+local POOR = 0
 local EMPTY = {}
 local EVENTS = { "CHAT_MSG_LOOT", "CHAT_MSG_MONEY", "CHAT_MSG_COMBAT_XP_GAIN",
     "CHAT_MSG_COMBAT_FACTION_CHANGE", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PARTY_KILL", "PLAYER_LOGOUT" }
@@ -76,7 +77,7 @@ local box, boxClock
 local rows, pool = {}, {}
 local coinRow
 local sessionStart, sessionValue = nil, 0
-local session = { time = 0, money = 0, quest = 0, auction = 0, vendor = 0, kills = 0, items = {}, order = {},
+local session = { time = 0, money = 0, quest = 0, junk = 0, auction = 0, vendor = 0, kills = 0, items = {}, order = {},
     zones = {} }
 local lootHidden, lootScale, lootHooked
 local lootGen = 0
@@ -331,8 +332,13 @@ local function Title()
     return Waiting() and TEXT_GPH_WAITING or TEXT_GPH
 end
 
+local function Rate(amount, elapsed)
+    return math.floor(amount / math.max(elapsed / HOUR, MIN_HOURS))
+end
+ns.LootFeed.Rate = Rate
+
 local function PerHour()
-    return math.floor(sessionValue / math.max(Elapsed() / HOUR, MIN_HOURS))
+    return Rate(sessionValue, Elapsed())
 end
 
 local function StopBoxClock()
@@ -439,8 +445,9 @@ local function AddSessionKill()
     ShowRate()
 end
 
-local function AddSessionItem(link, count, worth, vendor, quality)
+local function AddSessionItem(link, count, worth, vendor, quality, junk)
     if not Counting() then return end
+    if junk then session.junk = session.junk + worth end
     vendor = (vendor or 0) * count
     session.vendor = session.vendor + vendor
     local auction = ns.AuctionPrice((C_Item.GetItemInfoInstant(link)), link)
@@ -461,7 +468,7 @@ local function HistoryStore()
     local all = account.lootFeedHistory
     local key = ns.CharKey(all)
     if not all[key] then
-        all[key] = { totals = { sessions = 0, time = 0, value = 0, money = 0, quest = 0, kills = 0, items = 0 },
+        all[key] = { totals = { sessions = 0, time = 0, value = 0, money = 0, quest = 0, junk = 0, kills = 0, items = 0 },
             list = {} }
     end
     return all[key]
@@ -480,24 +487,25 @@ local function Archive(record)
     local history = HistoryStore()
     local totals = history.totals
     totals.sessions = totals.sessions + 1
-    for _, field in ipairs(TOTALS) do totals[field] = totals[field] + record[field] end
+    for _, field in ipairs(TOTALS) do totals[field] = (totals[field] or 0) + record[field] end
     local list = history.list
     list[#list + 1] = record
     if #list > MAX_HISTORY then table.remove(list, 1) end
+    if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange(true) end
 end
 
 local function LiveRecord()
     local items = 0
     for _, entry in ipairs(session.order) do items = items + entry.count end
     return { at = time(), time = Elapsed(), value = sessionValue, money = session.money, quest = session.quest,
-        kills = session.kills, items = items, zone = MainZone(session.zones) }
+        junk = session.junk, kills = session.kills, items = items, zone = MainZone(session.zones) }
 end
 
 local function SavedRecord(saved)
     local items = 0
     for _, item in ipairs(saved.items) do items = items + item[2] end
     return { at = saved.ended or time(), time = saved.time, value = saved.value, money = saved.money,
-        quest = saved.quest or 0, kills = saved.kills or 0, items = items, zone = MainZone(saved.zones or EMPTY) }
+        quest = saved.quest or 0, junk = saved.junk or 0, kills = saved.kills or 0, items = items, zone = MainZone(saved.zones or EMPTY) }
 end
 
 function ns.LootFeed.History()
@@ -508,14 +516,14 @@ end
 function ns.LootFeed.ClearHistory()
     local all = ns.AccountSettings().lootFeedHistory
     if all then all[ns.CharKey(all)] = nil end
-    if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange() end
+    if ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange(true) end
 end
 
 function ns.ResetLootFeedSession()
     if S.Get("lootFeedHistory") and Started() then Archive(LiveRecord()) end
     sessionStart, sessionValue = nil, 0
     session.time, session.money, session.quest, session.auction, session.vendor = 0, 0, 0, 0, 0
-    session.kills, session.paused = 0, nil
+    session.junk, session.kills, session.paused = 0, 0, nil
     wipe(session.items)
     wipe(session.order)
     wipe(session.zones)
@@ -553,7 +561,7 @@ local function SaveSession()
     for zone, copper in pairs(session.zones) do zones[zone] = copper end
     store[key] = { time = Elapsed(), at = GetTime(), ended = time(), running = sessionStart ~= nil,
         value = sessionValue, money = session.money, quest = session.quest, auction = session.auction,
-        vendor = session.vendor, kills = session.kills, paused = session.paused, items = items, zones = zones }
+        vendor = session.vendor, junk = session.junk, kills = session.kills, paused = session.paused, items = items, zones = zones }
 end
 
 local function LoadSession(isReload)
@@ -569,7 +577,7 @@ local function LoadSession(isReload)
     end
     session.time, sessionValue = saved.time, saved.value
     session.money, session.auction, session.vendor = saved.money, saved.auction, saved.vendor
-    session.quest, session.kills = saved.quest or 0, saved.kills or 0
+    session.quest, session.junk, session.kills = saved.quest or 0, saved.junk or 0, saved.kills or 0
     session.paused = saved.paused or (not isReload and S.Get("lootFeedManualStart")) or nil
     sessionStart = isReload and saved.running and saved.at or nil
     for _, item in ipairs(saved.items) do
@@ -581,12 +589,13 @@ local function LoadSession(isReload)
     ShowRate()
 end
 
-local function UnitPrice(link, vendor)
-    if S.Get("lootFeedPrice") == "ahscan" then
+local function UnitPrice(link, vendor, auction)
+    local source = S.Get("lootFeedPrice")
+    if source == "ahscan" or (auction and source == "vendor") then
         local price = ns.AuctionPrice((C_Item.GetItemInfoInstant(link)), link)
         if price then return price end
     end
-    if S.Get("lootFeedPrice") == "tsm" and TSM_API and TSM_API.GetCustomPriceValue then
+    if source == "tsm" and TSM_API and TSM_API.GetCustomPriceValue then
         local ok, value = pcall(TSM_API.GetCustomPriceValue, TSM_SOURCE, TSM_API.ToItemString(link))
         if ok and value then return value end
     end
@@ -689,10 +698,13 @@ local function OnItem(link, count)
     if item:IsItemEmpty() then return end
     item:ContinueOnItemLoad(function()
         local _, _, quality, _, _, _, _, _, _, texture, sellPrice = C_Item.GetItemInfo(link)
-        if not quality or quality < S.Get("lootFeedQuality") then return end
+        if not quality then return end
+        local junk = quality == POOR or ns.ScrapMarker.IsScrap(item:GetItemID())
+        local kept = junk and (sellPrice or 0) or math.max(UnitPrice(link, sellPrice, true), sellPrice or 0)
+        AddSessionItem(link, count, kept * count, sellPrice, quality, junk)
+        if quality < S.Get("lootFeedQuality") then return end
         local quest = S.Get("lootFeedQuestBorder") and QuestTexture(link) or nil
         local worth = UnitPrice(link, sellPrice) * count
-        AddSessionItem(link, count, worth, sellPrice, quality)
         local bags = Owned(link)
         bags = bags > 0 and bags or nil
         local _, _, _, hex = C_Item.GetItemQualityColor(quality)
@@ -1042,6 +1054,7 @@ hooksecurefunc(S, "Set", function(key)
         or (key:find("^lootFeed") and key ~= "lootFeedPos" and key ~= "lootFeedGPHPos") then
         Apply()
     end
+    if key == "lootFeedHistory" and ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange(true) end
 end)
 ns.OnApply(Apply)
 hooksecurefunc(ns, "ShowUnlockMode", function()

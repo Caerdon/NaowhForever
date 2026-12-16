@@ -46,6 +46,7 @@ local defaults = { enabled = true, lootFeed = true, lootFeedMoney = true, lootFe
     lootFeedGrowth = "up", lootFeedFont = "", lootFeedFontSize = 13, lootFeedQuestBorderColor = false,
     lootFeedQuestBorderBrightness = 1 }
 local S = { Get = function(k) return defaults[k] end, Set = function(k, v) defaults[k] = v end }
+local junkMarks = {}
 
 local THEME = { fg = { r = 1, g = 1, b = 1 }, muted = { r = 0.6, g = 0.6, b = 0.6 },
     accent = { r = 0, g = 0.57, b = 0.93 }, bg = { r = 0, g = 0, b = 0 } }
@@ -54,7 +55,8 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
     QoLSettings = S, THEME = THEME,
     Apply = function() end, ShowUnlockMode = function() end, HideUnlockMode = function() end,
     BankCount = function() return 0 end,
-    AuctionPrice = function(id) if id == 2592 then return 250 end end,
+    ScrapMarker = { IsScrap = function(id) return junkMarks[id] == true end },
+    AuctionPrice = function(id) if id == 2592 then return 250 elseif id == 2840 then return 40 end end,
     Border = function(parent)
         local border = New("Border", parent)
         border._frame = New("Frame", parent)
@@ -319,13 +321,13 @@ shift = false
 now = 6800
 Loot(LINEN)
 local text = Tip()
-check("the paused time is left out of the session", text:find("303 in 3600s", 1, true) ~= nil)
+check("the paused time is left out of the session", text:find("603 in 3600s", 1, true) ~= nil)
 check("items are priced at auction, or at a vendor without an auction price",
     text:find("Items at auction=600", 1, true) ~= nil)
 check("and at a vendor", text:find("Items at a vendor=300", 1, true) ~= nil)
 check("money counts on its own line", text:find("Money=3", 1, true) ~= nil)
 check("the session's items are listed most valuable first",
-    text:find(WOOL .. " x2=200|" .. LINEN .. " x1=100", 1, true) ~= nil)
+    text:find(WOOL .. " x2=500|" .. LINEN .. " x1=100", 1, true) ~= nil)
 ctrl = true
 Click()
 ctrl = false
@@ -415,8 +417,8 @@ check("nothing is saved while gold per hour is off", account.lootFeedSessions ==
 defaults.lootFeedGPHBox = true
 events.scripts.OnEvent(events, "PLAYER_LOGOUT")
 local saved = account.lootFeedSessions["Me-Realm"]
-check("logout saves the session for this character", saved and saved.value == 200 and saved.time == 600)
-check("with its items", saved.items[1][1] == WOOL and saved.items[1][2] == 2 and saved.items[1][3] == 200)
+check("logout saves the session for this character", saved and saved.value == 500 and saved.time == 600)
+check("with its items", saved.items[1][1] == WOOL and saved.items[1][2] == 2 and saved.items[1][3] == 500)
 
 local function Reload(isReload)
     local first = #frames + 1
@@ -440,8 +442,8 @@ end
 now = 10700
 box = Reload(true)
 text = TipOf(box)
-check("a reload picks the session back up, its clock counting the reload", text:find("200 in 700s", 1, true) ~= nil)
-check("with every item", text:find(WOOL .. " x2=200", 1, true) ~= nil)
+check("a reload picks the session back up, its clock counting the reload", text:find("500 in 700s", 1, true) ~= nil)
+check("with every item", text:find(WOOL .. " x2=500", 1, true) ~= nil)
 local opened
 ns.OpenLootSession = function() opened = true end
 box.scripts.OnMouseUp(box, "LeftButton")
@@ -451,9 +453,9 @@ box = Reload(false)
 check("a new login starts from zero by default", not TipOf(box):find("Items at auction", 1, true))
 defaults.lootFeedKeepSession = true
 box = Reload(false)
-check("Keep Session After Logout brings it back", TipOf(box):find("200 in 600s", 1, true) ~= nil)
+check("Keep Session After Logout brings it back", TipOf(box):find("500 in 600s", 1, true) ~= nil)
 now = 20000
-check("without counting the time logged out", TipOf(box):find("200 in 600s", 1, true) ~= nil)
+check("without counting the time logged out", TipOf(box):find("500 in 600s", 1, true) ~= nil)
 
 defaults.lootFeedManualStart = true
 box = Reload(false)
@@ -473,10 +475,10 @@ check("and counts no loot until then", not TipOf(box):find("Wool", 1, true))
 ns.LootFeed.StartStop()
 now = 30600
 Loot(WOOL)
-check("once started it counts loot, its clock from the start", TipOf(box):find("100 in 600s", 1, true) ~= nil)
+check("once started it counts loot, its clock from the start", TipOf(box):find("250 in 600s", 1, true) ~= nil)
 ns.LootFeed.StartStop()
 now = 40000
-check("stopping it holds the clock", TipOf(box):find("Gold per Hour (Paused)|100 in 600s", 1, true) ~= nil)
+check("stopping it holds the clock", TipOf(box):find("Gold per Hour (Paused)|250 in 600s", 1, true) ~= nil)
 defaults.lootFeedManualStart = false
 
 ns.ResetLootFeedSession()
@@ -496,7 +498,7 @@ defaults.lootFeedQuest = true
 check("quest money counts with Show Quest Rewards off", TipOf(box):find("Quest rewards=75", 1, true) ~= nil)
 local order, _, _, _, live = ns.LootFeed.Session()
 check("each item keeps its quality", order[1].quality == 1)
-check("and the session what each zone earned", live.zones["Elwynn Forest"] == 175)
+check("and the session what each zone earned", live.zones["Elwynn Forest"] == 325)
 
 ns.ResetLootFeedSession()
 defaults.lootFeedHistory = true
@@ -512,10 +514,10 @@ ns.ResetLootFeedSession()
 local history = account.lootFeedHistory["Me-Realm"]
 local kept = history and history.list[1]
 check("with Keep Farm History on, a reset keeps the session", kept and #history.list == 1)
-check("its value, time, kills and items", kept.value == 300 and kept.time == 600 and kept.kills == 1
+check("its value, time, kills and items", kept.value == 750 and kept.time == 600 and kept.kills == 1
     and kept.items == 3 and kept.at == 2000)
 check("under the zone it earned most in", kept.zone == "Westfall")
-check("and adds it to the totals", history.totals.sessions == 1 and history.totals.value == 300)
+check("and adds it to the totals", history.totals.sessions == 1 and history.totals.value == 750)
 ns.ResetLootFeedSession()
 check("an empty session is not kept", #history.list == 1)
 events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-4")
@@ -532,7 +534,7 @@ defaults.lootFeedKeepSession = false
 box = Reload(false)
 check("a session ended by logout is kept at the next login", #history.list == 3 and history.list[3].at == 3000)
 check("and is not kept twice", account.lootFeedSessions["Me-Realm"] == nil)
-check("the totals add up", history.totals.value == 400)
+check("the totals add up", history.totals.value == 850)
 
 account.lootFeedSessions["Me-Realm"] = { time = 60, at = 0, value = 100, money = 0, auction = 100, vendor = 100,
     items = { { WOOL, 1, 100 } } }
@@ -553,7 +555,18 @@ for _ = 1, 300 do
 end
 check("only the last 300 sessions are listed", #history.list == 300)
 check("while the totals count every one", history.totals.sessions == 304)
+local changes = {}
+ns.LootFeed.OnSessionChange = function(changed) changes[#changes + 1] = changed or false end
+Loot(WOOL)
+check("loot tells the window the session changed, not its history", changes[#changes] == false)
+ns.ResetLootFeedSession()
+local archived = false
+for _, changed in ipairs(changes) do archived = archived or changed end
+check("a kept session tells it the history changed", archived)
+changes = {}
 ns.LootFeed.ClearHistory()
+check("and so does Clear", changes[1] == true)
+ns.LootFeed.OnSessionChange = nil
 check("Clear forgets this character's history", account.lootFeedHistory["Me-Realm"] == nil
     and ns.LootFeed.History() == nil)
 defaults.lootFeedHistory = false
@@ -602,16 +615,42 @@ check("while it runs the buttons wait for a hover", not card.controls.shown)
 check("rows with nothing in them stay hidden", not card.rows.kills.label.shown and not card.rows.quest.label.shown)
 Loot(WOOL, 2)
 events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-9")
-check("the card adds up what the session earned", card.rows.earned.value.text == "200"
-    and card.rows.items.value.text == "200" and card.rows.looted.value.text == "2")
+check("the card adds up what the session earned", card.rows.earned.value.text == "500"
+    and card.rows.ah.value.text == "500" and card.rows.looted.value.text == "2")
 check("and shows the kills once there are some", card.rows.kills.label.shown and card.rows.kills.value.text == "1")
 check("a stripe shows value by quality", card.stripe.shown and card.stripe.parts[1].shown)
 check("the box takes the card's size", box.w == card.w and box.h == card.h and card.w > 0)
+env.C_Item.GetItemInfo = function() return nil, nil, 0, nil, nil, nil, nil, nil, nil, "icon", 100 end
+Loot("|Hitem:4865::::|h[Broken Fang]|h")
+env.C_Item.GetItemInfo = itemInfo
+check("a grey below Lowest Quality Shown still counts, at its vendor price, as Vendor",
+    card.rows.vendor.value.text == "100" and not Line("|Hitem:4865::::|h[Broken Fang]|h"))
+junkMarks[2592] = true
+Loot(WOOL)
+junkMarks[2592] = nil
+check("so does an item the Junk Marker marked, not at its auction price", card.rows.vendor.value.text == "200"
+    and card.rows.ah.value.text == "500" and card.rows.earned.value.text == "700")
+Loot("|Hitem:2840::::|h[Copper Bar]|h")
+check("an item counts at its vendor price when that beats its auction price", card.rows.ah.value.text == "600")
+S.Set("lootFeedPerHour", true)
+check("Per Hour hides Earned, which the rate shows", not card.rows.earned.label.shown)
+check("and shows every amount per hour", card.rows.ah.value.text == tostring(math.floor(600 / (65 / 3600)))
+    and card.rows.looted.value.text == tostring(math.floor(5 / (65 / 3600))))
+S.Set("lootFeedPerHour", false)
+check("Per Session brings the totals back", card.rows.earned.label.shown and card.rows.ah.value.text == "600")
 ns.LootFeed.StartStop()
 check("paused, the card says so and offers play again", card.status.text:find("^Paused") ~= nil
     and card.toggle.icon.texture == St.PLAY and card.controls.shown)
 S.Set("lootFeedGPHLook", "line")
 check("Box Look Line brings the one-line box back", box.row.shown and not card.shown)
 defaults.lootFeedGPHLook = nil
+defaults.lootFeedHistory = true
+account.lootFeedHistory = { ["Me-Realm"] = { list = {},
+    totals = { sessions = 1, time = 60, value = 10, money = 10, quest = 0, kills = 0, items = 0 } } }
+ns.ResetLootFeedSession()
+local farmed = account.lootFeedHistory["Me-Realm"]
+check("a kept session keeps its vendor value, even in history kept before it was counted",
+    farmed.list[1].junk == 200 and farmed.totals.junk == 200 and farmed.totals.value == 810)
+defaults.lootFeedHistory = false
 
 print(("test-loot-feed-items: %d checks passed"):format(checks))

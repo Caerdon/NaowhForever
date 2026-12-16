@@ -609,6 +609,9 @@ NaowhForever_QoL/
   and the last 300 sessions for By Day and By Zone, so the saved file stays small. A session goes under
   the zone it earned most in. One ended by logout is kept at the next login, when Keep Session After
   Logout is off.
+- The loot session counts every item, even ones below Lowest Quality Shown. Greys and items marked by the
+  Junk Marker count at their vendor price as Vendor; everything else counts at the higher of its auction and
+  vendor price as Potential AH, whatever the Price Source, which only sets the value on each feed line.
 - The bag and bank counts read each slot's item ID and stack count through one reused item location,
   not `C_Container.GetContainerItemInfo`, which builds a new table per slot on every bag change.
 - The mail scan (attachments, letters waiting, the soonest expiry) waits a second for a burst of
