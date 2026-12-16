@@ -490,9 +490,13 @@ text = TipOf(box)
 check("quest money counts on its own line", text:find("Quest rewards=50", 1, true) ~= nil)
 check("not as money looted", text:find("Money=0", 1, true) ~= nil)
 check("kills by you or your group are counted", text:find("Mobs killed=2", 1, true) ~= nil)
+defaults.lootFeedQuest = false
+events.scripts.OnEvent(events, "QUEST_TURNED_IN", 2, 0, 25)
+defaults.lootFeedQuest = true
+check("quest money counts with Show Quest Rewards off", TipOf(box):find("Quest rewards=75", 1, true) ~= nil)
 local order, _, _, _, live = ns.LootFeed.Session()
 check("each item keeps its quality", order[1].quality == 1)
-check("and the session what each zone earned", live.zones["Elwynn Forest"] == 150)
+check("and the session what each zone earned", live.zones["Elwynn Forest"] == 175)
 
 ns.ResetLootFeedSession()
 defaults.lootFeedHistory = true
