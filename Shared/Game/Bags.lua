@@ -1,10 +1,11 @@
--- Bags.lua: the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's, for the marks modules paint on them (ns.Shared.Bags).
+-- Bags.lua: the item buttons in your bags, the game's, NF Bags', EllesmereUI's, Baganator's and Bagnon's, for the marks modules paint on them (ns.Shared.Bags).
 local ns = _G.NaowhForever
 
 local ELLESMERE_ADDON = "EllesmereUIBags"
 local ELLESMERE_WINDOWS = { "EUI_Bags", "EUI_BagsReagent" }
 local BAGANATOR_ADDON = "Baganator"
 local BAGNON_ADDON = "Bagnon"
+local OTHER_BAG_ADDONS = { "Baganator", "Bagnon", "EllesmereUIBags", "BetterBags", "AdiBags", "ArkInventory" }
 local UPDATE_METHOD = "UpdateItems"
 
 local frames = {}
@@ -45,6 +46,14 @@ function Bags.OnGameUpdate(painter)
     painters[#painters + 1] = painter
 end
 
+function Bags.AddOwn(frame)
+    frames[#frames + 1] = frame
+end
+
+function Bags.OwnUpdated(frame)
+    if #painters > 0 then Painted(frame) end
+end
+
 function Bags.RepaintGame(painter)
     for _, frame in ipairs(frames) do
         if frame:IsShown() then painter(frame) end
@@ -64,6 +73,12 @@ end
 function Bags.Bagnon()
     local addon = _G.Bagnon
     return C_AddOns.IsAddOnLoaded(BAGNON_ADDON) and addon and addon.Item and addon.Item.UpdateSecondary and addon or nil
+end
+
+function Bags.OtherAddon()
+    for _, name in ipairs(OTHER_BAG_ADDONS) do
+        if C_AddOns.IsAddOnLoaded(name) then return name end
+    end
 end
 
 function Bags.RefreshEllesmere()

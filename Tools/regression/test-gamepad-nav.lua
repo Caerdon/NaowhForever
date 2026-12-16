@@ -2,10 +2,11 @@
 -- on stubs. With keyboard and mouse nothing is made. Under the Gamepad interface style the newest open Naowh window
 -- holds the gamepad through a frame of Naowh's (the game's bindings untouched): the D-pad moves the focus to the
 -- nearest target in line (a column, a row) or else that way. A selects (presses, opens a dropdown, moves from a side
--- panel into its page, picks a slider for left/right until A or B), B goes back or closes, X flips a switch, LB/RB
--- switch tabs, a scrolled list follows the focus, other buttons go on to the game, a fight hands the gamepad back,
--- and a legend of every button, the same everywhere, sits under the window's lower left. Actual menus share the
--- navigation lifecycle, including initial focus and reused rows.
+-- panel into its page, picks a slider for left/right until A or B), B goes back or closes, X flips a switch, Y opens
+-- the focused widget's menu, LB/RB switch tabs or page the window, LT/RT hand the gamepad to an open game window and
+-- back, a scrolled list follows the focus, other buttons go on to the game, a fight hands the gamepad back, and a
+-- legend of every button, the same everywhere, sits under the window's lower left. Actual menus share the navigation
+-- lifecycle, including initial focus and reused rows.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
 
@@ -81,6 +82,7 @@ local function Region(kind)
     function r:SetText(t) self.text = t end
     function r:GetStringWidth() return #(rawget(self, "text") or "") * 6 end
     function r:SetAtlas(a) self.atlas = a end
+    function r:SetTexture(t) self.texture = t end
     function r:SetPropagateKeyboardInput(on) self.propagate = on end
     function r:EnableGamePadButton(on) self.pads = on end
     function r:RegisterEvent(e) self.events = rawget(self, "events") or {}; self.events[e] = true end
@@ -100,12 +102,14 @@ end
 local UIParent = Region("Frame")
 local lockdown = false
 local gamepad = false
-local iconSets, padUtil
+local iconSets, padUtil, cursorKind, cursorItem
 
 local env = setmetatable({
     UIParent = UIParent,
     InCombatLockdown = function() return lockdown end,
     GetCursorPosition = function() return 0, 0 end,
+    GetCursorInfo = function() return cursorKind, cursorItem end,
+    C_Item = { GetItemIconByID = function(id) return "icon" .. id end },
     CreateFrame = function(kind, _, parent)
         local f = Region(kind)
         made[#made + 1] = { frame = f, parent = parent }
@@ -409,23 +413,40 @@ lockdown = false
 input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")
 
 -- The game's own prompts (popups, ready checks) bind the gamepad's buttons through its binding stack: one that
--- shows after the window gets them, one that was there before it does not.
-local older, prompt = {}, {}
+-- shows after the window gets them, one that was there before it does not. The sets the game pushes to navigate
+-- its own windows (and each window's button footer, made again with a new number as it refreshes) are no prompt.
+local older, prompt = { name = "GamepadPopupHandlerBindings_1" }, { name = "StackSplitBindings_4" }
 padUtil = { InputBindingManager = { bindingSetStack = { older } } }
 win:Hide()
 win:Show()
 local stack = padUtil.InputBindingManager.bindingSetStack
 local at = ns.PadFocus()
 Press("PADDDOWN")
-check("a binding set of the game's from before the window leaves the buttons to it", ns.PadFocus() ~= at)
+check("a prompt of the game's from before the window leaves the buttons to it", ns.PadFocus() ~= at)
 stack[2] = prompt
 at = ns.PadFocus()
 input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
 check("a prompt of the game's shown over the window gets the buttons", input.propagate == true and ns.PadFocus() == at)
 input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
-stack[2] = { treatBindsAsCore = true }
+stack[2] = { name = "SmartNavigationBindings_7" }
+at = ns.PadFocus()
 Press("PADDUP")
-check("a set the game treats as core does not", ns.PadFocus() ~= at)
+check("the game's own navigation of a frame behind ours (its faded bank) is none, named with its number",
+    ns.PadFocus() ~= at and input.propagate == false)
+stack[3] = { name = "MerchantFrameFooter_31" }
+at = ns.PadFocus()
+Press("PADDDOWN")
+check("nor is a window's footer (the vendor's, once it had the gamepad)", ns.PadFocus() ~= at and input.propagate == false)
+stack[3] = { name = 12 }
+at = ns.PadFocus()
+Press("PADDUP")
+check("nor a set with no name", ns.PadFocus() ~= at and input.propagate == false)
+stack[3] = { name = "GamepadPopupHandlerBindings_3" }
+at = ns.PadFocus()
+input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
+check("but its popup over them is a prompt", input.propagate == true and ns.PadFocus() == at)
+input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
+stack[3] = nil
 stack[2] = nil
 at = ns.PadFocus()
 Press("PADDDOWN")
@@ -473,8 +494,156 @@ check("closing a menu restores the owning window's focus", ns.PadFocus() == owne
 OpenChoices("C", "D", "C")
 check("reopening a menu focuses the new selection, not the previous row",
     ns.PadFocus() and ns.PadFocus().element.text == "C")
+check("a menu's legend stays under the window it opened from, not the menu", legend.point[2] == menuWindow)
 Press("PAD1")
 check("A selects the current menu's selected choice and closes it", chosen == "C" and ns.PadFocus() == owner)
 menuWindow:Hide()
+
+-- An item button needs a real press: while it has the focus A and X are bound to click it, and let through.
+local overrides = {}
+env.SetOverrideBindingClick = function(_, _, key, name, mouse) overrides[key] = { name = name, mouse = mouse } end
+env.ClearOverrideBindings = function() for k in pairs(overrides) do overrides[k] = nil end end
+local slotWin = Frame("Frame", UIParent, 0, 0, 400, 300)
+slotWin:Hide()
+ns.PadWindow(slotWin)
+local slotPressed = 0
+local slot = Button(slotWin, 10, 200, function() slotPressed = slotPressed + 1 end)
+slot.padSecure = { PAD1 = "LeftButton", PAD3 = "RightButton" }
+function slot.GetName() return "TestSlot" end
+local slotPlain = Button(slotWin, 150, 200)
+local manager = { bindingSetStack = {} }
+function manager:AddBindingSet() overrides.PAD1 = { name = "MerchantFrameFooterBuy", mouse = "LeftButton" } end
+manager.RemoveSet = manager.AddBindingSet
+env.hooksecurefunc = function(t, name, post)
+    local pre = t[name]
+    t[name] = function(...) pre(...); post(...) end
+end
+padUtil = { InputBindingManager = manager }
+slotWin:Show()
+check("an item button with the focus has A and X bound to click it", ns.PadFocus() == slot
+    and overrides.PAD1 and overrides.PAD1.name == "TestSlot" and overrides.PAD1.mouse == "LeftButton"
+    and overrides.PAD3.mouse == "RightButton")
+input.scripts.OnGamePadButtonDown(input, "PAD1")
+check("A goes on to that binding, not a click from Lua", input.propagate == true and slotPressed == 0)
+input.scripts.OnGamePadButtonUp(input, "PAD1")
+Press("PADDRIGHT")
+check("moving the focus off it clears the binding", ns.PadFocus() == slotPlain and next(overrides) == nil)
+Press("PADDLEFT")
+check("and moving back binds it again", overrides.PAD1 ~= nil)
+manager:AddBindingSet()
+check("a game window that binds A after ours (the vendor's footer, as it refreshes) is bound over at once",
+    overrides.PAD1.name == "TestSlot")
+manager:RemoveSet()
+check("and when one of its sets goes", overrides.PAD1.name == "TestSlot")
+overrides.PAD1 = { name = "MerchantFrameFooterBuy", mouse = "LeftButton" }
+input.scripts.OnGamePadButtonDown(input, "PAD1")
+check("a game window that binds A after ours (the vendor's Buy, as its footer refreshes) is bound over again as A goes",
+    overrides.PAD1.name == "TestSlot" and input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PAD1")
+input.scripts.OnEvent(input, "PLAYER_REGEN_DISABLED")
+check("a fight clears it", next(overrides) == nil)
+input.scripts.OnEvent(input, "PLAYER_REGEN_ENABLED")
+slotWin:Hide()
+check("closing the window clears it", next(overrides) == nil)
+manager:AddBindingSet()
+check("and the game's binding changes no longer bind it", overrides.PAD1.name == "MerchantFrameFooterBuy")
+padUtil, env.hooksecurefunc = nil, nil
+
+-- Y opens the focused widget's menu; a window that pages (bags, bank tabs) takes LB and RB for that.
+local pageWin = Frame("Frame", UIParent, 0, 0, 400, 300)
+pageWin:Hide()
+ns.PadWindow(pageWin)
+local menuOpens, pages = 0, {}
+local item = Button(pageWin, 10, 200)
+item.padMenu = function() menuOpens = menuOpens + 1 end
+function pageWin.padPage(dir) pages[#pages + 1] = dir end
+pageWin:Show()
+Press("PAD4")
+check("Y opens the focused widget's menu", menuOpens == 1 and input.propagate == false)
+Press("PADLSHOULDER"); Press("PADRSHOULDER")
+check("LB and RB page the window", pages[1] == -1 and pages[2] == 1)
+
+-- LT and RT switch between our open windows (the bank and the bags) and one of the game's windows that shows (a
+-- mailbox); a game frame that is open but faded (the game's bank behind ours) is no window to switch to.
+input.scripts.OnGamePadButtonDown(input, "PADRTRIGGER")
+check("with one window and no game window the triggers go on to the game", input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
+local pointer = { alpha = 1 }
+function pointer:SetAlpha(value) self.alpha = value end
+env.SmartNavigation = { Pointer = pointer }
+local pickup = { alpha = 1 }
+function pickup:SetAlpha(value) self.alpha = value end
+env.GamepadItemPickupCursor = pickup
+Press("PADDDOWN")
+check("while a window of ours has the gamepad the game's own arrow is faded", pointer.alpha == 0)
+check("and the held item it draws by that arrow", pickup.alpha == 0)
+local carried
+for _, m in ipairs(made) do
+    if m.frame.icon then carried = m.frame end
+end
+check("with nothing held no icon is drawn", carried == nil or not carried:IsShown())
+cursorKind, cursorItem = "item", 2519
+input.scripts.OnEvent(input, "CURSOR_CHANGED")
+for _, m in ipairs(made) do
+    if m.frame.icon then carried = m.frame end
+end
+check("an item picked up is drawn on our focus instead", carried and carried:IsShown()
+    and carried.parent == ns.PadFocus() and carried.icon.texture == "icon2519")
+cursorKind, cursorItem = nil, nil
+input.scripts.OnEvent(input, "CURSOR_CHANGED")
+check("and goes when it is put down", not carried:IsShown())
+local gameWindow = Frame("Frame", UIParent, 500, 0, 100, 100)
+function gameWindow:GetEffectiveAlpha() return self.alpha end
+gameWindow.alpha = 0
+env.GamepadMode = { FrameControlsManager = { shownFrames = { gameWindow } } }
+input.scripts.OnGamePadButtonDown(input, "PADRTRIGGER")
+check("a faded game frame is no window to switch to", input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PADRTRIGGER")
+local otherWin = Frame("Frame", UIParent, 0, 400, 400, 300)
+otherWin:Hide()
+ns.PadWindow(otherWin)
+local otherItem = Button(otherWin, 10, 600)
+otherWin:Show()
+check("the newest window of ours has the gamepad", ns.PadFocus() == otherItem)
+Press("PADRTRIGGER")
+check("RT switches to our other open window", ns.PadFocus() == item and input.propagate == false)
+Press("PADRTRIGGER")
+check("and on round to the first", ns.PadFocus() == otherItem)
+gameWindow.alpha = 1
+Press("PADLTRIGGER"); Press("PADLTRIGGER")
+check("with a game window showing too, the triggers hand it the gamepad after our windows", pointer.alpha == 1)
+input.scripts.OnGamePadButtonDown(input, "PADDDOWN")
+check("so every other button goes to the game's window", input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PADDDOWN")
+Press("PAD4")
+check("and Y no longer reaches our focused widget", menuOpens == 1)
+padUtil = { InputBindingManager = { bindingSetStack = { { name = "MerchantFrameFooter_40" } } } }
+Press("PADRTRIGGER")
+check("RT takes the gamepad back to the window of ours opened first, past the game window's footer",
+    ns.PadFocus() == item and pointer.alpha == 0)
+padUtil = nil
+Press("PAD4")
+check("where Y works again", menuOpens == 2 and input.propagate == false)
+Press("PADLTRIGGER")
+gameWindow:Hide()
+Press("PAD4")
+check("once the game's window closes our window takes the gamepad back", menuOpens == 3 and input.propagate == false)
+otherWin:Hide()
+env.GamepadMode = nil
+local gameBags = true
+pageWin.padPassBack = function() return gameBags end
+input.scripts.OnGamePadButtonDown(input, "PAD2")
+check("B on a window whose game frame is still open behind it closes ours and goes on to the game's",
+    not pageWin:IsShown() and input.propagate == true)
+input.scripts.OnGamePadButtonUp(input, "PAD2")
+pageWin:Show()
+gameBags = false
+Press("PAD2")
+check("with that frame closed B only closes ours", not pageWin:IsShown())
+pageWin:Show()
+pageWin.padPassBack = nil
+pageWin:Hide()
+check("and the arrow shows again when our windows close", pointer.alpha == 1 and pickup.alpha == 1)
+env.SmartNavigation, env.GamepadItemPickupCursor = nil, nil
 
 print(("test-gamepad-nav: %d checks passed"):format(checks))

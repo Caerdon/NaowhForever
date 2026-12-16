@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cff0091edNaowh|r Forever: Bags
+## Notes: Your bags, reagent bag and keyring in one window.
+## Author: Naowh
+## Version: 1.9.7
+## Dependencies: NaowhForever
+## Group: NaowhForever
+## IconTexture: Interface\AddOns\NaowhForever\Core\Media\LogoAddon.tga
+
+Bags.xml

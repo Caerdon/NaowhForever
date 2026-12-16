@@ -8,7 +8,7 @@ ns.PRESETS = {
         name = "Recommended",
         about = "A streamlined setup with the essentials enabled and nothing that spoils the game. You can add more modules whenever you like. Perfect if you're a Classic player and don't want to use a lot of addons.",
         source = "Minimalist by Naowh, 2026-10-10",
-        modulesOff = { "NaowhForever_InstanceTracker", "NaowhForever_Training", "NaowhForever_Journeys", "NaowhForever_Discovery", "NaowhForever_GearSets", "NaowhForever_Blessings", "NaowhForever_Professions", "NaowhForever_Market", "NaowhForever_Macros", "NaowhForever_ConsumableBar", "NaowhForever_ActionBars", "NaowhForever_AuraBuffs", "NaowhForever_ThreatMeter", "NaowhForever_GroupInspect", "NaowhForever_PvP", "NaowhForever_SwingTimer", "NaowhForever_TrackingReminder", "NaowhForever_UndermineReal", "NaowhForever_RaidDebuffs", "NaowhForever_DruidMana", "NaowhForever_GroupFinder" },
+        modulesOff = { "NaowhForever_InstanceTracker", "NaowhForever_Training", "NaowhForever_Journeys", "NaowhForever_Discovery", "NaowhForever_GearSets", "NaowhForever_Blessings", "NaowhForever_Professions", "NaowhForever_Market", "NaowhForever_Macros", "NaowhForever_ConsumableBar", "NaowhForever_ActionBars", "NaowhForever_AuraBuffs", "NaowhForever_ThreatMeter", "NaowhForever_GroupInspect", "NaowhForever_PvP", "NaowhForever_SwingTimer", "NaowhForever_TrackingReminder", "NaowhForever_UndermineReal", "NaowhForever_RaidDebuffs", "NaowhForever_DruidMana", "NaowhForever_Bags", "NaowhForever_GroupFinder" },
         profile = {
             actionBars = {
                 enabled = false,
@@ -40,6 +40,9 @@ ns.PRESETS = {
                 },
                 onlyIfCarried = true,
                 raidBuffs = false,
+            },
+            bags = {
+                enabled = false,
             },
             completo = {
                 enabled = false,
@@ -354,6 +357,9 @@ ns.PRESETS = {
                 },
                 onlyIfCarried = true,
                 raidBuffs = true,
+            },
+            bags = {
+                enabled = true,
             },
             discovery = {
                 bagMapPinSize = 16,

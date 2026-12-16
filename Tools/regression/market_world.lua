@@ -6,7 +6,7 @@
 local Load = dofile("Tools/regression/load_files.lua")
 
 local COMMODITY, ITEM, UNKNOWN = 2, 1, 0
-local FILES = { "NaowhForever_Market/Market.lua", "NaowhForever_Market/Constants.lua", "NaowhForever_Market/Houses.lua",
+local FILES = { "Shared/Game/Inventory.lua", "NaowhForever_Market/Market.lua", "NaowhForever_Market/Constants.lua", "NaowhForever_Market/Houses.lua",
     "NaowhForever_Market/Bags.lua",
     "NaowhForever_Market/Listings.lua", "NaowhForever_Market/Post.lua", "NaowhForever_Market/Purchase.lua",
     "NaowhForever_Market/Groups.lua", "NaowhForever_Market/Sell.lua",
@@ -219,6 +219,7 @@ local function Setup(opts)
             GetPlayerMapPosition = function() return t.playerAt end,
         },
         UnitName = function() return "Me" end,
+        GetUnitName = function() return "Me" end,
         UnitFullName = function() return "Me", "Taps" end,
         UnitClass = function() return "Mage", "MAGE" end,
         CreateFrame = function() return setmetatable({}, { __index = frameMethods }) end,

@@ -8,6 +8,7 @@ move-folders:
   NaowhForever/NaowhForever_ProfessionsData: NaowhForever_ProfessionsData
   NaowhForever/NaowhForever_Market: NaowhForever_Market
   NaowhForever/NaowhForever_MarketData: NaowhForever_MarketData
+  NaowhForever/NaowhForever_Bags: NaowhForever_Bags
   NaowhForever/NaowhForever_Training: NaowhForever_Training
   NaowhForever/NaowhForever_BiS: NaowhForever_BiS
   NaowhForever/NaowhForever_BiSData: NaowhForever_BiSData

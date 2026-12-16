@@ -1,21 +1,17 @@
--- Bank.lua: what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank).
+-- Bank.lua: what your bank held when you last had it open, read from the inventory store, and what it would fetch (Market.Bank).
 local ns = _G.NaowhForever
-
-local GetContainerNumSlots = C_Container.GetContainerNumSlots
-local GetContainerItemInfo = C_Container.GetContainerItemInfo
 
 local Market = ns.Market
 local S = Market.Settings
 local Worth = Market.Worth
+local Inventory = ns.Shared.Inventory
 
-local STORE = "marketBank"
-local FIRST_TAB, LAST_TAB = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9
-local MAX_ITEMS = 500
-local VISIT_EVENTS = { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }
-local CHANGE_EVENTS = { "PLAYERBANKSLOTS_CHANGED", "BAG_UPDATE_DELAYED" }
+local READER = "bagWorth"
+local PLACE = "bank"
+local WANT = { bank = true }
 
-local events, open, pending
-local visits = 0
+local items, bound = {}, {}
+local visits, built = 0, -1
 
 local Bank = {}
 Market.Bank = Bank
@@ -24,89 +20,51 @@ local function On()
     return Market.PanelsOn() and S.Get("bagWorth") and S.Get("bagWorthBank")
 end
 
-local function Emptied(data, key)
-    local list = data[key]
-    if type(list) ~= "table" then
-        list = {}
-        data[key] = list
-    end
-    return wipe(list)
-end
-
-local function Seen(data)
-    data.at = time()
-    visits = visits + 1
-    if Bank.onChange then Bank.onChange() end
-end
-
-local function Snapshot()
-    local data = ns.Shared.CharacterData(STORE, true)
-    local items, bound, kept = Emptied(data, "items"), Emptied(data, "bound"), 0
-    for bag = FIRST_TAB, LAST_TAB do
-        for slot = 1, GetContainerNumSlots(bag) do
-            local info = GetContainerItemInfo(bag, slot)
-            if info and not info.hasNoValue then
-                local list, id = info.isBound and bound or items, info.itemID
-                if list[id] or kept < MAX_ITEMS then
-                    if not list[id] then kept = kept + 1 end
-                    list[id] = (list[id] or 0) + info.stackCount
-                end
+local function Seen()
+    local rec = Inventory.Mine()
+    if not (rec and rec.at[PLACE]) then return end
+    if built ~= visits then
+        built = visits
+        wipe(items)
+        wipe(bound)
+        local held, kept, none = rec.counts[PLACE] or {}, rec.bound[PLACE] or {}, rec.novalue[PLACE] or {}
+        for id, count in pairs(held) do
+            if not none[id] then
+                local tied = kept[id] or 0
+                if count > tied then items[id] = count - tied end
+                if tied > 0 then bound[id] = tied end
             end
         end
     end
-    Seen(data)
+    return rec
 end
 
-local function Later()
-    pending = false
-    if open then Snapshot() end
-end
-
-local function OnEvent(_, event)
-    if event == "BANKFRAME_OPENED" then
-        open = true
-        for _, name in ipairs(CHANGE_EVENTS) do events:RegisterEvent(name) end
-        Snapshot()
-    elseif event == "BANKFRAME_CLOSED" then
-        if not open then return end
-        open = false
-        for _, name in ipairs(CHANGE_EVENTS) do events:UnregisterEvent(name) end
-        Seen(ns.Shared.CharacterData(STORE))
-    elseif not pending then
-        pending = true
-        C_Timer.After(0, Later)
-    end
+local function OnStore(place)
+    if place ~= PLACE then return end
+    visits = visits + 1
+    if Bank.onChange and On() then Bank.onChange() end
 end
 
 function Bank.Worth()
-    local data = ns.Shared.CharacterData(STORE)
-    if not (data and data.at) then return end
+    if not On() then return end
+    local rec = Seen()
+    if not rec then return end
     local total = 0
-    for id, count in pairs(data.items) do total = total + Worth.Each(id) * count end
-    for id, count in pairs(data.bound) do total = total + Worth.Each(id, true) * count end
-    return total, data.at
+    for id, count in pairs(items) do total = total + Worth.Each(id) * count end
+    for id, count in pairs(bound) do total = total + Worth.Each(id, true) * count end
+    return total, rec.at[PLACE]
 end
 
 function Bank.Items()
-    if not On() then return end
-    local data = ns.Shared.CharacterData(STORE)
-    if not (data and data.at) then return end
-    return data.items, data.bound, visits
+    if not On() or not Seen() then return end
+    return items, bound, visits
 end
 
 local function Apply()
-    if not On() then
-        if events then events:UnregisterAllEvents() end
-        open = false
-        return
-    end
-    if not events then
-        events = CreateFrame("Frame")
-        events:SetScript("OnEvent", OnEvent)
-    end
-    for _, name in ipairs(VISIT_EVENTS) do events:RegisterEvent(name) end
+    Inventory.Want(READER, On() and WANT or nil)
 end
 
+Inventory.OnChange(OnStore)
 S.OnChange(function(key)
     if key == "enabled" or key == "bagWorth" or key == "bagWorthBank" then Apply() end
 end)

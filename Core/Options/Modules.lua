@@ -130,6 +130,14 @@ local MODULES = {
       tabs = {
           { name = "Settings", reuse = true },
       } },
+    { name = "Bags", navIcon = "checklist", settings = "BagsSettings",
+      addon = "NaowhForever_Bags",
+      open = "ToggleBagsWindow",
+      command = "bags", short = "Bags", icon = "Interface\\Icons\\INV_Misc_Bag_08",
+      subtitle = "Your bags, reagent bag and keyring in one window.",
+      tabs = {
+          { name = "Settings", reuse = true },
+      } },
     { name = "Macros", navIcon = "pen", settings = "MacroSettings",
       addon = "NaowhForever_Macros", host = "NaowhForever_Utilities",
       open = "OpenMacroWindow",

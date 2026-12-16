@@ -5,13 +5,23 @@ local St = ns.Shared.Style
 
 local NAV_KEYS = {
     PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true,
-    PAD1 = true, PAD2 = true, PAD3 = true, PADLSHOULDER = true, PADRSHOULDER = true,
+    PAD1 = true, PAD2 = true, PAD3 = true, PAD4 = true, PADLSHOULDER = true, PADRSHOULDER = true,
 }
 local REPEATS = { PADDUP = true, PADDDOWN = true, PADDLEFT = true, PADDRIGHT = true }
+local TRIGGERS = { PADLTRIGGER = true, PADRTRIGGER = true }
+local PROMPTS = {
+    GamepadPopupHandlerBindings = true, GamepadFlyoutPopupBindings = true, StackSplitBindings = true,
+    ReadyCheckBindings = true, PVPReadyDialogBindings = true, GuildInviteBindings = true, SeceureTransferDialog = true,
+    UnitPopupVoiceLevelsBindings = true, RadialBindings = true, ColorPickerAdjustColorBindings = true,
+}
+local SET_ID = "_%d+$"
 local REPEAT_WAIT, REPEAT_EVERY = 0.35, 0.08
 local OFF_LINE = 2
 local MIN_STEP = 1
 local MIN_ALPHA = 0.05
+local ARROW_HIDDEN, ARROW_SHOWN = 0, 1
+local CARRY_SIZE = 32
+local CARRY_STRATA = "TOOLTIP"
 local RING_OUT = 2
 local REVEAL_PAD = 8
 local LEGEND_GAP, LEGEND_PAD, LEGEND_ICON, LEGEND_SPACE, LEGEND_INNER = 6, 10, 24, 18, 6
@@ -26,13 +36,15 @@ local HINTS = {
     { keys = { "PADLSHOULDER", "PADRSHOULDER" }, text = ns.L("Tabs") },
 }
 local KEY_TEXT = {
-    DIRPAD = "+", PAD1 = "A", PAD2 = "B", PAD3 = "X", PADLSHOULDER = "LB",
-    PADRSHOULDER = "RB",
+    DIRPAD = "+", PAD1 = "A", PAD2 = "B", PAD3 = "X", PAD4 = "Y", PADLSHOULDER = "LB",
+    PADRSHOULDER = "RB", PADLTRIGGER = "LT", PADRTRIGGER = "RT",
 }
+local SWITCH_HINT = { keys = { "PADLTRIGGER", "PADRTRIGGER" }, text = ns.L("Windows") }
 
 local specs = setmetatable({}, { __mode = "k" })
 local stack = {}
-local held, input, ring, legend, fighting, pressing
+local opened = 0
+local held, input, ring, legend, carry, fighting, pressing, bound, yielded, watching
 local eaten, repeatKey, repeatWait = {}, nil, 0
 
 local function Fighting()
@@ -55,12 +67,67 @@ end
 
 local function GamePrompt(e)
     local sets = BindingSets()
-    local top = sets and sets[#sets]
-    return top ~= nil and not top.treatBindsAsCore and not e.sets[top]
+    for _, set in ipairs(sets or {}) do
+        if PROMPTS[(tostring(set.name):gsub(SET_ID, ""))] and not e.sets[set] then return true end
+    end
+    return false
+end
+
+local function GameWindow()
+    local manager = GamepadMode and GamepadMode.FrameControlsManager
+    local shown = manager and manager.shownFrames
+    if type(shown) ~= "table" then return false end
+    for _, f in ipairs(shown) do
+        if type(f) == "table" and f:IsVisible() and f:GetEffectiveAlpha() > MIN_ALPHA then return true end
+    end
+    return false
+end
+
+local function Arrow(alpha)
+    local pointer = SmartNavigation and SmartNavigation.Pointer
+    if pointer then pointer:SetAlpha(alpha) end
+    if GamepadItemPickupCursor then GamepadItemPickupCursor:SetAlpha(alpha) end
 end
 
 local function Propagate(on)
     if input and not Fighting() then input:SetPropagateKeyboardInput(on) end
+end
+
+local function Unbind()
+    if bound and not InCombatLockdown() then
+        ClearOverrideBindings(input)
+        bound = nil
+    end
+end
+
+local Bind
+
+local function Rebind()
+    if bound then Bind(bound, true) end
+end
+
+local function Watch()
+    local manager = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+    if watching or not manager then return end
+    watching = true
+    hooksecurefunc(manager, "AddBindingSet", Rebind)
+    hooksecurefunc(manager, "RemoveSet", Rebind)
+end
+
+function Bind(f, again)
+    if (f == bound and not again) or Fighting() then return end
+    Unbind()
+    local keys = f and f.padSecure
+    local name = keys and f:GetName()
+    if not (keys and name) then return end
+    Watch()
+    for key, mouse in pairs(keys) do SetOverrideBindingClick(input, true, key, name, mouse) end
+    bound = f
+end
+
+local function SecureKey(key)
+    local f = held and held.focus
+    return f ~= nil and f == bound and f.padSecure[key] ~= nil
 end
 
 local function EntryOf(frame)
@@ -287,7 +354,7 @@ local function Activate(f)
     if f.Click then f:Click("LeftButton") end
 end
 
-local function Switch(f)
+local function Toggle(f)
     local t = f and f.padToggle
     if t and Usable(t) then return t end
 end
@@ -332,7 +399,12 @@ local function Press(key)
     elseif key == "PAD2" then
         if e.spec.nav and not e.inNav then SwitchArea(e, true) else Back(e) end
     elseif key == "PAD3" then
-        Activate(Switch(f))
+        Activate(Toggle(f))
+    elseif key == "PAD4" then
+        if f and f.padMenu then f.padMenu(f) end
+    elseif e.frame.padPage then
+        e.frame.padPage(key == "PADLSHOULDER" and -1 or 1)
+        e.focus = nil
     elseif not e.inNav then
         StepTab(e, key == "PADLSHOULDER" and -1 or 1)
     end
@@ -355,8 +427,71 @@ local function StopRepeat()
     if input then input:SetScript("OnUpdate", nil) end
 end
 
+local Unpaint, Refresh
+
+local function Opened(a, b)
+    return a.order < b.order
+end
+
+local function Windows()
+    local list = {}
+    for _, e in ipairs(stack) do
+        if e.frame:IsVisible() then list[#list + 1] = e end
+    end
+    table.sort(list, Opened)
+    return list
+end
+
+local function Switchable()
+    return #Windows() + (GameWindow() and 1 or 0) > 1
+end
+
+local function Switch(key)
+    local list, game = Windows(), GameWindow()
+    local count = #list + (game and 1 or 0)
+    if count < 2 then return false end
+    eaten[key] = true
+    StopRepeat()
+    local at = #list + 1
+    for i, e in ipairs(list) do
+        if e == held and not yielded then at = i end
+    end
+    local pick = (at - 1 + (key == "PADLTRIGGER" and -1 or 1)) % count + 1
+    if pick > #list then
+        if held.focus and held.focus:IsVisible() then Script(held.focus, "OnLeave") end
+        yielded = true
+        Unpaint()
+    else
+        yielded = false
+        local e = list[pick]
+        local _, i = EntryOf(e.frame)
+        table.remove(stack, i)
+        stack[#stack + 1] = e
+        Refresh()
+    end
+    Propagate(false)
+    return true
+end
+
 local function OnButtonDown(_, key)
-    if not held or not NAV_KEYS[key] or Fighting() or GamePrompt(held) then return Propagate(true) end
+    if held and yielded and not GameWindow() then
+        yielded = false
+        Refresh()
+    end
+    local prompt = held and GamePrompt(held)
+    if prompt then Arrow(ARROW_SHOWN) end
+    if held and TRIGGERS[key] and not Fighting() and not prompt and Switch(key) then return end
+    if held and not yielded and not prompt and not Fighting() and SecureKey(key) then
+        Bind(held.focus, true)
+        return Propagate(true)
+    end
+    if not held or yielded or prompt or not NAV_KEYS[key] or Fighting() then
+        return Propagate(true)
+    end
+    if key == "PAD2" and not held.inNav and held.frame.padPassBack and held.frame.padPassBack() then
+        Back(held)
+        return Propagate(true)
+    end
     Propagate(false)
     eaten[key] = true
     if REPEATS[key] then
@@ -376,10 +511,12 @@ local function OnButtonUp(_, key)
     Propagate(false)
 end
 
-local Refresh
+local Carry
 
 local function OnEvent(_, event)
+    if event == "CURSOR_CHANGED" then return Carry(held and not yielded and held.focus) end
     fighting = event == "PLAYER_REGEN_DISABLED"
+    if fighting then Unbind() end
     Refresh()
 end
 
@@ -394,6 +531,7 @@ local function Input()
     input:SetScript("OnEvent", OnEvent)
     input:RegisterEvent("PLAYER_REGEN_DISABLED")
     input:RegisterEvent("PLAYER_REGEN_ENABLED")
+    input:RegisterEvent("CURSOR_CHANGED")
     input:Hide()
     return input
 end
@@ -475,9 +613,12 @@ local function PaintLegend(e)
     legend:SetParent(e.frame)
     legend:SetFrameStrata(STRATA)
     legend:ClearAllPoints()
-    legend:SetPoint("TOPLEFT", e.frame, "BOTTOMLEFT", 0, -LEGEND_GAP)
+    legend:SetPoint("TOPLEFT", e.spec.legendAt and e.spec.legendAt() or e.frame, "BOTTOMLEFT", 0, -LEGEND_GAP)
     local x, icons, labels = LEGEND_PAD, 0, 0
-    for _, hint in ipairs(HINTS) do
+    local hints = e.focus and e.focus.padHints or e.spec.hints or HINTS
+    local extra = Switchable() and SWITCH_HINT or nil
+    for n = 1, #hints + (extra and 1 or 0) do
+        local hint = hints[n] or extra
         for _, key in ipairs(hint.keys) do
             icons = icons + 1
             x = PlaceKey(LegendIcon(icons), key, x) + LEGEND_INNER
@@ -499,6 +640,27 @@ local function PaintLegend(e)
     legend:Show()
 end
 
+function Carry(f)
+    local kind, id = GetCursorInfo()
+    local icon = f and kind == "item" and C_Item.GetItemIconByID(id)
+    if not icon then
+        if carry then carry:Hide() end
+        return
+    end
+    if not carry then
+        carry = CreateFrame("Frame")
+        carry.icon = carry:CreateTexture(nil, "ARTWORK")
+        carry.icon:SetAllPoints()
+        carry:SetSize(CARRY_SIZE, CARRY_SIZE)
+    end
+    carry:SetParent(f)
+    carry:SetFrameStrata(CARRY_STRATA)
+    carry:ClearAllPoints()
+    carry:SetPoint("TOPLEFT", f, "CENTER")
+    carry.icon:SetTexture(icon)
+    carry:Show()
+end
+
 function Paint(e)
     local f = e.focus
     Ring()
@@ -514,12 +676,18 @@ function Paint(e)
     else
         ring:Hide()
     end
+    Bind(f)
     PaintLegend(e)
+    Carry(f)
+    Arrow(ARROW_HIDDEN)
 end
 
-local function Unpaint()
+function Unpaint()
+    Arrow(ARROW_SHOWN)
+    Unbind()
     if ring then ring:Hide() end
     if legend then legend:Hide() end
+    if carry then carry:Hide() end
 end
 
 local function Newest()
@@ -537,6 +705,7 @@ function Refresh()
     local was = held
     held = top
     if not top then
+        yielded = nil
         StopRepeat()
         eaten = {}
         if input and input:IsShown() then
@@ -552,6 +721,7 @@ function Refresh()
         Pads(true)
         Propagate(true)
     end
+    if yielded then return Unpaint() end
     if was ~= top and top.focus and top.focus:IsVisible() then Script(top.focus, "OnEnter") end
     Validate(top)
     Paint(top)
@@ -562,8 +732,11 @@ local function Open(frame)
     local e, i = EntryOf(frame)
     if e then table.remove(stack, i) end
     e = e or { frame = frame, spec = specs[frame], inNav = specs[frame].nav ~= nil }
+    opened = opened + 1
+    e.order = opened
     e.sets = Snapshot()
     stack[#stack + 1] = e
+    yielded = nil
     Refresh()
 end
 

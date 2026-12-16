@@ -107,6 +107,7 @@ local CATEGORIES = {
     { name = "Bags, Loot & Mail", band = "WORLD", navIcon = "checklist",
       subtitle = "Looting, junk, vendors and mail.",
       pages = {
+          { name = "Bag Window", cards = { "@Bags", "Bags/Settings" } },
           { name = "Loot", cards = { "QoL/Loot & Items:lootFeed", "QoL/Loot & Items:lootRolls", "QoL/Loot & Items:lootRollBars", "QoL/Loot & Items:lootTrade",
               "QoL/Loot & Items:characters", "QoL/Loot & Items:Open Characters", "QoL/Loot & Items:taskList",
               "QoL/Interface:undermineReal" } },

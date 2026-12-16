@@ -12,6 +12,8 @@
     <Script file="Game\Items.lua"/>
     <Script file="Game\Gear.lua"/>
     <Script file="Game\Bags.lua"/>
+    <Script file="Game\Inventory.lua"/>
+    <Script file="Game\Search.lua"/>
     <Script file="Game\Consumables.lua"/>
     <Script file="Game\ActionKeys.lua"/>
     <Script file="Game\Roster.lua"/>

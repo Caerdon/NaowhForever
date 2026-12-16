@@ -39,6 +39,15 @@ globals = {
 -- The game's API and constants the addon reads. A name missing here is flagged, which is
 -- how a misspelled global, or one Forever does not have, gets caught.
 read_globals = {
+    "ContainerFrame_AllowedToOpenBags", "C_NewItems", "SetItemButtonTexture", "SetItemButtonCount",
+    "SetItemButtonDesaturated",
+    "PickupBagFromSlot",
+    "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankTabInfo", "GetNumGuildBankTabs", "GetCurrentGuildBankTab",
+    "SetCurrentGuildBankTab", "QueryGuildBankTab", "QueryGuildBankLog", "PickupGuildBankItem", "AutoStoreGuildBankItem",
+    "CloseGuildBankFrame", "GetGuildBankMoney", "GetNumGuildBankMoneyTransactions", "GetGuildBankMoneyTransaction",
+    "MAX_GUILDBANK_TABS", "GuildBankFrame", "IsGuildLeader",
+    "GetNumGuildBankTransactions", "GetGuildBankTransaction", "DepositGuildBankMoney", "WithdrawGuildBankMoney",
+    "CanWithdrawGuildBankMoney", "GetGuildBankWithdrawMoney", "CloseAllBags",
     "C_InstanceEncounter", "C_RestrictedActions", "CreateTextureMarkup", "GetPhysicalScreenSize",
     "C_Bank", "C_PlayerInteractionManager", "BankFrame", "MERCHANT_HIGH_PRICE_COST",
     "GetAchievementInfo", "GetCategoryNumAchievements",
@@ -55,7 +64,7 @@ read_globals = {
     "bit", "BNET_CLIENT_WOW", "BNGetInfo", "BNGetNumFriends", "BreakUpLargeNumbers", "BuyMerchantItem", "BuyTrainerService",
     "canaccessallvalues", "canaccessvalue", "CancelDuel", "CanDualWield", "CanInspect", "CanLootUnit", "CanMerchantRepair",
     "ConsoleGetAllCommands", "ContainerFrameContainer", "ContainerFrameCombinedBags",
-    "GameMenuFrame", "GAMEMENU_OPTIONS", "MainMenuFrameMixin", "CanAutoSetGamePadCursorControl", "InputUtil", "GamepadSharedUtility",
+    "GameMenuFrame", "GAMEMENU_OPTIONS", "MainMenuFrameMixin", "CanAutoSetGamePadCursorControl", "InputUtil", "GamepadSharedUtility", "GamepadMode", "SmartNavigation", "GamepadItemPickupCursor",
     "CharacterFrame", "CharacterFrameTitleText", "CharacterLevelText", "CharacterLevelTextBackground", "PaperDollFrame", "PaperDollLevelInfo", "PaperDollSidebarTabs", "CharacterHeadSlot",
     "CharacterModelScene", "CharacterStatsPaneScrollBox", "CharacterFrameRightPaneHostStoneBg", "ScrollUtil",
     "CLASS_ICON_TCOORDS", "CR_HIT_MELEE", "CR_HIT_RANGED", "CR_HIT_SPELL", "GetBlockChance", "GetCombatRatingBonus", "GetCritChance", "GetDodgeChance", "GetParryChance", "GetRangedCritChance", "GetRangedHitModifier",

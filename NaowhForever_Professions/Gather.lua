@@ -48,17 +48,20 @@ end
 
 local function AltsKnown()
     local qol = ns.QoLSettings
-    return ns.AltRealm ~= nil and qol ~= nil and qol.Get("enabled") and qol.Get("altCounts") and true or false
+    return ns.AltRealm ~= nil and ns.AltItems ~= nil and qol ~= nil and qol.Get("enabled") and qol.Get("altCounts") and true or false
 end
 
 local function Owners(itemID)
     wipe(owners)
     local realm, me = ns.AltRealm and ns.AltRealm(), ns.AltName and ns.AltName()
+    local AltItems = ns.AltItems
     for name, c in pairs(realm or EMPTY) do
         local mine = name == me
-        local bags = not mine and c.bags and c.bags[itemID] or 0
-        local bank = not mine and c.bank and c.bank[itemID] or 0
-        local mail = c.mail and c.mail[itemID] or 0
+        local held, banked, posted
+        if AltItems then held, banked, posted = AltItems(name) end
+        local bags = not mine and held and held[itemID] or 0
+        local bank = not mine and banked and banked[itemID] or 0
+        local mail = posted and posted[itemID] or 0
         if bags + bank + mail > 0 then
             local n = #owners + 1
             local owner = ownerPool[n] or {}

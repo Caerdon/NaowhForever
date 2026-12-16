@@ -390,6 +390,9 @@ ns.FEATURES = {
     instanceTracker = {
         enabled = false,
     },
+    bags = {
+        enabled = false,
+    },
     glimmer = {
         enabled = false,
         questSparkle = false,

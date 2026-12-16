@@ -63,10 +63,12 @@ local function DragStop(frame)
     ns.AccountSettings()[frame.positionKey] = { point, relativePoint, x, y }
 end
 
-local function Place(window, positionKey)
+local function Place(window, positionKey, spot)
     local saved = ns.AccountSettings()[positionKey]
     if type(saved) == "table" then
         window:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
+    elseif spot then
+        window:SetPoint(spot[1], UIParent, spot[1], spot[2], spot[3])
     else
         window:SetPoint("CENTER")
     end
@@ -236,7 +238,7 @@ function Parts.OpenWithBack(open, from, back, text)
     pendingBack, pendingBackText = nil, nil
 end
 
-function Parts.Window(width, height, positionKey)
+function Parts.Window(width, height, positionKey, spot)
     local window = CreateFrame("Frame", nil, UIParent)
     window:Hide()
     window:SetSize(width, height)
@@ -250,7 +252,7 @@ function Parts.Window(width, height, positionKey)
     window.positionKey = positionKey
     window:SetScript("OnDragStart", window.StartMoving)
     window:SetScript("OnDragStop", DragStop)
-    Place(window, positionKey)
+    Place(window, positionKey, spot)
     window.backdrop = Parts.Backdrop(window)
     if ns.foreverSkin then
         ns.Border(window, BORDER_RGB)

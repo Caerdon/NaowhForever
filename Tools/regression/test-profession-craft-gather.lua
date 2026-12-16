@@ -38,6 +38,10 @@ local ns = {
     QoLSettings = { Get = function(key) return qol[key] end },
     AltName = function() return "Me" end,
 }
+function ns.AltItems(name)
+    local c = account.alts and account.alts[name]
+    if c then return c.bags, c.bank, c.mail end
+end
 function ns.AltRealm()
     account.alts = account.alts or {}
     return account.alts

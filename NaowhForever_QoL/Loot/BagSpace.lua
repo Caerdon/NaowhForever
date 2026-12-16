@@ -153,6 +153,7 @@ local scanIgnored, scanProtect, scanAuction, scanMaxQuality, scanMaxValue, scanS
 
 local function Protected(itemID, classID, subclassID)
     if scanIgnored[itemID] then return true end
+    if ns.ItemLocked and ns.ItemLocked(itemID) then return true end
     if not scanProtect then return false end
     if PROTECTED_CLASS[classID] or TOOLS[itemID] or setItems[itemID] then return true end
     if classID == ITEM_CLASS.WEAPON and subclassID == FISHING_POLE then return true end

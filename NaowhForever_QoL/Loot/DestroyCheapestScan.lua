@@ -91,6 +91,7 @@ end
 
 local function Kept(bag, slot, info, quality, vendor, classID, subclassID, bindType, setID)
     if D.Ignored(info.itemID) then return true end
+    if ns.ItemLocked and ns.ItemLocked(info.itemID) then return true end
     if KEEP_CLASS[classID] then return true end
     if setID and setID > 0 then return true end
     if classID == CLASS.WEAPON and subclassID == FISHING then return true end

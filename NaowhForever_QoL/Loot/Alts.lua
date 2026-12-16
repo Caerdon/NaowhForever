@@ -2,6 +2,7 @@
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
+local Inventory = ns.Shared.Inventory
 
 local MAIL_ATTACHMENTS = 16
 local MAX_TOOLTIP_ROWS = 8
@@ -19,9 +20,10 @@ local TEXT_NONE = ns.L("No characters recorded yet.")
 local TEXT_FORGET = ns.L("Forget %s on %s? It comes back the next time you log in on it with a Mail & Alts option on.")
 local APPLY_KEYS = { enabled = true, altCounts = true, mailAlts = true, mailExpiry = true, taskList = true,
     mailGroups = true, lootFeed = true, lootFeedBank = true, watchList = true }
+local READER = "alts"
+local BAGS_AND_BANK, BANK_ONLY = { bags = true, bank = true }, { bank = true }
 
-local realmKey, me, bankOpen, mailPending
-local here = ItemLocation:CreateEmpty()
+local realmKey, me, mailPending
 
 local function CountsOn()
     return S.Get("enabled") and S.Get("altCounts")
@@ -72,6 +74,7 @@ local function AskForget(all, realm, chars, name)
     ns.Confirm(TEXT_FORGET:format(name, realm), function()
         chars[name] = nil
         if not next(chars) then all[realm] = nil end
+        Inventory.Forget(name)
         if ns.ForgetAltProfessions then ns.ForgetAltProfessions(realm, name) end
         ns.Characters.Forget(realm, name)
     end)
@@ -103,40 +106,14 @@ local function UpdateRoster()
     c.money = GetMoney()
 end
 
-local function Count(into, first, last)
-    for bag = first, last do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local itemID = C_Container.GetContainerItemID(bag, slot)
-            if itemID then
-                here:SetBagAndSlot(bag, slot)
-                into[itemID] = (into[itemID] or 0) + C_Item.GetStackCount(here)
-            end
-        end
-    end
-    return into
-end
-
-local function Emptied(c, key)
-    local t = c[key]
-    if type(t) ~= "table" then
-        t = {}
-        c[key] = t
-    end
-    wipe(t)
-    return t
-end
-
-local function ScanBags()
-    Count(Emptied(Me(), "bags"), BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS)
-end
-
-local function ScanBank()
-    Count(Emptied(Me(), "bank"), Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9)
-end
-
 function ns.BankCount(itemID)
-    local c = ns.AltRealm()[ns.AltName()]
-    return c and c.bank and c.bank[itemID] or 0
+    return Inventory.Count(Inventory.Mine(), "bank", itemID)
+end
+
+function ns.AltItems(name)
+    local rec = Inventory.Find(name)
+    if not rec then return end
+    return rec.counts.bags, rec.counts.bank, rec.counts.mail
 end
 
 local function CountAttachments(items, letter)
@@ -161,20 +138,13 @@ local function ScanMail()
         if not wasRead or (money or 0) > 0 or (itemCount or 0) > 0 then waiting = waiting + 1 end
     end
     local c = Me()
-    c.mail, c.mailCount, c.mailWaiting, c.mailExpires = items, total or shown, waiting, soonest
+    c.mailCount, c.mailWaiting, c.mailExpires = total or shown, waiting, soonest
+    Inventory.Put("mail", items)
     if ns.TaskListRefresh then ns.TaskListRefresh() end
 end
 
 local function OnEvent(_, event, arg)
-    if event == "BAG_UPDATE_DELAYED" then
-        if CountsOn() then ScanBags() end
-        if bankOpen then ScanBank() end
-    elseif event == "BANKFRAME_OPENED" then
-        bankOpen = true
-        ScanBank()
-    elseif event == "BANKFRAME_CLOSED" then
-        bankOpen = nil
-    elseif event == "MAIL_INBOX_UPDATE" then
+    if event == "MAIL_INBOX_UPDATE" then
         if not mailPending then
             mailPending = true
             C_Timer.After(MAIL_SCAN_DELAY, ScanMail)
@@ -197,12 +167,11 @@ local function Apply()
         events:RegisterEvent("PLAYER_LEVEL_UP")
         events:RegisterEvent("MAIL_INBOX_UPDATE")
     end
-    if CountsOn() then ScanBags() end
-    if BankOn() then
-        events:RegisterEvent("BAG_UPDATE_DELAYED")
-        events:RegisterEvent("BANKFRAME_OPENED")
-        events:RegisterEvent("BANKFRAME_CLOSED")
-    end
+    Inventory.Want(READER, CountsOn() and BAGS_AND_BANK or BankOn() and BANK_ONLY or nil)
+end
+
+local function OnStore(place)
+    if place ~= "mail" and RosterOn() then Me() end
 end
 
 local function OnSettingChanged(key)
@@ -210,6 +179,7 @@ local function OnSettingChanged(key)
 end
 
 hooksecurefunc(S, "Set", OnSettingChanged)
+Inventory.OnChange(OnStore)
 ns.OnApply(Apply)
 
 local boot = CreateFrame("Frame")
@@ -235,8 +205,9 @@ end
 
 local rows, rowPool = {}, {}
 
-local function Where(c, id)
-    local bags, bank, mail = c.bags and c.bags[id] or 0, c.bank and c.bank[id] or 0, c.mail and c.mail[id] or 0
+local function Where(rec, id)
+    local bags, bank = Inventory.Count(rec, "bags", id), Inventory.Count(rec, "bank", id)
+    local mail = Inventory.Count(rec, "mail", id)
     local text
     if bags > 0 then text = bags .. TEXT_BAGS end
     if bank > 0 then text = (text and text .. LIST_JOIN or "") .. bank .. TEXT_BANK end
@@ -261,14 +232,15 @@ end
 local function Gather(id)
     local mine, total, elsewhere, n = ns.AltName(), 0, false, 0
     wipe(rows)
-    for name, c in pairs(ns.AltRealm()) do
-        local count, text, away = Where(c, id)
+    for _, rec in pairs(Inventory.Chars()) do
+        local count, text, away = 0, nil, nil
+        if Inventory.SameRealm(rec) then count, text, away = Where(rec, id) end
         if count > 0 then
             total = total + count
-            if name ~= mine or away then elsewhere = true end
+            if rec.name ~= mine or away then elsewhere = true end
             n = n + 1
             local r = Row(n)
-            r.name, r.class, r.count, r.text = name, c.class, count, text
+            r.name, r.class, r.count, r.text = rec.name, rec.class, count, text
         end
     end
     return total, elsewhere

@@ -36,8 +36,17 @@ Shared/
                    (ns.LibraryBookItems, ns.IsLibraryBook) Discovery fills when it loads
   Game/Gear.lua    gear helpers on Shared.Items: gear slots, what fits where, what you wear, weapons in
                    short ("1h Sword"), what a class can use (ns.ClassCanUse)
-  Game/Bags.lua    the item buttons in your bags, the game's, EllesmereUI's, Baganator's and Bagnon's,
-                   for the marks painted on them (Bag Marks, Junk Marker)
+  Game/Bags.lua    the item buttons in your bags, the game's, NF Bags' (Bags.AddOwn), EllesmereUI's,
+                   Baganator's and Bagnon's, for the marks painted on them (Bag Marks, Junk Marker), and
+                   which other bag addon is loaded (Bags.OtherAddon), the one the Bags module steps aside for
+  Game/Inventory.lua what each character holds in its bags, bank and mail as last seen, by GUID, kept only while
+                   a reader asks for it (Shared.Inventory.Want): Alt Item Counts, the Loot Feed's bank count,
+                   Bag Worth's bank and Professions' Gather; it moved them off `alts` and `marketBank`, which it
+                   copies in once and leaves in place
+  Game/Search.lua   the item search language (Shared.Search.Matcher): words (name, type, slot, section and
+                   set names), quality, flags such as boe, junk or locked, ilvl>40, & | and !, parsed once into
+                   a test of an item's facts; the Bags windows and their own sections use it. A typed | reads
+                   back from the game's edit box as ||, so || means | too
   Game/Consumables.lua your best food and drink in your bags (ns.BestFoodAndDrink), the healthstones,
                    healing and mana potions, best first (ns.HEALTHSTONES, ns.HEALING_POTIONS,
                    ns.MANA_POTIONS), the food spells and Well Fed buffs (ns.FOOD_SPELLS, ns.WELL_FED),
@@ -500,7 +509,9 @@ What a comment in the code used to say, in short. The house rules behind it are 
 ### Bags, tooltips, maps and /played
 
 - Bag marks hook each bag frame's `UpdateItems` with `hooksecurefunc`, never `SetScript`, and
-  only once a module first asks. The game updates a bag several times in one frame while you loot,
+  only once a module first asks. NF Bags' windows join the same list (`Bags.AddOwn`, an object with
+  `IsShown` and `EnumerateValidItems` like the game's frames) and call `Bags.OwnUpdated` after they draw,
+  so Bag Marks, the Junk Marker and Bag Worth paint its buttons with no code of their own. The game updates a bag several times in one frame while you loot,
   and each update repainted every slot once per module, so the paint waits for the next frame and runs
   once for however many updates came in that frame. EllesmereUI's bags are painted through the
   `RegisterItemOverlayIcon` hook it offers other addons. `Bags.Baganator` hands back Baganator's
@@ -536,8 +547,8 @@ What a comment in the code used to say, in short. The house rules behind it are 
   few media packs installed the font, texture and sound dropdowns outgrow the screen, and clamping
   cannot bring back columns past its edge. A paged list opens on the page with the picked radio.
 - Under that style our windows take the gamepad's buttons themselves (`GamepadNav.lua`). The game's
-  own gamepad navigation is the code our taint blocks, so we never call into it, set no binding and
-  no override binding: while one of our windows is the newest open, a frame of ours reads the
+  own gamepad navigation is the code our taint blocks, so we never call into it and set no binding,
+  with one exception below: while one of our windows is the newest open, a frame of ours reads the
   buttons first (`OnGamePadButtonDown`), keeps the D-pad, A, B, X, LB and RB, and lets every other
   button through (`SetPropagateKeyboardInput`). The window is told it showed or hid by a child of
   ours, so its own OnShow and OnHide stay its own. A fight hands the gamepad back on its first event,
@@ -548,23 +559,49 @@ What a comment in the code used to say, in short. The house rules behind it are 
   from the settings sidebar into its page, and picks a slider for left and right (`padStep`) until A
   or B, so the D-pad never changes a value by passing over it. B goes back: out of a slider, a
   submenu, a page to the sidebar, then closes. X flips a switch (`padToggle`: its own, or the one a
-  card's header carries). `padSkip` keeps a widget out (a menu's titles, the header's switch). The
-  legend is the same everywhere: every button the window reads.
+  card's header carries). Y opens the focused widget's menu (`padMenu`). LB and RB page a window that sets
+  `padPage(dir)` (the bags step through their bags, the guild bank through its tabs) instead of its tabs.
+  LT and RT switch between our open windows in the order they opened (the bank and the bags) and, after them,
+  one of the game's own windows that shows (`GamepadMode.FrameControlsManager.shownFrames`, only read; a frame
+  open but faded, like the game's bank behind ours, does not count). Handed to the game, every button goes to
+  its window until LT or RT takes it back, or that window closes. With nothing to switch to the triggers go on
+  to the game, where they may be bound to actions. While ours has the buttons the game's own gamepad arrow
+  (`SmartNavigation.Pointer`) and the held item it draws beside that arrow (`GamepadItemPickupCursor`) are faded
+  with `SetAlpha`, as they otherwise sit on that faded frame, and shown again when the buttons go back to the game
+  or to one of its prompts. An item picked up is drawn on our focus instead (`CURSOR_CHANGED`).
+  `padSkip` keeps a widget out (a menu's titles, the header's switch). The legend is the same everywhere: every
+  button the window reads, unless the focused widget brings its own (`padHints`).
+- A widget whose click must be a real one marks itself `padSecure` (button to mouse button, such as
+  A to LeftButton) and has a global name. An item button is one: our pressing it from Lua runs the
+  game's item click code tainted, and under the Gamepad interface style that code is blocked. While
+  such a widget has the focus, out of a fight, A and X are override-bound to click it
+  (`SetOverrideBindingClick`) and let through to that binding, which is a real press; the binding
+  moves with the focus and is cleared when the focus leaves, the window closes, or a fight starts
+  (on its first event, before the lockdown). A game window's footer binds the same buttons whenever it
+  refreshes (the vendor's Buy, when an item is picked up), and the newest binding wins, so ours is set again
+  after each change to the game's binding stack (`hooksecurefunc` on its `AddBindingSet` and `RemoveSet`) and
+  as A or X goes through.
   Menu rows are filled before the list is shown, so its first focus uses the current selection,
   not the previous menu's reused row.
 - `ns.PadWindow(frame, spec)` takes, all optional: `header` (the title bar's height, kept out of
   the first focus), `initial(targets)` (the first focus), `back()` (B), `nav` (a side panel the focus
   starts in) with `navFocus()` (its button for the page shown), and `content` (where the first focus
-  is looked for out of the side panel). A widget the mouse cannot use (`EnableMouse(false)`, as a held
-  or dimmed control is) or a protected one (Disenchant All) is no target: `Click()` from our code would
-  change what the mouse cannot, or run a secure action tainted.
+  is looked for out of the side panel), and `legendAt()` (the frame the legend hangs under; a menu's is the
+  window it opened from, so the legend doesn't jump over that window's items). A widget the mouse cannot use
+  (`EnableMouse(false)`, as a held or dimmed control is) or a protected one (Disenchant All) is no target:
+  `Click()` from our code would change what the mouse cannot, or run a secure action tainted.
 - A Reload UI button is `padSkip`: it reloads through a secure cover the cursor clicks, and our
   own click on it can only say it is blocked.
 - The game's own prompts (popups, ready checks, invites) bind the gamepad's buttons through its
-  binding stack (`GamepadSharedUtility.InputBindingManager`, only read). A window notes the sets on
-  that stack when it opens, and while a newer one is on top (not `treatBindsAsCore`) the buttons go
-  through to the game: the newest of ours and the game's has them, so a popup over our window takes
-  A and B, while the bags opened before it do not.
+  binding stack (`GamepadSharedUtility.InputBindingManager`, only read). Only the sets of those prompts count
+  (`PROMPTS`, by name, without the number the game adds to each set's name): the game also pushes sets to
+  navigate its own frames, and each window's button footer makes its set again, with a new number, as it
+  refreshes, so a set merely new on the stack says nothing (taken as prompts, they handed the D-pad to the faded
+  bank behind our bank window, and kept LT and RT from coming back from a vendor). A window notes the sets on
+  that stack when it opens, and while a prompt newer than that is on it the buttons go through to the game, so a
+  popup over our window takes A and B, while the bags opened before it do not.
+- A window that sets `padPassBack()` lets B through to the game as well while it says so, after closing: the bags
+  do while the game's faded bag still counts as open, so one B closes both, as Escape does.
 - Naowh's modals (`ns.MakeModal`) register their panel, B closing them as Escape does. Their first
   focus is the No or Cancel button, so A twice never confirms a reset.
 - A right-click menu opens under the gamepad's focus only while an A press is being handled
@@ -1081,6 +1118,15 @@ Edit Mode template or touches `EditModeManagerFrame`: the art goes on our own fr
   `Blizzard_EditMode/Shared/EditModeTemplates.xml`, uses the same `UI-CheckBox-*` files). Snap
   lines were already one screen pixel, so they are lighter instead: `FOREVER_GUIDE_RGB` at
   `FOREVER_GUIDE_ALPHA`, not the orange.
+- The inventory store (`Game/Inventory.lua`) is one copy of every character's bags, bank and mail, so Alt Item
+  Counts, Bag Worth and the Bags module read the same thing. It records only the places some reader has asked
+  for with `Inventory.Want`, and makes its event frame on the first ask, so with none of them on it costs nothing.
+- Records are keyed by character GUID. The old `alts` counts had only a name, so they come across as
+  `legacy:<realm>-<faction>:<name>` records, merged into the GUID record when that character logs in. The old
+  `alts` and `marketBank` keys are copied once (`version`) and left in place.
+- The bags are counted with `GetContainerItemID` and `GetStackCount`, which make no table, as they are read on
+  every bag update. The bank is read with `GetContainerItemInfo`, for its bound and no-value flags, and only
+  while it is open, a frame after a burst of changes.
 
 ## Checking
 

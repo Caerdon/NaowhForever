@@ -40,6 +40,8 @@ Setup.ITEMS = {
         blurb = ns.L("Paladin blessings shared with your group.") },
     professions = { addon = "NaowhForever_Professions", db = "professions", key = "enabled",
         blurb = ns.L("Recipes, reagents and crafting in one window.") },
+    bags = { addon = "NaowhForever_Bags", db = "bags", key = "enabled",
+        blurb = ns.L("Your bags in one window, sorted and searchable.") },
     market = { addon = "NaowhForever_Market", db = "market", key = "enabled",
         blurb = ns.L("Your bags priced and posted at the auction house.") },
     macros = { addon = "NaowhForever_Macros", db = "macros", key = "enabled",

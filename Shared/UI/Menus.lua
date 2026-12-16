@@ -64,6 +64,11 @@ end
 
 local list, rows, open, search
 
+local function LegendAt()
+    local window = list:GetParent()
+    return window ~= UIParent and window or nil
+end
+
 local function TopWindow(owner)
     local frame = owner
     while frame and frame.GetParent do
@@ -295,7 +300,7 @@ local function Build()
     list:SetScript("OnKeyDown", ns.UI.CloseOnEscape)
     list:SetScript("OnEvent", OnGlobalMouseDown)
     rows = {}
-    ns.PadWindow(list, { initial = PadFirst, back = PadBack })
+    ns.PadWindow(list, { initial = PadFirst, back = PadBack, legendAt = LegendAt })
 end
 
 local function BuildSearch()

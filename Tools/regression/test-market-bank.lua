@@ -22,6 +22,11 @@ t.bags[TAB_TWO] = { World.Stack(ORE, 4), World.Stack(HEARTH, 1) }
 local changes = 0
 Bank.onChange = function() changes = changes + 1 end
 
+local function Kept()
+    local rec = t.account.inventory and t.account.inventory.chars["Player-1"]
+    return rec and rec.at.bank and rec
+end
+
 local function Events()
     return t.Listening("BANKFRAME_OPENED"), t.Listening("PLAYERBANKSLOTS_CHANGED")
 end
@@ -35,7 +40,7 @@ ns.Apply()
 visits = Events()
 Check("nor with Bag Worth on and Include Bank off, its default", S.Get("bagWorthBank") == false and not visits)
 t.Fire("BANKFRAME_OPENED")
-Check("so a visit to the bank keeps nothing", t.char.marketBank == nil and Bank.Worth() == nil)
+Check("so a visit to the bank keeps nothing", Kept() == nil and Bank.Worth() == nil)
 
 S.Set("bagWorthBank", true)
 ns.Apply()
@@ -45,11 +50,14 @@ Check("Include Bank listens for the bank opening and closing, and for nothing el
 Check("a bank never seen has no worth", Bank.Worth() == nil)
 
 t.Fire("BANKFRAME_OPENED")
-local kept = t.char.marketBank
+local kept = Kept()
+local items, bound = Bank.Items()
 Check("opening the bank keeps what it holds, an item's stacks together across its tabs",
-    kept.items[ORE] == 24 and kept.items[LINEN] == 10 and kept.items[HEARTH] == 1 and kept.at == NOW)
-Check("a bound item is kept apart, and one with no value is left out", kept.bound[RING] == 1
-    and kept.items[RING] == nil and kept.items[JUNK] == nil and kept.bound[JUNK] == nil)
+    items[ORE] == 24 and items[LINEN] == 10 and items[HEARTH] == 1 and kept.at.bank == NOW)
+Check("a bound item is kept apart, and one with no value is left out", bound[RING] == 1
+    and items[RING] == nil and items[JUNK] == nil and bound[JUNK] == nil)
+Check("the store itself keeps every item, the bound and no-value ones marked", kept.counts.bank[RING] == 1
+    and kept.bound.bank[RING] == 1 and kept.counts.bank[JUNK] == 1 and kept.novalue.bank[JUNK] == true)
 Check("and Bag Worth is told", changes == 1)
 local worth, at = Bank.Worth()
 Check("it is priced as the bags are: the auction price after the cut when it beats a vendor, a bound item at the vendor's",
@@ -61,15 +69,15 @@ t.bags[TAB][2] = World.Stack(LINEN, 4)
 t.Fire("PLAYERBANKSLOTS_CHANGED", 2)
 t.Fire("PLAYERBANKSLOTS_CHANGED", 3)
 t.Fire("BAG_UPDATE_DELAYED")
-Check("a burst of changes is read once, a frame later", #t.timers == 1 and kept.items[LINEN] == 10)
+Check("a burst of changes is read once, a frame later", #t.timers == 1 and Bank.Items()[LINEN] == 10)
 t.RunTimers()
-Check("and then kept", kept.items[LINEN] == 4 and changes == 2 and t.char.marketBank == kept)
+Check("and then kept", Bank.Items()[LINEN] == 4 and changes == 2 and Kept() == kept)
 
 t.now = NOW + 60
 t.Fire("BANKFRAME_CLOSED")
-Check("closing the bank dates what is kept and stops listening for changes", kept.at == NOW + 60
+Check("closing the bank dates what is kept and stops listening for changes", kept.at.bank == NOW + 60
     and not t.Listening("PLAYERBANKSLOTS_CHANGED")
-    and kept.items[ORE] == 24 and changes == 3)
+    and Bank.Items()[ORE] == 24 and changes == 3)
 t.Fire("BANKFRAME_CLOSED")
 Check("the game's second close changes nothing", changes == 3)
 
@@ -78,8 +86,9 @@ t.Fire("BAG_UPDATE_DELAYED")
 t.Fire("BANKFRAME_CLOSED")
 t.bags[TAB], t.bags[TAB_TWO] = nil, nil
 t.RunTimers()
+items, bound = Bank.Items()
 Check("a change still waiting when the bank closes is never read from a bank that can no longer be seen",
-    kept.items[ORE] == 24 and kept.bound[RING] == 1)
+    items[ORE] == 24 and bound[RING] == 1)
 
 Check("Sell's queue and the bags' own worth never read the bank", #t.M.Bags.Read() == 1 and t.M.Bags.Read()[1].count == 5
     and #t.M.Worth.Read() == 1 and t.M.Worth.total == 5 * 95)
@@ -90,9 +99,9 @@ many[601] = World.Stack(10001, 3)
 t.bags[TAB] = many
 t.Fire("BANKFRAME_OPENED")
 local count = 0
-for _ in pairs(kept.items) do count = count + 1 end
-Check("what is kept stops at its limit of items, and still counts more of one it holds", count == 500
-    and kept.items[10001] == 4 and kept.items[10600] == nil)
+for _ in pairs(Bank.Items()) do count = count + 1 end
+Check("every item is kept, and more of one it holds is added to it", count == 600
+    and Bank.Items()[10001] == 4 and Bank.Items()[10600] == 1)
 t.Fire("BANKFRAME_CLOSED")
 
 S.Set("bagWorthBank", false)
@@ -165,7 +174,7 @@ local function Worth(label)
 end
 
 t.bags[TAB], t.bags[TAB_TWO] = nil, nil
-t.char.marketBank = nil
+t.account.inventory = nil
 ns.Apply()
 local card = Text("Most Valuable").parent
 local ROW_H = 22

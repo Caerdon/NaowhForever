@@ -9,6 +9,7 @@ local WIDTH, HEIGHT = 960, 790
 local INSET, EDGE, HEADER = St.CONTENT_INSET, St.WINDOW_PAD, St.WINDOW_HEADER
 local BUTTON_H, NAV_W, APPLY_W, START_W, START_H = 26, 110, 150, 170, 32
 local FOOT_H = BUTTON_H + EDGE * 2
+local MODULES_H = HEIGHT - HEADER - FOOT_H
 local TILE_GAP, TILE_H, TILE_MAX_W, HINT_GAP = 12, 156, 230, 22
 local ICON, GLYPH, CHECK = 60, 34, 16
 local LIT, HOVER = 0.12, 0.06
@@ -45,7 +46,7 @@ local PREVIEW = { w = 190, h = 112, bar = 22, pad = 8, titleSize = 12, bodySize 
     buttonW = 64, buttonH = 20 }
 local FOREVER_PREVIEW = { scale = 0.7, left = St.FOREVER_SIDE + 13, top = St.FOREVER_TITLE_H + 16,
     right = St.FOREVER_SIDE + 5, bottom = St.FOREVER_SIDE + 5 }
-local MODULE_LAYOUT = { columns = 4, tileH = 56, pad = 10, gap = 8, plate = 36, glyph = 22, iconX = 10, textGap = 10,
+local MODULE_LAYOUT = { columns = 4, maxColumns = 5, tileH = 56, pad = 10, gap = 8, plate = 36, glyph = 22, iconX = 10, textGap = 10,
     textRoom = 30, blurbGap = 2, sectionH = 16, sectionGap = 10, groupGap = 14, ruleGap = 8 }
 local SUMMARY_LAYOUT = { w = 560, rowH = 58, gap = 10, plate = 34, glyph = 22, iconX = 12, textGap = 12,
     textRoom = 70, subGap = 3, pad = 22, rows = 4 }
@@ -753,10 +754,9 @@ local function ModuleTileHeight(tiles)
     return math.ceil(height)
 end
 
-local function PlaceGroup(page, section, tiles, left, y, width)
+local function PlaceGroup(page, section, tiles, left, y, width, columns)
     section:SetShown(#tiles > 0)
     if #tiles == 0 then return y end
-    local columns = MODULE_LAYOUT.columns
     section:ClearAllPoints()
     section:SetPoint("TOPLEFT", page, "TOPLEFT", left, -y)
     section:SetWidth(columns * width + (columns - 1) * MODULE_LAYOUT.gap)
@@ -773,16 +773,16 @@ local function PlaceGroup(page, section, tiles, left, y, width)
     return y + rows * page.tileH + (rows - 1) * MODULE_LAYOUT.gap + MODULE_LAYOUT.groupGap
 end
 
-local function PlaceModules(page, width)
-    local columns = MODULE_LAYOUT.columns
+local function PlaceModules(page, width, columns)
     local left = (WIDTH - columns * width - (columns - 1) * MODULE_LAYOUT.gap) / 2
     page.title:ClearAllPoints()
     page.title:SetPoint("TOP", 0, -INSET)
     local y = INSET + page.title:GetStringHeight() + TILE_LAYOUT.hintGap + page.hint:GetStringHeight() + HINT_GAP
     page.tileH = math.max(ModuleTileHeight(page.on), ModuleTileHeight(page.off))
-    y = PlaceGroup(page, page.onSection, page.on, left, y, width)
-    PlaceGroup(page, page.offSection, page.off, left, y, width)
+    y = PlaceGroup(page, page.onSection, page.on, left, y, width, columns)
+    y = PlaceGroup(page, page.offSection, page.off, left, y, width, columns)
     for i = #modules + 1, #page.tiles do page.tiles[i]:Hide() end
+    return y - MODULE_LAYOUT.groupGap
 end
 
 local function OnCount()
@@ -793,10 +793,11 @@ local function OnCount()
     return on
 end
 
-local function PaintModules()
+local function PaintModules(columns)
+    columns = columns or MODULE_LAYOUT.columns
     local page = window.modules
     page.hint:SetText(forCharacter and TEXT_MODULES.hintFor:format(forCharacter) or TEXT_MODULES.hint)
-    local width = TileWidth(MODULE_LAYOUT.columns)
+    local width = TileWidth(columns)
     wipe(page.on)
     wipe(page.off)
     local added, late = {}, {}
@@ -818,7 +819,8 @@ local function PaintModules()
         end
     end
     for _, id in ipairs(picks.added or {}) do page.on[#page.on + 1] = late[id] end
-    PlaceModules(page, width)
+    local bottom = PlaceModules(page, width, columns)
+    if bottom > MODULES_H and columns < MODULE_LAYOUT.maxColumns then return PaintModules(columns + 1) end
     window.note:SetText(TEXT_MODULES.count:format(OnCount(), #modules))
 end
 

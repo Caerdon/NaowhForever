@@ -71,6 +71,7 @@ local NOT_SCRAP = {
     value = ns.L(" has no sell price, so it can't be junk."),
     bis = ns.L(" is on your BiS list, so it can't be junk."),
     set = ns.L(" is in a gear set, so it can't be junk."),
+    locked = ns.L(" is locked, so it can't be junk."),
 }
 local VENDOR = { { sell = "Sell", ask = "Ask First", none = "Nothing" }, { "sell", "ask", "none" } }
 local SCOPE = { { account = "Account", char = "This Character" }, { "account", "char" } }
@@ -134,6 +135,10 @@ end
 
 local function MailMarked(id)
     return ns.MailMarker and ns.MailMarker.IsMarked(id)
+end
+
+local function Locked(id)
+    return ns.ItemLocked ~= nil and ns.ItemLocked(id) == true
 end
 
 local function On()
@@ -230,7 +235,7 @@ end
 Scrap.RuleMatch = RuleMatch
 
 local function State(id)
-    if QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) then return nil end
+    if QUEST_GEAR[id] or BankMarked(id) or MailMarked(id) or Locked(id) then return nil end
     if AccountMarks()[id] or CharMarks()[id] then return MARKED end
     if RuleMatch(id) then return RULED end
 end
@@ -254,6 +259,7 @@ function Scrap.MarkedIDs(out)
 end
 
 local function Refusal(id, bag, slot)
+    if Locked(id) then return NOT_SCRAP.locked end
     local _, _, _, _, _, classID = GetItemInfoInstant(id)
     if classID == QUEST_CLASS or QUEST_GEAR[id] then return NOT_SCRAP.quest end
     if classID == KEY_CLASS then return NOT_SCRAP.key end
