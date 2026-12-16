@@ -80,7 +80,7 @@ Core/
                                     and the voice clips (Voice/, with its own README)
   Locales/             the locale tables, with their own README
   Integrations/RestedXP/ the Naowh themes in RestedXP Guides, with their own README
-  Integrations/Polestar/ the Waypoint Pin's feed from Polestar's guide target, with its own README
+  Integrations/Polestar/ the Waypoint Pin's feed from Polestar's guide target and the Naowh skin for Polestar's windows, with its own README
   Integrations/Zygor/ the Waypoint Pin's feed from Zygor Forever's active arrow
   Badges/              the supporter badges, with their own README
 ```

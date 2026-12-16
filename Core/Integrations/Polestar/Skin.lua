@@ -53,12 +53,13 @@ local function Register()
 end
 
 function ns.PolestarSkinOn()
-    return ns.PolestarSkinAvailable() and _G.Polestar.Get("ui.skin") == ID
+    return registered and _G.Polestar.Get("ui.skin") == ID
 end
 
 function ns.SetPolestarSkin(on)
     if not ns.PolestarSkinAvailable() then return end
     Register()
+    if on and not registered then return end
     local account = ns.AccountSettings()
     local wearing = _G.Polestar.Get("ui.skin")
     if on then
@@ -72,13 +73,17 @@ end
 
 local boot, painted = CreateFrame("Frame"), false
 boot:RegisterEvent("ADDON_LOADED")
-boot:SetScript("OnEvent", function(self, _, name)
-    if name == OWNER then
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function(self, event, name)
+    if event == "PLAYER_LOGIN" then
+        self:UnregisterAllEvents()
+        return
+    elseif name == OWNER then
         painted = true
     elseif name ~= ADDON then
         return
     end
     if not (painted and C_AddOns.IsAddOnLoaded(ADDON)) then return end
-    self:UnregisterEvent("ADDON_LOADED")
+    self:UnregisterAllEvents()
     Register()
 end)
