@@ -237,6 +237,7 @@ function Draw:Redraw()
     startStop:SetShown(onSession)
     reset:SetShown(onSession)
     if onSession then
+        Parts.PaintTabs(modeTabs, ns.QoLSettings.Get("lootFeedPerHour") and "hour" or "session")
         clear:Hide()
         DrawSession()
     else
@@ -260,7 +261,6 @@ local function PickTab(key)
 end
 
 local function PickMode(key)
-    Parts.PaintTabs(modeTabs, key)
     ns.QoLSettings.Set("lootFeedPerHour", key == "hour")
     view:Redraw()
 end
@@ -282,7 +282,6 @@ local function Build()
     modeTabs = Parts.Tabs(window, 1, MODES, PickMode)
     Parts.FitTabs(modeTabs, MODES, TAB_MARGIN, WIDTH - 2 * INSET)
     modeTabs:SetPoint("TOPRIGHT", -INSET, -(HEADER + PAD))
-    Parts.PaintTabs(modeTabs, ns.QoLSettings.Get("lootFeedPerHour") and "hour" or "session")
 
     reset = ns.Button(window, TEXT_RESET, BUTTON_W, BUTTON_H, ResetClicked)
     reset:SetPoint("BOTTOMRIGHT", -INSET, FOOTER + PAD)

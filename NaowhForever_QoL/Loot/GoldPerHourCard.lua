@@ -29,6 +29,8 @@ local TEXT_READY = ns.L("Starts with your next loot or kill")
 local PLAY_TIP, PLAY_HINT = ns.L("Start"), ns.L("Starts counting loot now.")
 local PAUSE_TIP, PAUSE_HINT = ns.L("Pause"), ns.L("Stops the clock and the loot count.")
 local RESET_TIP, RESET_HINT = ns.L("Reset"), ns.L("Starts the session again from zero.")
+local HOURLY_TIP, HOURLY_HINT = ns.L("Per Hour"), ns.L("Shows each amount per hour.")
+local SESSION_TIP, SESSION_HINT = ns.L("Per Session"), ns.L("Shows each amount for the whole session.")
 
 local worthBy, qualities = {}, {}
 
@@ -65,8 +67,18 @@ local function CardLeave(f)
     if not f.box:IsMouseOver() then Controls(f) end
 end
 
+local function Latch(button)
+    local c = button.latched and T.accent or T.muted
+    button.icon:SetVertexColor(c.r, c.g, c.b)
+end
+
 local function ButtonLeave(button)
     CardLeave(button.card)
+    if button.latched then Latch(button) end
+end
+
+local function HourlyClicked()
+    S.Set("lootFeedPerHour", not S.Get("lootFeedPerHour"))
 end
 
 local function NewText(f, color)
@@ -112,7 +124,10 @@ function Card.New(box, onToggle, onReset)
     f.toggle:SetPoint("LEFT")
     f.reset = NewButton(f, St.RESET, RESET_TIP, RESET_HINT, onReset)
     f.reset:SetPoint("LEFT", f.toggle, "RIGHT", CONTROL_GAP, 0)
-    f.controls:SetSize(f.toggle:GetWidth() + CONTROL_GAP + f.reset:GetWidth(), f.toggle:GetHeight())
+    f.hourly = NewButton(f, St.CLOCK, HOURLY_TIP, HOURLY_HINT, HourlyClicked)
+    f.hourly:SetPoint("LEFT", f.reset, "RIGHT", CONTROL_GAP, 0)
+    f.controls:SetSize(f.toggle:GetWidth() + f.reset:GetWidth() + f.hourly:GetWidth() + 2 * CONTROL_GAP,
+        f.toggle:GetHeight())
     box:HookScript("OnEnter", function() Controls(f) end)
     box:HookScript("OnLeave", function() CardLeave(f) end)
     return f
@@ -253,6 +268,17 @@ function Card.Paint(f, state, per, elapsed, value, session, zone)
     local looted = 0
     for _, entry in ipairs(session.order) do looted = looted + entry.count end
     local hourly = S.Get("lootFeedPerHour")
+    local button = f.hourly
+    if button.latched ~= hourly then
+        button.latched = hourly
+        button.tip = hourly and SESSION_TIP or HOURLY_TIP
+        button.hint = hourly and SESSION_HINT or HOURLY_HINT
+        if button:IsMouseOver() then
+            if GameTooltip:IsOwned(button) then button:GetScript("OnEnter")(button) end
+        else
+            Latch(button)
+        end
+    end
     local ah = value - session.money - session.quest - session.junk
     Row(f, "earned", Parts.Coins(value), not hourly)
     Row(f, "money", Parts.Coins(Per(session.money, elapsed, hourly)), true)
