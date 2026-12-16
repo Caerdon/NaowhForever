@@ -125,6 +125,11 @@ NaowhForever_Utilities/Journeys/
   place with no ground baked near it (the Stormwind Harbor dock). `Walk.From` is nil where the map
   has no walking data under a spot and false where the spot is off it; `Walk.Path` is the corners
   `{ x1, y1, x2, y2, ... }`, both ends included, or nil with no walk.
+- `Walk.From`'s optional `limit` stops its search that many walking yards out, and drops what it had
+  reached but not settled, so a walk to anything farther is no walk (false) rather than a wrong long way
+  round. Only a caller that walks within an area sets it:
+  Farm's loops search three zone diagonals, which cut Mount Hyjal's 78 veins from 1.3 s to under half
+  a second offline.
 - Tracking a quest (`SUPER_TRACKING_CHANGED`) starts a journey to the quest itself when that is over
   `QUEST_NEAR` yards away or on another continent. Close by, the game's quest arrow and area are better.
   On arrival the quest is tracked again, so the game shows its area.
@@ -186,7 +191,9 @@ NaowhForever_Utilities/Journeys/
   you stand searches into tables the journey keeps (`Walk.Scratch`), each path segment into one set in
   `Walk.lua` dropped with the decoded tiles, and the planner keeps its flight point, dock and link nodes per faction and flight point
   version, the key its flight times already use. The reused tables hold one search at a time, which is
-  safe because only the guide's one planning coroutine walks; a second walker needs its own scratch. A
+  safe because only the guide walks into them. Farm's loop planner is a second walker, in its own coroutine,
+  so it searches into fresh tables and traces its paths into its own scratch (`Walk.Path`'s third
+  argument): a path segment paused partway in the shared set would otherwise be wiped by the other. A
   leg is only built once it is the best way to its node. Measured on Kalimdor data, a replan went from
   about 530 KB of garbage to about 33 KB.
 - A tracked dungeon quest the game marks nowhere and the quest spots have no place for goes to its

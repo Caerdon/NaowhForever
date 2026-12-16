@@ -378,23 +378,35 @@ local function DrawPins(width, height, box)
     for i = n + 1, #pins do pins[i]:Hide() end
 end
 
+local function DrawLine(n, ax, ay, bx, by, width, height)
+    local line = lines[n]
+    if not line then
+        line = canvas:CreateLine(nil, "ARTWORK")
+        line:SetThickness(LINE_THICK)
+        lines[n] = line
+    end
+    local gold = St.GOLD_RGB
+    line:SetColorTexture(gold.r, gold.g, gold.b, LINE_ALPHA)
+    line:SetStartPoint("TOPLEFT", canvas, ax * width, -ay * height)
+    line:SetEndPoint("TOPLEFT", canvas, bx * width, -by * height)
+    line:Show()
+end
+
 local function DrawLoop(width, height)
     local loop, n = Farm.loop, 0
-    local gold = St.GOLD_RGB
-    for i = 1, #loop do
-        local a, b = loop[i], loop[i % #loop + 1]
-        if #loop > 1 then
-            n = n + 1
-            local line = lines[n]
-            if not line then
-                line = canvas:CreateLine(nil, "ARTWORK")
-                line:SetThickness(LINE_THICK)
-                lines[n] = line
+    if #loop > 1 then
+        for i = 1, #loop do
+            local path = Farm.legs[i]
+            if path then
+                for k = 1, #path - 2, 2 do
+                    n = n + 1
+                    DrawLine(n, path[k], path[k + 1], path[k + 2], path[k + 3], width, height)
+                end
+            else
+                local a, b = loop[i], loop[i % #loop + 1]
+                n = n + 1
+                DrawLine(n, a.x, a.y, b.x, b.y, width, height)
             end
-            line:SetColorTexture(gold.r, gold.g, gold.b, LINE_ALPHA)
-            line:SetStartPoint("TOPLEFT", canvas, a.x * width, -a.y * height)
-            line:SetEndPoint("TOPLEFT", canvas, b.x * width, -b.y * height)
-            line:Show()
         end
     end
     for i = n + 1, #lines do lines[i]:Hide() end
@@ -715,7 +727,12 @@ function Page.Show()
     Page.Draw()
 end
 
+function Farm.OnWalked()
+    if active then DrawMap() end
+end
+
 function Page.Hide()
     page:Hide()
     active = false
+    Farm.StopWalk()
 end

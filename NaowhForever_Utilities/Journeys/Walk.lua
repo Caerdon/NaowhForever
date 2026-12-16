@@ -38,7 +38,7 @@ end
 local segment = Set()
 
 function Walk.Scratch()
-    return { near = Set(), far = Set(), seeds = {} }
+    return { near = Set(), far = Set(), seeds = {}, segment = Set() }
 end
 
 local loaded, store
@@ -58,6 +58,7 @@ local function Pause()
         budgetEnd = debugprofilestop() + C.WALK_BUDGET
     end
 end
+Walk.Pause = Pause
 
 function Walk.StartBudget()
     budgetEnd = debugprofilestop() + C.WALK_BUDGET
@@ -333,7 +334,7 @@ local function Places(map)
     return p or nil
 end
 
-local function Search(g, seeds, into)
+local function Search(g, seeds, into, limit)
     local cost, done, heap, prev = Tables(into)
     for c, w in pairs(seeds) do
         cost[c] = w
@@ -341,6 +342,13 @@ local function Search(g, seeds, into)
     end
     while #heap > 0 do
         local a = Pop(heap, cost)
+        if limit and cost[a] > limit then
+            heap[#heap + 1] = a
+            for _, c in ipairs(heap) do
+                if not done[c] then cost[c], prev[c] = nil, nil end
+            end
+            break
+        end
         if not done[a] then
             done[a] = true
             local list = g.adj[a]
@@ -380,7 +388,7 @@ local function Pier(map, spot)
     end
 end
 
-local function Reach(spot, g, tile, tx, ty, poly, extra, pier, scratch)
+local function Reach(spot, g, tile, tx, ty, poly, extra, pier, scratch, limit)
     local x, y, off = spot.x, spot.y, nil
     local sx, sy = Walk.TileOf(spot.x, spot.y)
     if pier or sx ~= tx or sy ~= ty then x, y, off = tile.cx[poly], tile.cy[poly], { spot.x, spot.y } end
@@ -393,7 +401,7 @@ local function Reach(spot, g, tile, tx, ty, poly, extra, pier, scratch)
             seeds[c[1]] = reach + sqrt(dx * dx + dy * dy)
         end
     end
-    local far, farPrev = Search(g, seeds, scratch and scratch.far)
+    local far, farPrev = Search(g, seeds, scratch and scratch.far, limit)
     return { map = spot.c, tx = tx, ty = ty, poly = poly, x = x, y = y, off = off, near = near, nearPrev = nearPrev,
         far = far, farPrev = farPrev }
 end
@@ -404,7 +412,7 @@ local function Size(t)
     return n
 end
 
-function Walk.From(spot, scratch)
+function Walk.From(spot, scratch, limit)
     if not Walk.Ready() then return nil end
     local map = spot.c
     local tx, ty = Walk.TileOf(spot.x, spot.y)
@@ -431,7 +439,7 @@ function Walk.From(spot, scratch)
         if t then tile, tx, ty, poly, extra, pier = t, x, y, p, e, true end
     end
     if not poly then return false end
-    local reach = Reach(spot, g, tile, tx, ty, poly, extra, pier, scratch)
+    local reach = Reach(spot, g, tile, tx, ty, poly, extra, pier, scratch, limit)
     if spot.z or extra > 0 then return reach end
     -- With no height, the first level under the spot can be a walkable island, as the mountain over Ironforge.
     local tried, most = { reach.near }, Size(reach.far)
@@ -439,7 +447,7 @@ function Walk.From(spot, scratch)
         local seen = false
         for i = 1, #tried do seen = seen or tried[i][p] ~= nil end
         if not seen and Inside(tile, tile.polys[p], spot.x, spot.y) and not (tile.area and tile.area[p] == OCEAN) then
-            local other = Reach(spot, g, tile, tx, ty, p, 0, false)
+            local other = Reach(spot, g, tile, tx, ty, p, 0, false, nil, limit)
             tried[#tried + 1] = other.near
             local n = Size(other.far)
             if n > most then reach, most = other, n end
@@ -527,8 +535,8 @@ local function Funnel(lx, ly, rx, ry, out)
     out[#out + 1], out[#out + 2] = lx[n], ly[n]
 end
 
-local function Segment(tile, fromPoly, fromX, fromY, toPoly, toX, toY, out)
-    local _, prev = Walk.Spread(tile, fromPoly, 0, segment)
+local function Segment(tile, fromPoly, fromX, fromY, toPoly, toX, toY, out, set)
+    local _, prev = Walk.Spread(tile, fromPoly, 0, set)
     local chain, p = {}, toPoly
     while p and p ~= fromPoly do
         table.insert(chain, 1, p)
@@ -665,14 +673,15 @@ local function Straight(a, points, start)
     return out
 end
 
-function Walk.Path(a, b)
+function Walk.Path(a, b, scratch)
+    local set = scratch and scratch.segment or segment
     local _, via = Between(a, b)
     local out = a.off and { a.off[1], a.off[2], a.x, a.y } or { a.x, a.y }
     local start = #out - 1
     if not via then
         if a.tx ~= b.tx or a.ty ~= b.ty or not a.near[b.poly] then return nil end
         local tile = Walk.Tile(a.map, a.tx, a.ty)
-        return Segment(tile, a.poly, a.x, a.y, b.poly, b.x, b.y, out) and Ends(b, Straight(a, out, start)) or nil
+        return Segment(tile, a.poly, a.x, a.y, b.poly, b.x, b.y, out, set) and Ends(b, Straight(a, out, start)) or nil
     end
     local g = Graph(a.map)
     local chain, c = {}, via
@@ -686,7 +695,9 @@ function Walk.Path(a, b)
     for k = 1, #chain do
         local id = chain[k]
         local toPoly = PolyFor(tile, id)
-        if not toPoly or not Segment(tile, fromPoly, fromX, fromY, toPoly, g.px[id], g.py[id], out) then return nil end
+        if not toPoly or not Segment(tile, fromPoly, fromX, fromY, toPoly, g.px[id], g.py[id], out, set) then
+            return nil
+        end
         fromPoly = nil
         for _, step in ipairs(SIDES) do
             local nextTile = Walk.Tile(a.map, tx + step[1], ty + step[2])
@@ -699,7 +710,7 @@ function Walk.Path(a, b)
         if not fromPoly then return nil end
         fromX, fromY = g.px[id], g.py[id]
     end
-    if not Segment(tile, fromPoly, fromX, fromY, b.poly, b.x, b.y, out) then return nil end
+    if not Segment(tile, fromPoly, fromX, fromY, b.poly, b.x, b.y, out, set) then return nil end
     return Ends(b, Straight(a, out, start))
 end
 

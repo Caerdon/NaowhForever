@@ -40,6 +40,9 @@ ns.Market.C = {
     POOLS_PER_MAP = 60,
     LOOP_MIN_SECONDS = 120,
     LOOP_STOPS = 25,
+    -- How far a loop's walks are searched, in zone diagonals.
+    LOOP_WALK_SEARCH = 3,
+    LOOP_WALK_STOPS = 150,
     LOOP_ARRIVE = 15,
     LOOP_GATHER_NEAR = 30,
     PICKED_FADE = 600,

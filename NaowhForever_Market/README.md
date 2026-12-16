@@ -605,7 +605,7 @@ NaowhForever_Market/
   percent) of a known pool is that pool again. A fish row's loop runs through its pools, `POOL_SECONDS`
   (72, about four catches) at each; with none learned, its map has no pins and says to fish anywhere.
 - The zone list rates each zone on the same loop its map gets: its richest `LOOP_STOPS` (25) toured
-  nearest-neighbour from the richest, so a zone's row and its map always agree. An estimate from the
+  nearest-neighbour from the richest, in straight lines. An estimate from the
   zone's area alone read the richest spots as spread over the whole map, when they bunch together, and
   put the hour at a third of the loop's. At 25 stops a tour is a few hundred distances, cheap enough
   for every zone. The map's loop is then turned to start at the stop nearest you, which keeps its length.
@@ -616,6 +616,19 @@ NaowhForever_Market/
   spots inside it; right-clicking empty map clears it. Areas are kept by map ID, account-wide
   (`marketFarmAreas`), as map fractions. The zone list ignores areas: it rates the whole zone. A drag
   under `DRAG_MIN` (8) pixels either way keeps the old area, so a click on a pin stays a click.
+- With Journeys on, the map's loop is then ordered by walking yards over Journeys' walking maps
+  (`Journeys.Walk`), so it goes round mountains rather than over them, and each leg is drawn along its
+  walk. Straight-line order put Mount Hyjal's 78 veins at 13 km drawn and 48 km walked; by walk, then
+  untangled (2-opt: a stretch is reversed when that walks at least `UNTANGLE_MIN`, a yard, shorter), 31 km. Each stop's search stops `LOOP_WALK_SEARCH` (3) zone diagonals out, which
+  cut those 78 searches from 1.3 s to under half a second offline. It runs a few milliseconds a frame,
+  so the straight loop shows first and the walked one replaces it; the result is kept for the same set of
+  stops; one that cannot be worked out (a map with no world position) is not tried again on every draw.
+  Leaving the page or turning Journeys off stops it. A leg the walking maps cannot walk, or walk within
+  the search, counts and draws as the straight line, as Journeys then guides it; for ordering it costs
+  the search's reach on top, so walkable neighbours come first. Every search is kept until the paths
+  are traced, so a loop of more than `LOOP_WALK_STOPS` (150) stops stays straight: about 60 KB a stop
+  on Hyjal. The loop's time and hour use the walked yards, so they can sit below the zone's row,
+  which is still rated in straight lines: walking every zone's loop would cost seconds.
 - A loop shorter than `LOOP_MIN_SECONDS` (two minutes), a zone with a stop or two, would only wait on
   respawns, so its hour is rated as if it took that long.
 - Start Loop hands the loop to the shared waypoint route (`ns.PlaceWaypointRoute`), which places the
@@ -1865,3 +1878,8 @@ Resale and sell rate, with Record Gold on:
 185. On Farm, drag across part of a zone's map: a blue box stays, pins outside it fade and the loop runs only
      inside it, with its stop count in the line above. Start a drag on a pin too: no click toggles it. Reload:
      the box is still there. Right-click empty map: the box goes and the loop covers the zone again. No Lua error.
+186. With Journeys on, pick Mount Hyjal on Farm with Veins and Loop every spot: a moment after the map shows,
+     the loop line bends round the mountains instead of crossing them, and the line above shows a longer
+     time than before. Start Loop: the arrow follows the drawn walk. Walk the leg from about 77,68 to 71,52
+     and the one from 60,67 to 54,57: say whether their long way round is real. Turn Journeys off: straight
+     lines again. No Lua error.
