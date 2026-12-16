@@ -1,7 +1,7 @@
 -- Loads LavaJumps.lua against stubbed frames and checks that it costs nothing while off, starts its
--- bar on the second lava tick, grades a jump over a tick as PERFECT or OK and a jump into one as
--- MISS, goes away when the ticks stop with no jump or a jump far from the window, and ignores
--- physical, shadow and stray hits.
+-- bar on the third lava tick in an instance, grades a jump over a tick as PERFECT or OK and a jump
+-- into one as MISS, goes away when the ticks stop with no jump or a jump far from the window, and
+-- ignores physical, nature, shadow, open-world, battleground and stray hits.
 -- Run from the repo root: lua Tools/regression/test-lava-jumps.lua
 local f = assert(io.open(arg[1] or "NaowhForever_QoL/Travel/LavaJumps.lua", "rb"))
 local source = f:read("*a"); f:close()
@@ -41,7 +41,7 @@ local values = {
 }
 local S = { Get = function(k) return values[k] end, Set = function(k, v) values[k] = v end }
 
-local now, falling = 1000, false
+local now, falling, instance = 1000, false, "party"
 local frames, named = {}, {}
 local line, grade
 local ns = { L = dofile("Tools/regression/locale_stub.lua").L,
@@ -70,6 +70,7 @@ local env = setmetatable({
     end,
     GetTime = function() return now end,
     IsFalling = function() return falling end,
+    IsInInstance = function() return instance ~= "none", instance end,
     GetNetStats = function() return 0, 0, 0, 100 end,
 }, { __index = _G })
 local chunk = assert(loadstring(source, "LavaJumps"))
@@ -102,11 +103,47 @@ local function Step(seconds)
     end
 end
 
+local function Nature() Fire("UNIT_COMBAT", "player", "WOUND", "", 0, 8) end
+Nature()
+now = now + 1
+Nature()
+now = now + 1
+Nature()
+check("poison and other nature ticks never start it", not bar.shown and bar.scripts.OnUpdate == nil)
+
+instance = "none"
+Tick()
+now = now + 1
+Tick()
+now = now + 1
+Tick()
+check("fire outside an instance never starts it", not bar.shown and bar.scripts.OnUpdate == nil)
+instance = "pvp"
+Tick()
+now = now + 2
+Tick()
+now = now + 2
+Tick()
+check("a fire damage over time tick in a battleground never starts it", not bar.shown and bar.scripts.OnUpdate == nil)
+instance = "party"
+
+now = now + 5
+Tick()
+now = now + 1
+Tick()
+now = now + 2
+Tick()
+check("uneven hits, like a caster's spells, never start it", not bar.shown and bar.scripts.OnUpdate == nil)
+
+now = now + 5
 Tick()
 check("one tick: no interval yet", not bar.shown and bar.scripts.OnUpdate == nil)
 now = now + 1
 Tick()
-check("second tick: the bar counts down", bar.shown and bar.scripts.OnUpdate ~= nil)
+check("two ticks: still waiting for the gap to repeat", not bar.shown and bar.scripts.OnUpdate == nil)
+now = now + 1
+Tick()
+check("third tick a matching gap later: the bar counts down", bar.shown and bar.scripts.OnUpdate ~= nil)
 check("counting to the next tick", line.start == now and math.abs(line.duration - 1) < 1e-9)
 
 local started = line.start
@@ -115,6 +152,8 @@ Fire("UNIT_COMBAT", "player", "WOUND", "", 0, 1)
 check("a physical hit is not a tick", line.start == started)
 Fire("UNIT_COMBAT", "player", "WOUND", "", 0, 32)
 check("a shadow damage over time tick is not a lava tick", line.start == started)
+Fire("UNIT_COMBAT", "player", "WOUND", "", 0, 8)
+check("a nature tick is not a lava tick", line.start == started)
 now = started
 
 local due = line.start + line.duration
@@ -147,6 +186,8 @@ Step(2)
 check("the grade fades", grade.text == "")
 check("no tick and no jump: you left the lava", not bar.shown and bar.scripts.OnUpdate == nil)
 
+Tick()
+now = now + 1
 Tick()
 now = now + 1
 Tick()
@@ -184,6 +225,9 @@ check("a jump far from the window with no tick: you left the lava", not bar.show
 Tick()
 now = now + 1
 Tick()
+now = now + 1
+Tick()
+check("after leaving, three steady ticks start it again", bar.shown)
 
 Fire("PLAYER_DEAD")
 check("dying clears it", not bar.shown and bar.scripts.OnUpdate == nil)

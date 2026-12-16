@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 
 local GetTime = GetTime
 local IsFalling = IsFalling
+local IsInInstance = IsInInstance
 
 local S = ns.QoLSettings
 local T = ns.THEME
@@ -11,7 +12,7 @@ local Parts = ns.Shared.Parts
 local St = ns.Shared.Style
 
 local WOUND = "WOUND"
-local SCHOOL_FIRE, SCHOOL_NATURE = 4, 8
+local SCHOOL_FIRE = 4
 local MIN_GAP, MAX_GAP = 0.5, 3
 local SAME_GAP = 0.15
 local TICK_GRACE = 0.25
@@ -125,7 +126,14 @@ end
 
 local function Learn(gap)
     if not interval then
-        if gap and gap >= MIN_GAP and gap <= MAX_GAP then interval = gap end
+        if not gap or gap < MIN_GAP or gap > MAX_GAP then
+            pendingGap = nil
+        elseif pendingGap and math.abs(gap - pendingGap) <= SAME_GAP then
+            interval = gap
+            pendingGap = nil
+        else
+            pendingGap = gap
+        end
         return
     end
     if math.abs(gap - interval) <= SAME_GAP then
@@ -165,7 +173,9 @@ end
 
 local function OnEvent(_, event, _, action, _, _, school)
     if event == "UNIT_COMBAT" then
-        if action == WOUND and (school == SCHOOL_FIRE or school == SCHOOL_NATURE) then OnTick() end
+        if action ~= WOUND or school ~= SCHOOL_FIRE then return end
+        local _, kind = IsInInstance()
+        if kind == "party" or kind == "raid" then OnTick() end
     else
         Stop()
     end
