@@ -575,6 +575,8 @@ function methods:SetFont() end
 function methods:GetStringHeight() return 10 end
 function methods:GetStringWidth() return #(self.text or "") * 6 end
 function methods:SetSize(w, h) self.w, self.h = w, h end
+function methods:SetWidth(w) self.w = w end
+function methods:SetPoint(point, x, y) self.point, self.x, self.y = point, x, y end
 function methods:GetSize() return self.w or 0, self.h or 0 end
 function methods:GetWidth() return self.w or 0 end
 function methods:GetHeight() return self.h or 0 end
@@ -615,32 +617,38 @@ check("while it runs the buttons wait for a hover", not card.controls.shown)
 check("rows with nothing in them stay hidden", not card.rows.kills.label.shown and not card.rows.quest.label.shown)
 Loot(WOOL, 2)
 events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-9")
-check("the card adds up what the session earned", card.rows.earned.value.text == "500"
-    and card.rows.ah.value.text == "500" and card.rows.looted.value.text == "2")
-check("and shows the kills once there are some", card.rows.kills.label.shown and card.rows.kills.value.text == "1")
+check("the card adds up what the session earned", card.rate.text == "500" and card.unit.text == "this session"
+    and card.rows.ah.amount == 500 and card.rows.looted.amount == 2)
+check("and shows the kills once there are some", card.rows.kills.label.shown and card.rows.kills.amount == 1)
+local money, ah = card.rows.money.cells, card.rows.ah.cells
+check("each value splits into gold, silver and copper", ah[1].text == "" and ah[2].text == "500" and ah[3].text == ""
+    and money[3].text == "0")
+check("and the coins line up in columns", money[3].x == ah[3].x and money[3].w == ah[3].w
+    and ah[2].x == ah[3].x - ah[3].w - 4 and ah[2].w == 18)
 check("a stripe shows value by quality", card.stripe.shown and card.stripe.parts[1].shown)
 check("the box takes the card's size", box.w == card.w and box.h == card.h and card.w > 0)
 env.C_Item.GetItemInfo = function() return nil, nil, 0, nil, nil, nil, nil, nil, nil, "icon", 100 end
 Loot("|Hitem:4865::::|h[Broken Fang]|h")
 env.C_Item.GetItemInfo = itemInfo
 check("a grey below Lowest Quality Shown still counts, at its vendor price, as Vendor",
-    card.rows.vendor.value.text == "100" and not Line("|Hitem:4865::::|h[Broken Fang]|h"))
+    card.rows.vendor.amount == 100 and not Line("|Hitem:4865::::|h[Broken Fang]|h"))
 junkMarks[2592] = true
 Loot(WOOL)
 junkMarks[2592] = nil
-check("so does an item the Junk Marker marked, not at its auction price", card.rows.vendor.value.text == "200"
-    and card.rows.ah.value.text == "500" and card.rows.earned.value.text == "700")
+check("so does an item the Junk Marker marked, not at its auction price", card.rows.vendor.amount == 200
+    and card.rows.ah.amount == 500 and card.rate.text == "700")
 Loot("|Hitem:2840::::|h[Copper Bar]|h")
-check("an item counts at its vendor price when that beats its auction price", card.rows.ah.value.text == "600")
+check("an item counts at its vendor price when that beats its auction price", card.rows.ah.amount == 600)
 check("the clock button offers Per Hour", card.hourly.tip == "Per Hour" and card.hourly.icon.texture == St.CLOCK)
 card.hourly.click()
 check("clicking it turns Per Hour on, and it stays lit", defaults.lootFeedPerHour == true
     and card.hourly.icon.tint[1] == THEME.accent.r and card.hourly.tip == "Per Session")
-check("Per Hour hides Earned, which the rate shows", not card.rows.earned.label.shown)
-check("and shows every amount per hour", card.rows.ah.value.text == tostring(math.floor(600 / (65 / 3600)))
-    and card.rows.looted.value.text == tostring(math.floor(5 / (65 / 3600))))
+check("Per Hour makes the headline the rate", card.unit.text == "per hour" and card.rate.text == "44300")
+check("and shows every amount per hour", card.rows.ah.amount == math.floor(600 / (65 / 3600))
+    and card.rows.looted.amount == math.floor(5 / (65 / 3600)))
 card.hourly.click()
-check("Per Session brings the totals back", card.rows.earned.label.shown and card.rows.ah.value.text == "600"
+check("Per Session brings the totals back", card.unit.text == "this session" and card.rate.text == "800"
+    and card.rows.ah.amount == 600
     and card.hourly.icon.tint[1] == THEME.muted.r and card.hourly.tip == "Per Hour")
 ns.LootFeed.StartStop()
 check("paused, the card says so and offers play again", card.status.text:find("^Paused") ~= nil
