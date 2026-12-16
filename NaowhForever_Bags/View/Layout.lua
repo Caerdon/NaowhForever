@@ -248,6 +248,7 @@ local function Gather(v, bags, only, drawn)
                 button.order = order
                 if Draw(button, bag, drawn) and button.facts then
                     local f = Items.Fresh(button.facts)
+                    f.category = nil
                     local id = Categories.Of(f)
                     f.category = Categories.Name(id):lower()
                     local list = Group(v, id)

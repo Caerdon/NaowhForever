@@ -44,9 +44,8 @@ NaowhForever_Bags/
 
 ## Why
 
-- It steps aside for Baganator, Bagnon, EllesmereUI Bags, BetterBags, AdiBags and ArkInventory
-  (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the bag keys are left alone, and
-  NF's marks keep drawing on that addon as before.
+- It steps aside for another bag addon (`Shared.Bags.OtherAddon`): with one loaded the window never builds and the
+  bag keys are left alone, and NF's marks keep drawing on that addon as before.
 - The bag keys are followed, not replaced: `ToggleAllBags`, `OpenAllBags`, `CloseAllBags`, `ToggleBackpack`,
   `OpenBackpack`, `ToggleBag` and `OpenBag` are post-hooked with `hooksecurefunc`. The game calls some of these
   from inside others (the Gamepad UI's `ToggleAllBags` opens through `OpenBackpack`), and the outermost call's

@@ -72,7 +72,7 @@ local EVENTS = { "GUILDBANKBAGSLOTS_CHANGED", "GUILDBANK_ITEM_LOCK_CHANGED", "GU
 
 local window, grid, tabs, sortButton, logButton, depositButton, withdrawButton, log, listener, note
 local buttons, tabButtons = {}, {}
-local open, closing, queued = false, false, false
+local open, closing, queued, arrived = false, false, false, false
 local sorting
 
 local Guild = {}
@@ -238,7 +238,8 @@ function Guild.Draw()
     window.note.text:SetText(TEXT_MONEY:format(Parts.Coins(GetGuildBankMoney())))
     window.note:SetWidth(math.max(1, math.ceil(window.note.text:GetStringWidth())))
     sortButton.label:SetText(sorting and TEXT_STOP or TEXT_SORT)
-    if viewable then Save(tab, name, icon) end
+    if viewable and arrived then Save(tab, name, icon) end
+    arrived = false
 end
 
 local function DrawSoon()
@@ -290,9 +291,15 @@ local function MergeOne(tab)
             local _, count = GetGuildBankItemInfo(tab, slot)
             local max = select(STACK_SIZE, C_Item.GetItemInfo(link)) or 1
             if count < max then
-                if partial[link] then
-                    PickupGuildBankItem(tab, slot)
-                    PickupGuildBankItem(tab, partial[link])
+                local into = partial[link]
+                if into then
+                    local room = max - select(2, GetGuildBankItemInfo(tab, into))
+                    if count > room then
+                        SplitGuildBankItem(tab, slot, room)
+                    else
+                        PickupGuildBankItem(tab, slot)
+                    end
+                    PickupGuildBankItem(tab, into)
                     return true
                 end
                 partial[link] = slot
@@ -412,7 +419,7 @@ local function ToggleLog()
 end
 
 local function Gold(text)
-    local gold = tonumber((text or ""):match("[%d%.]+"))
+    local gold = tonumber((text or ""):gsub("[%s,]", ""):match("[%d%.]+"))
     return gold and math.floor(gold * COPPER_PER_GOLD) or 0
 end
 
@@ -434,7 +441,10 @@ end
 
 local function OnEvent(_, event)
     if event == "GUILDBANKLOG_UPDATE" then return DrawLog() end
-    if event == "GUILDBANKBAGSLOTS_CHANGED" then DrawLog() end
+    if event == "GUILDBANKBAGSLOTS_CHANGED" then
+        arrived = true
+        DrawLog()
+    end
     DrawSoon()
 end
 

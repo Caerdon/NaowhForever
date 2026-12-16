@@ -79,7 +79,7 @@ end
 function Mover.Run(bags, test, onDone)
     local where = Mover.Where()
     if job or not where then return false end
-    job = { bags = bags, test = test, where = where, i = 1, slot = 1, n = 0, value = 0, onDone = onDone }
+    job = { bags = { unpack(bags) }, test = test, where = where, i = 1, slot = 1, n = 0, value = 0, onDone = onDone }
     Step()
     return true
 end
