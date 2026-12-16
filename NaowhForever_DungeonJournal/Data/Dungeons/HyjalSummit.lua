@@ -20,10 +20,10 @@ ns.Journal.AddDungeon("HyjalSummit", {
             { npc = 250077, name = "Kathris the Haunted", model = 136184, encounters = { 3346 }, loot = { 278229, 278449, 278453, 278474, 278445, 278450, 278505 }, chance = { 23, 20, 20, 20, 3, 3, 3 } },
             { npc = 249787, name = "Anara Chillwind", model = 136065, encounters = { 3341 }, loot = { 278300, 278305, 278221, 278303, 278304, 278307, 278538, 278302, 278306, 278309, 278301, 278310, 278311, 278299, 278524 }, chance = { 24, 24, 18, 18, 18, 18, 18, 12, 12, 12, 6, 6, 6, 0, 0 } },
             { npc = 253861, name = "Elder Minderel", model = 138023, encounters = { 3342 }, loot = { 278222, 278313, 278317, 278318, 278320, 278322, 278501, 278541, 278542, 278312, 278319, 278480 } },
-            { npc = 250074, name = "Tracker Stillwind", model = 136167, encounters = { 3343 }, loot = { 278389, 278390, 278410, 278412, 16665 } },
+            { npc = 250074, name = "Tracker Stillwind", model = 136167, encounters = { 3343 }, loot = { 278389, 278390, 278410, 278412, 16665, 280967 } },
             { npc = 250082, name = "Council of Thorns", model = 136168, encounters = { 3347 }, loot = { 278443, 278456 } },
             { npc = 250078, name = "Nythus the Dreambound", model = 137726, encounters = { 3348 }, loot = { 278394, 278405, 278429, 278464, 278473, 278475 } },
-            { npc = 250079, name = "The Wild King", model = 136172, encounters = { 3349 }, loot = { 278427, 278481, 279482, 280207, 291869, 278477, 280213 } },
+            { npc = 250079, name = "The Wild King", model = 136172, encounters = { 3349 }, loot = { 278427, 278481, 279482, 291869, 278477, 280213, 278488, 280974 } },
         } },
     },
 })

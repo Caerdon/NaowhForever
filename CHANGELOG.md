@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+- Dungeon Journal: its data is updated to WoW Forever build 1.60.2.71347.
+- Gear Score: refitted to the latest Forever items.
+- Dungeon Journal: boss loot updated from the latest Forever loot lists.
+
 ## 2.2.0
 
 ### Added
