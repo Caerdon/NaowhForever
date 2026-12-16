@@ -111,6 +111,8 @@ env.C_Item = { GetItemInfo = function() return nil, nil, 1, nil, nil, nil, nil, 
     GetItemQualityColor = function() return 1, 1, 1, "ffffffff" end,
     GetItemCount = function() return 0 end, GetItemInfoInstant = function() end }
 env._G = env
+local early = {}
+ns.AccountSettings = function() return early end
 local chunk = assert(loadfile("NaowhForever_QoL/Loot/LootFeed.lua"))
 setfenv(chunk, env)
 chunk()
@@ -731,5 +733,36 @@ ZoneEvent()
 zone = "Westfall"
 ZoneEvent()
 check("off, entering a farm zone starts nothing", not Running())
+
+env.C_Item.GetItemInfoInstant = function(link) return tonumber(link:match("item:(%d+)")) end
+local function Value()
+    local list, total = ns.LootFeed.Session()
+    return total, list
+end
+ns.ResetLootFeedSession()
+Loot(WOOL, 2)
+local usual = Value() / 2
+ns.LootFeed.SetPrice(2592, 5000)
+local total, items = Value()
+check("a price you set revalues the session's items", total == 10000 and items[1].worth == 10000)
+Loot(WOOL)
+check("and new loot counts at it", Value() == 15000)
+check("account-wide", account.lootFeedPrices[2592] == 5000)
+ns.LootFeed.SetPrice(2592, nil)
+check("clearing it goes back to the usual price", Value() == usual * 3)
+local ORE = "|Hitem:2840::::|h[Copper Ore]|h"
+Loot(ORE, 5)
+ns.LootFeed.SetIgnored(2592, true)
+total, items = Value()
+check("ignoring an item takes it out of the session", #items == 1 and items[1].link == ORE and total == items[1].worth)
+Loot(WOOL, 4)
+check("and its loot is not counted", Value() == total and #select(2, Value()) == 1)
+local SILK = "|Hitem:4306::::|h[Silk Cloth]|h"
+ns.LootFeed.SetIgnored(4306, true)
+Loot(SILK)
+check("though the feed still lists it, with no value", Line(SILK) and Line(SILK).worth == 0)
+ns.LootFeed.SetIgnored(2592, false)
+Loot(WOOL)
+check("stop ignoring it and it counts again", Value() == total + usual)
 
 print(("test-loot-feed-items: %d checks passed"):format(checks))

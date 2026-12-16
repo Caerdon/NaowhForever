@@ -360,6 +360,31 @@ function ns.LootFeed.Session()
     return session.order, sessionValue, Elapsed(), sessionStart ~= nil, session
 end
 
+function ns.LootFeed.Prices()
+    local account = ns.AccountSettings()
+    account.lootFeedPrices = account.lootFeedPrices or {}
+    account.lootFeedIgnored = account.lootFeedIgnored or {}
+    return account.lootFeedPrices, account.lootFeedIgnored
+end
+
+function ns.LootFeed.Price(itemID)
+    return (ns.LootFeed.Prices())[itemID]
+end
+
+function ns.LootFeed.IsIgnored(itemID)
+    return select(2, ns.LootFeed.Prices())[itemID] ~= nil
+end
+
+function ns.LootFeed.SetPrice(itemID, copper)
+    ns.LootFeed.Prices()[itemID] = copper
+    ns.LootFeed.Revalue(itemID)
+end
+
+function ns.LootFeed.SetIgnored(itemID, ignored)
+    select(2, ns.LootFeed.Prices())[itemID] = ignored and time() or nil
+    ns.LootFeed.Revalue(itemID)
+end
+
 local function State()
     if session.paused then return "paused" end
     if Waiting() then return "waiting" end
@@ -602,6 +627,14 @@ local function UnitPrice(link, vendor, auction)
     return vendor or 0
 end
 
+local function Kept(link, quality, sellPrice)
+    local itemID = C_Item.GetItemInfoInstant(link)
+    local junk = quality == POOR or ns.ScrapMarker.IsScrap(itemID)
+    local price = ns.LootFeed.Price(itemID)
+    if price then return price, junk end
+    return junk and (sellPrice or 0) or math.max(UnitPrice(link, sellPrice, true), sellPrice or 0), junk
+end
+
 local function Layout()
     Look.Stack(rows, feed)
     local newest = rows[1]
@@ -699,13 +732,17 @@ local function OnItem(link, count)
     item:ContinueOnItemLoad(function()
         local _, _, quality, _, _, _, _, _, _, texture, sellPrice = C_Item.GetItemInfo(link)
         if not quality then return end
-        local junk = quality == POOR or ns.ScrapMarker.IsScrap(item:GetItemID())
-        local kept = junk and (sellPrice or 0) or math.max(UnitPrice(link, sellPrice, true), sellPrice or 0)
-        AddSessionItem(link, count, kept * count, sellPrice, quality, junk)
-        if S.Get("lootFeedAlert") then ns.LootFeed.Alert(texture, item:GetItemName(), quality, kept * count) end
+        local ignored = ns.LootFeed.IsIgnored(item:GetItemID())
+        if not ignored then
+            local kept, junk = Kept(link, quality, sellPrice)
+            AddSessionItem(link, count, kept * count, sellPrice, quality, junk)
+            if S.Get("lootFeedAlert") then ns.LootFeed.Alert(texture, item:GetItemName(), quality, kept * count) end
+        end
         if quality < S.Get("lootFeedQuality") then return end
         local quest = S.Get("lootFeedQuestBorder") and QuestTexture(link) or nil
-        local worth = UnitPrice(link, sellPrice) * count
+        local price = ns.LootFeed.Price(item:GetItemID())
+        local worth = ignored and 0 or (price or UnitPrice(link, sellPrice)) * count
+        local shownValue = S.Get("lootFeedValue") and not ignored
         local bags = Owned(link)
         bags = bags > 0 and bags or nil
         local _, _, _, hex = C_Item.GetItemQualityColor(quality)
@@ -719,8 +756,7 @@ local function OnItem(link, count)
         for _, row in ipairs(rows) do
             if row.link == link then
                 row.count, row.worth = row.count + count, row.worth + worth
-                Look.Fill(row, texture, Named(row.count), nil, bags,
-                    S.Get("lootFeedValue") and row.worth or nil, quality, quest)
+                Look.Fill(row, texture, Named(row.count), nil, bags, shownValue and row.worth or nil, quality, quest)
                 row.appear:SetFromAlpha(1)
                 row.fade:SetStartDelay(S.Get("lootFeedFade"))
                 row.anim:Restart()
@@ -728,10 +764,29 @@ local function OnItem(link, count)
                 return
             end
         end
-        local row = Push(texture, Named(count), nil, bags, link,
-            S.Get("lootFeedValue") and worth or nil, quality, quest)
+        local row = Push(texture, Named(count), nil, bags, link, shownValue and worth or nil, quality, quest)
         row.count, row.worth = count, worth
     end)
+end
+
+function ns.LootFeed.Revalue(itemID)
+    local ignored = ns.LootFeed.IsIgnored(itemID)
+    for i = #session.order, 1, -1 do
+        local entry = session.order[i]
+        if C_Item.GetItemInfoInstant(entry.link) == itemID then
+            local _, _, quality, _, _, _, _, _, _, _, sellPrice = C_Item.GetItemInfo(entry.link)
+            local kept, junk = Kept(entry.link, quality or entry.quality, sellPrice)
+            local worth = ignored and 0 or kept * entry.count
+            if junk then session.junk = session.junk + worth - entry.worth end
+            sessionValue = sessionValue + worth - entry.worth
+            entry.worth = worth
+            if ignored then
+                session.items[entry.link] = nil
+                table.remove(session.order, i)
+            end
+        end
+    end
+    ShowRate()
 end
 
 local function RefreshBags()

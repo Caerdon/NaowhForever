@@ -65,6 +65,20 @@ local TEXT_REPORT_BEST, TEXT_REPORT_ITEM = ns.L(" Best: %s"), "%s x%d"
 local TEXT_RESET_INSTANCES = ns.L("Reset Instances")
 local TEXT_RESET_INSTANCES_TIP = ns.L("Resets your dungeons. Everyone has to be outside, and in a group only the leader can reset.")
 local TEXT_INSTANCES_HOUR = ns.L("%d of %d new instances this hour on this account.")
+local TEXT_PRICES_TAB = ns.L("Prices")
+local TEXT_PRICES_HELP = ns.L("Right-click an item on the Session tab to set your own price for it or to ignore it. "
+    .. "A price you set replaces the auction and vendor price, and an ignored item is left out of gold per hour.")
+local TEXT_PRICES_EMPTY = ns.L("No prices set and no items ignored yet.")
+local TEXT_RIGHT_CLICK = ns.L("Right-click an item to set its price or ignore it.")
+local TEXT_YOUR_PRICES, TEXT_IGNORED = "Your Prices", "Ignored"
+local TEXT_EACH, TEXT_IGNORED_SINCE = ns.L("each"), ns.L("since %s")
+local TEXT_SET_PRICE, TEXT_CLEAR_PRICE = ns.L("Set Price"), ns.L("Clear Price")
+local TEXT_IGNORE, TEXT_UNIGNORE = ns.L("Ignore"), ns.L("Stop Ignoring")
+local TEXT_PRICE_ASK = ns.L("Price for %s, each")
+local TEXT_PRICE_HELP = ns.L("Gold, like 12.5, or 12g 50s.")
+local TEXT_PRICE_EACH = ns.L("%s each")
+local PRICE_LETTERS = 20
+local IGNORED_DATE = "%d %b"
 
 local window, view, summary, startStop, reset, clear, tabs, modeTabs, report, resetInstances
 local shown = "session"
@@ -73,6 +87,7 @@ local qualityCount, qualityWorth, qualityOrder, rollups, rollupOrder = {}, {}, {
 local TABS = {
     { key = "session", label = TEXT_SESSION_TAB },
     { key = "history", label = TEXT_HISTORY_TAB },
+    { key = "prices", label = TEXT_PRICES_TAB },
 }
 
 local MODES = {
@@ -172,9 +187,9 @@ local function DrawSession()
     table.sort(order, ByWorth)
     if #order > 0 then view:Section(TEXT_ITEMS, #order) end
     for _, entry in ipairs(order) do
-        view:Add("item", (GetItemInfoInstant(entry.link)), TEXT_LOOTED:format(entry.count), Parts.Coins(entry.worth, true))
+        view:Add("priced", (GetItemInfoInstant(entry.link)), TEXT_LOOTED:format(entry.count), Parts.Coins(entry.worth, true))
     end
-    if #order == 0 then view:Note(TEXT_EMPTY) end
+    if #order == 0 then view:Note(TEXT_EMPTY) else view:Note(TEXT_RIGHT_CLICK) end
     local text = elapsed >= 1 and TEXT_SESSION:format(Parts.Coins(value), SecondsToTime(elapsed)) or ""
     summary:SetText(session.paused and strtrim(text .. " " .. TEXT_STOPPED) or text)
     startStop.label:SetText(running and TEXT_STOP or TEXT_START)
@@ -238,6 +253,95 @@ local function DrawHistory()
     clear:SetShown(kept and true or false)
 end
 
+local function ParsePrice(text)
+    text = text:lower()
+    local gold, silver, copper = text:match("(%d+)%s*g"), text:match("(%d+)%s*s"), text:match("(%d+)%s*c")
+    if gold or silver or copper then
+        return (tonumber(gold) or 0) * 10000 + (tonumber(silver) or 0) * 100 + (tonumber(copper) or 0)
+    end
+    local amount = tonumber(text)
+    if amount and amount >= 0 then return math.floor(amount * 10000 + 0.5) end
+end
+
+local function PriceTyped(text)
+    local copper = ParsePrice(text)
+    return copper and TEXT_PRICE_EACH:format(Parts.Coins(copper)) or TEXT_PRICE_HELP
+end
+
+local function SetPrice(itemID, copper)
+    LF.SetPrice(itemID, copper)
+    view:QueueRedraw()
+end
+
+local function SetIgnored(itemID, ignored)
+    LF.SetIgnored(itemID, ignored)
+    view:QueueRedraw()
+end
+
+local function ClearPrice(itemID)
+    SetPrice(itemID, nil)
+end
+
+local function Unignore(itemID)
+    SetIgnored(itemID, false)
+end
+
+local function AskPrice(itemID)
+    local price = LF.Price(itemID)
+    local name = C_Item.GetItemNameByID(itemID) or ""
+    ns.PromptText(TEXT_PRICE_ASK:format(name), price and ("%g"):format(price / 10000) or "", PRICE_LETTERS,
+        function(text)
+            local copper = ParsePrice(text)
+            if copper then SetPrice(itemID, copper) end
+        end, nil, nil, PriceTyped)
+end
+
+local function ItemMenu(row, button)
+    if button ~= "RightButton" then return end
+    local itemID = row.itemID
+    ns.ContextMenu(row, function(_, root)
+        root:CreateTitle(C_Item.GetItemNameByID(itemID) or "")
+        root:CreateButton(TEXT_SET_PRICE, function() AskPrice(itemID) end)
+        if LF.Price(itemID) then root:CreateButton(TEXT_CLEAR_PRICE, function() ClearPrice(itemID) end) end
+        if LF.IsIgnored(itemID) then
+            root:CreateButton(TEXT_UNIGNORE, function() Unignore(itemID) end)
+        else
+            root:CreateButton(TEXT_IGNORE, function() SetIgnored(itemID, true) end)
+        end
+    end)
+end
+
+local function NewPricedItem(parent)
+    local row = kinds.item.New(parent)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:HookScript("OnClick", ItemMenu)
+    return row
+end
+
+kinds.priced = { New = NewPricedItem, Set = kinds.item.Set }
+
+local function DrawPrices()
+    local prices, ignored = LF.Prices()
+    view:Note(TEXT_PRICES_HELP)
+    local priced, skipped = {}, {}
+    for itemID in pairs(prices) do priced[#priced + 1] = itemID end
+    for itemID in pairs(ignored) do skipped[#skipped + 1] = itemID end
+    table.sort(priced)
+    table.sort(skipped)
+    if #priced > 0 then view:Section(TEXT_YOUR_PRICES, #priced) end
+    for _, itemID in ipairs(priced) do
+        view:Add("priced", itemID, TEXT_EACH, Parts.Coins(prices[itemID]), ClearPrice, TEXT_CLEAR_PRICE)
+    end
+    if #skipped > 0 then view:Section(TEXT_IGNORED, #skipped) end
+    for _, itemID in ipairs(skipped) do
+        view:Add("priced", itemID, TEXT_IGNORED_SINCE:format(date(IGNORED_DATE, ignored[itemID])), "", Unignore,
+            TEXT_UNIGNORE)
+    end
+    if #priced == 0 and #skipped == 0 then view:Note(TEXT_PRICES_EMPTY) end
+    summary:SetText("")
+    clear:Hide()
+end
+
 local Draw = {}
 
 function Draw:Redraw()
@@ -251,8 +355,10 @@ function Draw:Redraw()
         Parts.PaintTabs(modeTabs, ns.QoLSettings.Get("lootFeedPerHour") and "hour" or "session")
         clear:Hide()
         DrawSession()
-    else
+    elseif shown == "history" then
         DrawHistory()
+    else
+        DrawPrices()
     end
     self:Fit(EVENTS)
 end
