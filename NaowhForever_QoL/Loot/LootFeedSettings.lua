@@ -19,7 +19,7 @@ local GPH_SIZE, GPH_RGB, GPH_GAP = LF.GPH_SIZE, LF.GPH_RGB, LF.GPH_GAP
 local VALUE_INSET, COIN_GAP, PAIR_GAP = LF.VALUE_INSET, LF.COIN_GAP, LF.PAIR_GAP
 local ROUND = ns.QoLConstants.ROUND
 local DISPLAY_TIME_RANGE = { 0.5, 10, 0.5 }
-local ALERT_RANGE = { 1, 500, 1 }
+local ALERT_RANGE = { 0, 500, 1 }
 local BRIGHTNESS_RANGE = { 100, 200, 10 }
 local QUEST_GOLD = { r = 1, g = 0.82, b = 0 }
 
@@ -530,8 +530,14 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "Starts the gold per hour count again from your next loot." },
         Group("Loot Alert"),
         { key = "lootFeedAlert", label = "Loot Alert", toggle = true,
-          help = "A toast when one loot, an item stack or money, is worth at least Alert Value." },
-        { key = "lootFeedAlertGold", label = "Alert Value", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
+          help = "A toast when one loot, an item stack or money, is worth at least the amount set for its quality. 0g turns that quality off." },
+        { key = "lootFeedAlertPoor", label = "Poor", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
+        { key = "lootFeedAlertCommon", label = "Common", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
+        { key = "lootFeedAlertUncommon", label = "Uncommon", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
+        { key = "lootFeedAlertRare", label = "Rare", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
+        { key = "lootFeedAlertEpic", label = "Epic", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert",
+          help = "Epic and above." },
+        { key = "lootFeedAlertMoney", label = "Money", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
         { key = "lootFeedAlertSound", label = "Play a Sound", toggle = true, needs = "lootFeedAlert" },
         { key = "lootFeedAlertSoundKey", label = "Sound", choice = Sounds.Choices, needs = "lootFeedAlertSound",
           help = "The game's own alert sounds first, then the addon's. Each plays as you pick it.",

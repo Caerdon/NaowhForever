@@ -681,19 +681,31 @@ for _, file in ipairs({ "NaowhForever_QoL/Loot/LootAlert.lua", "NaowhForever_QoL
     extra()
 end
 
-defaults.lootFeedAlert, defaults.lootFeedAlertGold = true, 1
+defaults.lootFeedAlert, defaults.lootFeedAlertCommon, defaults.lootFeedAlertMoney = true, 1, 1
 defaults.lootFeedAlertSound, defaults.lootFeedAlertSoundKey = true, "game:legendary"
 Loot(WOOL)
-check("Loot Alert stays quiet below Alert Value", #alerts == 0)
+check("Loot Alert stays quiet below the amount for the item's quality", #alerts == 0)
 Loot(WOOL, 40)
 check("and toasts a stack worth at least it, by name and worth", #alerts == 1
     and alerts[1] == "|cffffffffItem2592|r" and ns.LootFeed.Alert and played == nil)
 events.scripts.OnEvent(events, "CHAT_MSG_MONEY", "You loot 2 Gold")
 check("money counts too, and a toast already up plays the sound", #alerts == 2 and alerts[2] == "Coins"
     and played == "game:legendary")
+defaults.lootFeedAlertMoney = 3
+events.scripts.OnEvent(events, "CHAT_MSG_MONEY", "You loot 2 Gold")
+check("money has its own amount", #alerts == 2)
+defaults.lootFeedAlertCommon = 0
+Loot(WOOL, 40)
+check("0g turns a quality off", #alerts == 2)
+env.C_Item.GetItemInfo = function() return nil, nil, 5, nil, nil, nil, nil, nil, nil, "icon", 100 end
+defaults.lootFeedAlertEpic = 1
+Loot(WOOL, 40)
+check("anything above epic goes by the Epic amount", #alerts == 3)
+env.C_Item.GetItemInfo = itemInfo
+defaults.lootFeedAlertCommon = 1
 defaults.lootFeedAlert = false
 Loot(WOOL, 40)
-check("off, it toasts nothing", #alerts == 2)
+check("off, it toasts nothing", #alerts == 3)
 
 local function ZoneEvent()
     for _, f in ipairs(frames) do

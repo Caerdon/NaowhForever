@@ -154,7 +154,7 @@ NaowhForever_QoL/
     Alts.lua            your characters per realm and faction (ns.AltRealm, ns.AltList, ns.OpenForgetAltMenu)
     LootFeed.lua        the Loot Feed, gold per hour and quick loot (ns.ResetLootFeedSession, ns.LootFeed)
     GoldPerHourCard.lua the Gold per Hour Box as a card: rate or session total, clock and zone, earnings in coin columns, kills, a stripe of value by quality
-    LootAlert.lua       Loot Alert: a toast and a sound when one loot is worth at least the amount set (LF.Alert)
+    LootAlert.lua       Loot Alert: a toast and a sound when one loot is worth at least the amount set for its quality or for money (LF.Alert)
     LootZones.lua       Start in Farm Zones: the session starts as you enter a farm zone, pauses as you leave
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
     LootSession.lua     the Loot Session window: the session's breakdown, every item gold per hour counted, the
