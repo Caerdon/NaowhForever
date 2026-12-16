@@ -15,6 +15,8 @@ local TEXT_LATER = ns.L(" (placed when you close the map)")
 local TEXT_REMOVED = ns.L("Removed the waypoint for ")
 local TEXT_REMOVED_LATER = ns.L(" (removed when you close the map)")
 local PREVIEW_TEMPLATE = "NaowhForeverWaypointPreviewPinTemplate"
+local GAME_PIN_TEMPLATE = "WaypointLocationPinTemplate"
+local UNDER_LEVEL = "PIN_FRAME_LEVEL_AREA_POI"
 local WORLD_POS_RETURN = 2
 local ROUTE_TICK = 1
 
@@ -87,14 +89,33 @@ local function TrackNow(quest)
     C_SuperTrack.SetSuperTrackedQuestID(quest)
 end
 
+-- Under the quest, rare and other map pins, so a waypoint on a quest giver leaves its pin clickable.
+local function BelowPins(pin)
+    pin:SetFrameLevel(pin:GetMap():GetPinFrameLevelsManager():GetFrameLevelStart(UNDER_LEVEL) - 1)
+end
+
+local lowered = {}
+
+local function LowerGamePin(map, template)
+    if template ~= GAME_PIN_TEMPLATE then return end
+    for pin in map:EnumeratePinsByTemplate(GAME_PIN_TEMPLATE) do
+        if not lowered[pin] then
+            hooksecurefunc(pin, "ApplyFrameLevel", BelowPins)
+            lowered[pin] = true
+        end
+        BelowPins(pin)
+    end
+end
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function() hooksecurefunc(WorldMapFrame, "AcquirePin", LowerGamePin) end)
+
 NaowhForeverWaypointPreviewPinMixin = CreateFromMixins(MapCanvasPinMixin)
+NaowhForeverWaypointPreviewPinMixin.ApplyFrameLevel = BelowPins
 
 function NaowhForeverWaypointPreviewPinMixin:OnLoad()
     self:SetScalingLimits(1, 1.0, 1.2)
-end
-
-function NaowhForeverWaypointPreviewPinMixin:OnAcquired()
-    self:UseFrameLevelType("PIN_FRAME_LEVEL_WAYPOINT_LOCATION")
 end
 
 function NaowhForeverWaypointPreviewPinMixin:CheckMouseButtonPassthrough() end
