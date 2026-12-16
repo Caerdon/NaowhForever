@@ -184,6 +184,7 @@ NaowhForever_QoL/
     FlightData.lua      each flight route's flown length (ns.FLIGHT_ROUTES), generated
     Flight.lua          the Flight Timer, Flight Games and flight times on the flight map
     FlightPoint.lua     zone-entry and nearby-town flight point reminders
+    LavaJumps.lua       Lava Jumps: the countdown to the next lava tick, its jump window and each jump's grade
     TransportData.lua   each boat and zeppelin stop with its period and dwell, generated from Journeys data
     TransportRoutes.lua each timed ship: cycle, zones, docks and trigger segments (ns.TransportRoutes), generated
     TransportSchedule.lua a timing of each ship from a ride on Forever, used until it is timed in game (ns.TransportSchedule)
@@ -1612,6 +1613,14 @@ NaowhForever_QoL/
 ### Stealth Reminder
 - The form IDs are `GetShapeshiftFormID` values, the same ones the Threat Meter reads.
 - A reminder is fitted to its text only with a background, so elements anchored to it keep their spot.
+
+### Lava Jumps
+- The combat log is closed to addons on Forever, so a tick is a `UNIT_COMBAT` wound on the player in fire (lava) or nature (slime), so shadow and frost damage over time never starts the bar. Its amount is secret and is never read; only the time it lands is used.
+- Nothing says the player is standing in lava, so the bar starts on the second tick: the gap between two ticks `MIN_GAP` to `MAX_GAP` apart is the interval. A gap that differs by more than `SAME_GAP` changes it only when the next gap agrees, so one stray spell hit does not.
+- Every tick restarts the countdown from when it landed, whichever way the server keeps its clock after a jump. A hit less than `MIN_GAP` after the last tick is a stray spell and is passed over, unless that tick was counted as dodged: then it is the dodged tick landing late, and the grade becomes MISS.
+- A tick that has not come `TICK_GRACE` after it was due was dodged if you jumped since the last one, and graded; with no jump, or a jump nowhere near the window, it means you left the lava, and the bar goes: only a jump in the window can clear a tick.
+- The jump has to reach the server while the tick is still ahead of it, so the window ends one world latency before the tick and is one jump long. A jump's length is measured on each landing (`MIN_AIRTIME` to `MAX_AIRTIME`, `AIRTIME` until then). PERFECT is the middle `PERFECT_SHARE` of the window.
+- `OnUpdate` runs only while the bar is counting: there is no jump event, so `IsFalling` is read each frame then.
 
 ### Quiz
 - The Quiz and Flight Timer use HIGH strata, like the Aim Trainer, so reminder text stays behind their controls.

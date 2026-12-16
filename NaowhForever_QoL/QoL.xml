@@ -130,6 +130,7 @@
     <Script file="Travel\FlightData.lua"/>
     <Script file="Travel\Flight.lua"/>
     <Script file="Travel\FlightPoint.lua"/>
+    <Script file="Travel\LavaJumps.lua"/>
     <Script file="Travel\TransportData.lua"/>
     <Script file="Travel\TransportRoutes.lua"/>
     <Script file="Travel\TransportSchedule.lua"/>

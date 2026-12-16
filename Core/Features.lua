@@ -178,6 +178,7 @@ ns.FEATURES = {
         flightTimer = true,
         flightPoint = false,
         transportTimers = false,
+        lavaJumps = false,
         quizCamp = true,
         aimTrainer = true,
         dailyWord = false,

@@ -83,7 +83,7 @@ local CATEGORIES = {
           { name = "World Map", cards = { "QoL/Map & Pins:mapOptions", "QoL/Map & Pins:zoneInfo" } },
           { name = "Map Pins", cards = { "QoL/Map & Pins:townMap" } },
           { name = "Routes & Waypoints", cards = { "@Journeys", "Journeys/Settings", "QoL/Interface:waypoints",
-              "QoL/Interface:Open Find" } },
+              "QoL/Interface:Open Find", "QoL/Travel:lavaJumps" } },
           { name = "Flights & Boats", cards = { "QoL/Travel:flightTimer", "QoL/Travel:flightPoint",
               "QoL/Travel:transportTimers" } },
           { name = "Object Highlights", cards = { "QoL/Glimmer" } },
