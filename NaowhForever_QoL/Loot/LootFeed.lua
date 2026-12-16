@@ -71,6 +71,8 @@ local TEXT_GPH_ITEM = "%s x%d"
 local TEXT_GPH_MOVER = "Gold per Hour"
 local TEXT_RESET_ASK = ns.L("Start the loot session again from zero?")
 local TOP_ITEMS = 8
+local KILL_UNITS = { "target", "mouseover", "focus" }
+local TEXT_UNKNOWN_MOB = ns.L("Unknown")
 
 local feed, gph, unlocked
 local box, boxClock
@@ -78,7 +80,7 @@ local rows, pool = {}, {}
 local coinRow
 local sessionStart, sessionValue = nil, 0
 local session = { time = 0, money = 0, quest = 0, junk = 0, auction = 0, vendor = 0, kills = 0, items = {}, order = {},
-    zones = {} }
+    zones = {}, mobs = {} }
 local lootHidden, lootScale, lootHooked
 local lootGen = 0
 local events = CreateFrame("Frame")
@@ -464,9 +466,22 @@ local function AddSessionMoney(copper, fromQuest)
     AddSessionValue(copper)
 end
 
-local function AddSessionKill()
+local function KillName(guid)
+    if issecretvalue and issecretvalue(guid) then return end
+    for _, unit in ipairs(KILL_UNITS) do
+        if UnitGUID(unit) == guid then return UnitName(unit) end
+    end
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+        local unit = plate.namePlateUnitToken
+        if UnitGUID(unit) == guid then return UnitName(unit) end
+    end
+end
+
+local function AddSessionKill(guid)
     if not Counting() then return end
     session.kills = session.kills + 1
+    local name = KillName(guid) or TEXT_UNKNOWN_MOB
+    session.mobs[name] = (session.mobs[name] or 0) + 1
     ShowRate()
 end
 
@@ -552,6 +567,7 @@ function ns.ResetLootFeedSession()
     wipe(session.items)
     wipe(session.order)
     wipe(session.zones)
+    wipe(session.mobs)
     if gph then gph:Hide() end
     StopBoxClock()
     ShowRate()
@@ -581,12 +597,14 @@ local function SaveSession()
         store[key] = nil
         return
     end
-    local items, zones = {}, {}
+    local items, zones, mobs = {}, {}, {}
     for i, entry in ipairs(session.order) do items[i] = { entry.link, entry.count, entry.worth, entry.quality } end
     for zone, copper in pairs(session.zones) do zones[zone] = copper end
+    for name, count in pairs(session.mobs) do mobs[name] = count end
     store[key] = { time = Elapsed(), at = GetTime(), ended = time(), running = sessionStart ~= nil,
         value = sessionValue, money = session.money, quest = session.quest, auction = session.auction,
-        vendor = session.vendor, junk = session.junk, kills = session.kills, paused = session.paused, items = items, zones = zones }
+        vendor = session.vendor, junk = session.junk, kills = session.kills, paused = session.paused, items = items, zones = zones,
+        mobs = mobs }
 end
 
 local function LoadSession(isReload)
@@ -611,6 +629,7 @@ local function LoadSession(isReload)
         session.order[#session.order + 1] = entry
     end
     for zone, copper in pairs(saved.zones or EMPTY) do session.zones[zone] = copper end
+    for name, count in pairs(saved.mobs or EMPTY) do session.mobs[name] = count end
     ShowRate()
 end
 
@@ -736,7 +755,7 @@ local function OnItem(link, count)
         if not ignored then
             local kept, junk = Kept(link, quality, sellPrice)
             AddSessionItem(link, count, kept * count, sellPrice, quality, junk)
-            if S.Get("lootFeedAlert") then ns.LootFeed.Alert(texture, item:GetItemName(), quality, kept * count) end
+            if S.Get("lootFeedAlert") then ns.LootFeed.Alert(texture, item:GetItemName(), quality, kept * count, link) end
         end
         if quality < S.Get("lootFeedQuality") then return end
         local quest = S.Get("lootFeedQuestBorder") and QuestTexture(link) or nil
@@ -875,7 +894,7 @@ local function OnEvent(_, event, text, ...)
         return
     end
     if event == "PARTY_KILL" then
-        AddSessionKill()
+        AddSessionKill((...))
         return
     end
     if issecretvalue and issecretvalue(text) then return end

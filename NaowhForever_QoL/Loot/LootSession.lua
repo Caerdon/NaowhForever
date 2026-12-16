@@ -39,7 +39,7 @@ local TEXT_RESET = ns.L("Reset")
 local TEXT_RESET_ASK = ns.L("Start the loot session again from zero?")
 local TEXT_CLEAR = ns.L("Clear")
 local TEXT_CLEAR_ASK = ns.L("Clear this character's farm history?")
-local TEXT_BREAKDOWN, TEXT_BY_QUALITY, TEXT_ITEMS = "Breakdown", "By Quality", "Items"
+local TEXT_BREAKDOWN, TEXT_BY_QUALITY, TEXT_ITEMS, TEXT_MOBS = "Breakdown", "By Quality", "Items", "Mobs"
 local TEXT_ALL_TIME, TEXT_BY_DAY, TEXT_BY_ZONE = "All Time", "By Day", "By Zone"
 local TEXT_PER_HOUR = ns.L("Gold per hour")
 local TEXT_MONEY = ns.L("Money looted")
@@ -82,7 +82,7 @@ local IGNORED_DATE = "%d %b"
 
 local window, view, summary, startStop, reset, clear, tabs, modeTabs, report, resetInstances
 local shown = "session"
-local qualityCount, qualityWorth, qualityOrder, rollups, rollupOrder = {}, {}, {}, {}, {}
+local qualityCount, qualityWorth, qualityOrder, rollups, rollupOrder, mobOrder = {}, {}, {}, {}, {}, {}
 
 local TABS = {
     { key = "session", label = TEXT_SESSION_TAB },
@@ -167,13 +167,22 @@ local function DrawQualities(order)
     end
 end
 
+local function DrawMobs(mobs, elapsed, hourly)
+    wipe(mobOrder)
+    for name in pairs(mobs) do mobOrder[#mobOrder + 1] = name end
+    if #mobOrder == 0 then return end
+    table.sort(mobOrder, function(a, b) return mobs[a] > mobs[b] or mobs[a] == mobs[b] and a < b end)
+    view:Section(TEXT_MOBS, #mobOrder)
+    for _, name in ipairs(mobOrder) do view:Add("line", name, Per(mobs[name], elapsed, hourly)) end
+end
+
 local function DrawSession()
     local order, value, elapsed, running, session = LF.Session()
     local items = 0
     for _, entry in ipairs(order) do items = items + entry.count end
+    local hourly = ns.QoLSettings.Get("lootFeedPerHour")
     if elapsed >= 1 or value > 0 then
         view:Section(TEXT_BREAKDOWN)
-        local hourly = ns.QoLSettings.Get("lootFeedPerHour")
         local ah = value - session.money - session.quest - session.junk
         view:Add("line", hourly and TEXT_PER_HOUR or TEXT_EARNED, Parts.Coins(Per(value, elapsed, hourly)))
         view:Add("line", TEXT_MONEY, Parts.Coins(Per(session.money, elapsed, hourly)))
@@ -184,6 +193,7 @@ local function DrawSession()
         view:Add("line", TEXT_KILLS, Per(session.kills, elapsed, hourly))
         DrawQualities(order)
     end
+    DrawMobs(session.mobs, elapsed, hourly)
     table.sort(order, ByWorth)
     if #order > 0 then view:Section(TEXT_ITEMS, #order) end
     for _, entry in ipairs(order) do

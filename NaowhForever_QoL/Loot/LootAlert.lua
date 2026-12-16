@@ -1,4 +1,4 @@
--- LootAlert.lua: Loot Alert, a toast and a sound when one loot, an item stack or money, is worth at least the amount you set for its quality (LF.Alert).
+-- LootAlert.lua: Loot Alert, a toast, a chat line and a sound when one loot, an item stack or money, is worth at least the amount you set for its quality (LF.Alert).
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
@@ -17,6 +17,7 @@ local MINIMUMS = { [0] = "lootFeedAlertPoor", "lootFeedAlertCommon", "lootFeedAl
     "lootFeedAlertEpic" }
 local FALLBACK_SOUND = "file:squirehorn"
 local TEXT_WORTH = ns.L("Worth %s")
+local TEXT_CHAT = ns.L("Loot Alert: %s, worth %s.")
 local TEXT_DISMISS = ns.L("Dismiss")
 
 local toast
@@ -34,9 +35,14 @@ local function Chime()
     if S.Get("lootFeedAlertSound") then Sounds.Play(S.Get("lootFeedAlertSoundKey"), FALLBACK_SOUND) end
 end
 
-function LF.Alert(texture, name, quality, worth)
+function LF.Alert(texture, name, quality, worth, link)
     local gold = S.Get(quality and MINIMUMS[math.min(quality, EPIC)] or "lootFeedAlertMoney")
     if gold == 0 or worth < gold * COPPER_PER_GOLD then return end
+    if S.Get("lootFeedAlertChat") then ns.Print(TEXT_CHAT:format(link or name, Parts.Coins(worth))) end
+    if not S.Get("lootFeedAlertToast") then
+        Chime()
+        return
+    end
     if not toast then
         toast = Parts.Toast({ name = TOAST_NAME, width = TOAST_W, icons = TOAST_ICONS, store = S, posKey = POS_KEY,
             on = On, buttons = { { text = TEXT_DISMISS, width = DISMISS_W, click = Dismiss } } })

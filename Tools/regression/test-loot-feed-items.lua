@@ -110,6 +110,9 @@ end }
 env.C_Item = { GetItemInfo = function() return nil, nil, 1, nil, nil, nil, nil, nil, nil, "icon", 100 end,
     GetItemQualityColor = function() return 1, 1, 1, "ffffffff" end,
     GetItemCount = function() return 0 end, GetItemInfoInstant = function() end }
+env.UnitGUID = function(unit) return unit == "target" and "Creature-1" or unit == "nameplate1" and "Creature-2" or nil end
+env.UnitName = function(unit) return unit == "target" and "Defias Thug" or "Kobold Miner" end
+env.C_NamePlate = { GetNamePlates = function() return { { namePlateUnitToken = "nameplate1" } } end }
 env._G = env
 local early = {}
 ns.AccountSettings = function() return early end
@@ -500,6 +503,8 @@ defaults.lootFeedQuest = true
 check("quest money counts with Show Quest Rewards off", TipOf(box):find("Quest rewards=75", 1, true) ~= nil)
 local order, _, _, _, live = ns.LootFeed.Session()
 check("each item keeps its quality", order[1].quality == 1)
+check("each kill is counted under the mob's name, from your target or its nameplate",
+    live.mobs["Defias Thug"] == 1 and live.mobs["Kobold Miner"] == 1)
 check("and the session what each zone earned", live.zones["Elwynn Forest"] == 325)
 
 ns.ResetLootFeedSession()
@@ -510,6 +515,7 @@ Loot(WOOL, 2)
 zone = "Elwynn Forest"
 Loot(WOOL)
 events.scripts.OnEvent(events, "PARTY_KILL", "Player-1", "Creature-3")
+check("a mob no unit shows is counted as Unknown", select(5, ns.LootFeed.Session()).mobs.Unknown == 1)
 now = 60600
 wall = 2000
 ns.ResetLootFeedSession()
@@ -683,6 +689,7 @@ end
 
 defaults.lootFeedAlert, defaults.lootFeedAlertCommon, defaults.lootFeedAlertMoney = true, 1, 1
 defaults.lootFeedAlertSound, defaults.lootFeedAlertSoundKey = true, "game:legendary"
+defaults.lootFeedAlertToast = true
 Loot(WOOL)
 check("Loot Alert stays quiet below the amount for the item's quality", #alerts == 0)
 Loot(WOOL, 40)
@@ -706,6 +713,18 @@ defaults.lootFeedAlertCommon = 1
 defaults.lootFeedAlert = false
 Loot(WOOL, 40)
 check("off, it toasts nothing", #alerts == 3)
+defaults.lootFeedAlert = true
+local printed
+ns.Print = function(msg) printed = msg end
+defaults.lootFeedAlertChat = true
+Loot(WOOL, 40)
+check("Chat Line prints the item's link and worth", #alerts == 4
+    and printed == "Loot Alert: " .. WOOL .. ", worth 10000.")
+defaults.lootFeedAlertToast, played = false, nil
+events.scripts.OnEvent(events, "CHAT_MSG_MONEY", "You loot 4 Gold")
+check("with On-Screen Alert off there's no toast, but the line and the sound still come", #alerts == 4
+    and printed == "Loot Alert: Coins, worth 40000." and played == "game:legendary")
+defaults.lootFeedAlert, defaults.lootFeedAlertChat, defaults.lootFeedAlertToast = false, false, true
 
 local function ZoneEvent()
     for _, f in ipairs(frames) do
