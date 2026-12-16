@@ -4,7 +4,7 @@ local ns = _G.NaowhForever
 ns.RaidTools.Raids = {
     { key = "HyjalSummit", name = "Hyjal Summit", bosses = {
         { name = "Bandalar", npc = 249790, model = nil, portrait = "Bandalar", encounter = 3337, abilities = { 1250494, 1250316, 1250381, 1250387 } },
-        { name = "Old Gloomlurker", npc = 250070, model = nil, portrait = "OldGloomlurker", encounter = 3338, abilities = { 1271848, 1315307, 1306438 }, npcs = { 250070, 265113 } },
+        { name = "Old Gloomlurker", npc = 250070, model = nil, portrait = "OldGloomlurker", encounter = 3338, abilities = { 1271848, 1315307, 1306438, 1289927 }, messageOnly = { 1289927 }, npcs = { 250070, 265113 } },
         { name = "Time-Lost Battalion", npc = nil, model = nil, portrait = "TimeLostBattalion", encounter = 3339, abilities = { 1290729, 1291019, 1291080, 1291107, 1291148 }, npcs = { 250081, 250080, 261790 } },
         { name = "Sylvestris Dusksong", npc = 257638, model = nil, portrait = "SylvestrisDusksong", encounter = 3340, abilities = { 1272771, 1272758 }, npcs = { 257638, 250071 } },
         { name = "Priestess of the Eclipse", was = "Anara Chillwind", npc = 249787, model = nil, portrait = "PriestessOfTheEclipse", encounter = 3341, abilities = { 1271351, 1270650, 1286114, 1271632, 1288388, 1271352, 1270651, 1293989 } },
@@ -23,9 +23,9 @@ ns.RaidTools.Raids = {
         { name = "Khalith the Dreadspinner", npc = 259902, model = nil, portrait = "KhalithTheDreadspinner", encounter = 3489, abilities = { 1292327, 1292328, 1308207, 1308194 }, messageOnly = { 1308194 }, npcs = { 259902, 271308 } },
         { name = "Well of Sorrow", npc = 259866, model = nil, portrait = "WellOfSorrow", encounter = 3483, abilities = { 1311134, 1293569, 1293400 } },
         { name = "Amethrax", npc = 259907, model = nil, portrait = "Amethrax", encounter = 3484, abilities = { 1305867, 1304518, 1322304, 1305127 } },
-        { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 3487, abilities = { 1295752, 1296873, 1296945, 1297966, 1297971 }, messageOnly = { 1297966 } },
-        { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 3485, abilities = { 1292465, 1292397, 1293180, 1292412, 1292375 }, npcs = { 259905, 259906 } },
-        { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = { 1292753, 1292467, 1292989, 1305053, 1308915, 1285606 }, messageOnly = { 1292989 } },
+        { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 3487, abilities = { 1295752, 1296873, 1297898 } },
+        { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 3485, abilities = { 1293180, 1292397, 1292375 }, npcs = { 259905, 259906 } },
+        { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = { 1292753, 1292396, 1292989, 1305053, 1308908, 1292836 }, messageOnly = { 1292989 } },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
         { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 18500, 1297517, 22686 } },
