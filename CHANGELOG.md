@@ -1,6 +1,76 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
+
+### Added
+- The Market: hide the tabs you don't use, under The Market > Settings > Tabs.
+- Raid List: set how many of each item you want when you add it (click a row to change it), and the
+  row turns green once you have that many. /nf > Raid Tools > Raid List > Raid List
+- Raid List: Yellow When in Bank or Mail counts only your bags and shows a line in yellow when your
+  bank and mail cover the rest. /nf > Raid Tools > Raid List > Raid List > Yellow When in Bank or
+  Mail
+- Raid List: keep several named lists, such as Full Consume and Pug Raid, and pick, make, rename or
+  delete them from the button at the top of the Raid List window. /nf raidlist
+- Raid List: Export and Import share a list and its name as a string, separate from your profile.
+  /nf > Raid Tools > Raid List > Raid List > Share This List / Use a Shared List
+- Speedrun Splits: a raid timer you start yourself. Each boss kill is a split against your best for
+  that boss, and the total is compared with your best full clear. /nf > Combat > Meters & Alerts >
+  Speedrun Splits
+- Raid Tools: abilities for Ravus and Darlissa, Del'lynar Songwood and Sonya Darkhallow. /nf >
+  Reminders > The Barrow Deeps
+- Glimmer's Chests card (/nf > Map & Travel > Object Highlights): Chest Spots puts every spot a
+  world chest can spawn on the world map and minimap, and Chest Alert shows a toast and plays a
+  sound when Glimmer finds a chest near you.
+- the Gold per Hour Box has a Card look (/nf > Bags, Loot & Mail > Loot > Loot Feed > Box Look) with
+  the session's clock, earnings, kills and play/pause and reset buttons; the Loot Session window
+  shows a breakdown of the session; and Keep Farm History keeps every finished session by day and
+  zone in its new History tab.
+- Lava Jumps: a bar counting down to the next lava tick, with a jump window and a PERFECT / OK /
+  MISS grade for each jump (/nf > Map & Travel > Routes & Waypoints > Lava Jumps)
+- a Per Hour button on the Gold per Hour card (hover the card) that switches every amount between
+  the session's total and its hourly rate.
+- Loot Alert: a toast, with an optional sound, when one loot is worth at least the amount you set
+  for its quality (Poor to Epic) or for money; 0g turns one off. /nf > Bags, Loot & Mail > Loot >
+  Loot Feed > Loot Alert
+- Start in Farm Zones: gold per hour starts or resumes when you enter a zone on your Farm Zones
+  list, and pauses when you leave it. /nf > Bags, Loot & Mail > Loot > Loot Feed > Start in Farm
+  Zones
+- the Loot Session window (click the Gold per Hour box) has Report, which posts the session's totals
+  and best items to party, raid, guild or a whisper, and Reset Instances, with this hour's instance
+  count on its tooltip. Reset Instances is also on the Instance Tracker's This Hour page.
+- item prices: right-click an item in the Loot Session window, or drop one on its new Prices tab, to
+  set your own price for it or to ignore it. A price you set replaces the auction and vendor price,
+  and an ignored item is left out of gold per hour.
+
+### Changed
+- Raid Tools: The Barrow Deeps abilities now match the boss mod's latest Forever release, so
+  reminders on them fire. Reminders already set on Ravish, Wicked Discharge, Time Stop or Open
+  Portal no longer fire.
+- the loot session splits item value into Vendor (greys and junk, at their vendor price) and
+  Potential AH (everything else, at the higher of its auction and vendor price), on the Gold per
+  Hour card and in the Loot Session window (click the box). Per Session / Per Hour tabs in the
+  window switch every amount between the session's total and its hourly rate. Greys now count even
+  when hidden from the feed.
+- the Gold per Hour card's big number shows the session's total or its rate, following its Per Hour
+  button, and its amounts line up in gold, silver and copper columns.
+
+### Fixed
+- The Market: with its panel docked, the auction house no longer goes under unit frames and action
+  bars when you drag it over them.
+- Raid Tools: Only While Tanking the Boss and Only While Off-Tanking the Boss now work in fights
+  with more than one boss or a mount, such as Sylvestris and Stormwraith.
+- Run Panel: it no longer opens inside raids, only in dungeons. /nf > Dungeons & Groups > Dungeon
+  Journal > Run Panel
+- Professions: dragging the recipe list's scroll bar no longer moves a short list (such as First
+  Aid) the opposite way to the mouse.
+- BiS: on narrow bag slots, a #4 or lower BiS rank no longer runs into the item level.
+- Raid Cooldowns: one Innervate or Power Infusion in a boss fight no longer puts every druid's or
+  priest's cooldown down at once. It goes to the caster when they buffed themselves or their
+  assigned target, otherwise to one best guess.
+- PvP: Enemy Team no longer shows a Lua error when you join a battleground, and asks for the
+  scoreboard every 10 seconds as intended.
+- quest gold now counts toward gold per hour and the Loot Session breakdown with Show Quest Rewards
+  off.
 
 ## 2.1.6
 

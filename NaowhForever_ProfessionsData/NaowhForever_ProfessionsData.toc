@@ -2,7 +2,7 @@
 ## Title: |cff0091edNaowh|r Forever: Professions Data
 ## Notes: The recipes, ranks, trainers and reagents, loaded when Professions first needs them.
 ## Author: Naowh
-## Version: 2.1.6
+## Version: 2.2.0
 ## Dependencies: NaowhForever, NaowhForever_Professions
 ## LoadOnDemand: 1
 ## Group: NaowhForever
