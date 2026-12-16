@@ -429,6 +429,21 @@ local function OnDragStop(self)
     Drag.Fit()
 end
 
+-- The auction house shares this strata and the docked tabs, cards and Shopping List are not children of
+-- the window, so they are levelled again after every raise.
+local function Lift()
+    if InCombatLockdown() and win:IsProtected() then return end
+    win:Raise()
+    local list = ns.DockedShoppingList()
+    if list then list:Raise() end
+    DockTabs(true)
+    if bookDocked then DockCards(ProfessionsFrame.BookPage.ProfessionsContentFrame) end
+end
+
+local function OnMouseDown(self)
+    if self:IsMouseOver() then Lift() end
+end
+
 local function FirstBuild(strata)
     tabsLeft = S.Get("shoppingListDock")
     win = P.Window.Build()
@@ -441,6 +456,9 @@ local function FirstBuild(strata)
     win:SetScript("OnDragStart", OnDragStart)
     win:SetScript("OnDragStop", OnDragStop)
     win:HookScript("OnHide", OnDragStop)
+    win:HookScript("OnShow", function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+    win:HookScript("OnHide", function(self) self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end)
+    win:SetScript("OnEvent", OnMouseDown)
     Drag.Place()
 end
 
@@ -470,6 +488,7 @@ local function Activate(mode)
     local opening = not win:IsShown() or linked ~= W.linked or orders ~= W.orders
     if opening then
         win:Show()
+        Lift()
         Drag.Follow()
     end
     W.linked, W.orders = linked, orders

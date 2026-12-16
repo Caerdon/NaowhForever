@@ -258,4 +258,36 @@ check("once let go it follows again", #pf.points > 0 and win.points[1][2] == pf)
 check("letting go clears the drag before following", source:find(
     "    Drag.moving = false\n    self:StopMovingOrSizing()\n    Drag.Save()\n    Drag.Follow()", 1, true))
 
+-- Raising: the auction house shares the window's strata, so opening or clicking the window raises it, and
+-- the docked Shopping List, tabs and book cards are levelled again on top of it.
+local lift = assert(source:find("local function Lift()", 1, true))
+local liftEnd = assert(source:find("\nend\n", lift, true))
+local liftFn = assert(loadstring(source:sub(lift, liftEnd + 4) .. "return Lift"))
+local calls, liftProtected, liftCombat, booked = {}, false, false, false
+local list = { Raise = function() calls[#calls + 1] = "list" end }
+local liftEnv = {
+    win = { Raise = function() calls[#calls + 1] = "win" end, IsProtected = function() return liftProtected end },
+    ns = { DockedShoppingList = function() return list end },
+    InCombatLockdown = function() return liftCombat end,
+    DockTabs = function(on) if on then calls[#calls + 1] = "tabs" end end,
+    DockCards = function() calls[#calls + 1] = "cards" end,
+    ProfessionsFrame = { BookPage = {} },
+}
+setfenv(liftFn, setmetatable(liftEnv, { __index = function(_, k) if k == "bookDocked" then return booked end end }))
+local Lift = liftFn()
+Lift()
+check("the window is raised first, then the Shopping List and the tabs", table.concat(calls, ",") == "win,list,tabs")
+calls, booked = {}, true
+Lift()
+check("on the book page the cards are docked again too", table.concat(calls, ",") == "win,list,tabs,cards")
+calls, liftCombat, liftProtected = {}, true, true
+Lift()
+check("a protected window is left alone in combat", #calls == 0)
+calls, liftProtected = {}, false
+Lift()
+check("an unprotected one is still raised in combat", calls[1] == "win")
+check("clicks inside the window raise it", source:find('self:RegisterEvent("GLOBAL_MOUSE_DOWN")', 1, true)
+    and source:find("if self:IsMouseOver() then Lift() end", 1, true))
+check("opening it raises it", source:find("win:Show()\n        Lift()", 1, true))
+
 print(("profession window drag: %d checks passed"):format(checks))

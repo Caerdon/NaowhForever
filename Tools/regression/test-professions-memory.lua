@@ -91,7 +91,7 @@ local Widget
 local methods = {}
 -- A setter or other action a stub lacks does nothing; any other field never set is nil, as on
 -- a real frame (BookPage, SearchBar).
-local NOOP_PREFIXES = { "Set", "Clear", "Enable", "Register", "Start", "Stop", "Add", "Disable" }
+local NOOP_PREFIXES = { "Set", "Clear", "Enable", "Register", "Start", "Stop", "Add", "Disable", "Raise" }
 local widgetMeta = { __index = function(_, k)
     local m = methods[k]
     if m then return m end
