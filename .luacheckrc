@@ -43,7 +43,7 @@ read_globals = {
     "SetItemButtonDesaturated",
     "PickupBagFromSlot",
     "GetGuildBankItemInfo", "GetGuildBankItemLink", "GetGuildBankTabInfo", "GetNumGuildBankTabs", "GetCurrentGuildBankTab",
-    "SetCurrentGuildBankTab", "QueryGuildBankTab", "QueryGuildBankLog", "PickupGuildBankItem", "AutoStoreGuildBankItem",
+    "SetCurrentGuildBankTab", "QueryGuildBankTab", "QueryGuildBankLog", "PickupGuildBankItem", "SplitGuildBankItem", "AutoStoreGuildBankItem",
     "CloseGuildBankFrame", "GetGuildBankMoney", "GetNumGuildBankMoneyTransactions", "GetGuildBankMoneyTransaction",
     "MAX_GUILDBANK_TABS", "GuildBankFrame", "IsGuildLeader",
     "GetNumGuildBankTransactions", "GetGuildBankTransaction", "DepositGuildBankMoney", "WithdrawGuildBankMoney",

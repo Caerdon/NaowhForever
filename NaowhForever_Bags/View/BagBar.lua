@@ -21,8 +21,6 @@ local TEXT_BACKPACK = ns.L("Backpack")
 local TEXT_KEYRING = ns.L("Keyring")
 local TEXT_BANK = ns.L("Bank")
 local TEXT_UNBOUGHT = ns.L("Not bought yet")
-local TEXT_BUY_TIP = ns.L("Click to buy this bank slot.")
-local TEXT_BUY_ASK = ns.L("Buy the next bank slot for %s?")
 local TEXT_IGNORE = ns.L("Ignore in Sort")
 local TEXT_MENU_TIP = ns.L("Right-click for more.")
 local KIND_BACKPACK, KIND_BAG, KIND_BANK, KIND_KEYRING = "backpack", "bag", "bank", "keyring"
@@ -35,19 +33,6 @@ local BANK_SLOTS = Enum.BagIndex.Characterbanktab
 
 local BagBar = {}
 B.BagBar = BagBar
-
-local function NextSlotCost()
-    local data = C_Bank.FetchNextPurchasableBankTabData(Enum.BankType.Character)
-    return data and data.tabCost
-end
-
-local function Buy()
-    local cost = NextSlotCost()
-    if not cost then return end
-    ns.Confirm(TEXT_BUY_ASK:format(ns.Shared.Parts.Coins(cost)), function()
-        C_Bank.PurchaseBankTab(Enum.BankType.Character)
-    end)
-end
 
 local function Menu(button)
     if button.kind == KIND_KEYRING or button.size == 0 then return end
@@ -87,7 +72,7 @@ end
 local function OnClick(button, mouse)
     if Holding() then return Put(button) end
     if mouse == "RightButton" then return Menu(button) end
-    if button.kind == KIND_BANK and not button.bought then return Buy() end
+    if button.kind == KIND_BANK and not button.bought then return end
     button.bar.onPick(button.bag, button.kind)
 end
 
@@ -111,8 +96,6 @@ local function OnEnter(button)
     end
     if button.kind == KIND_KEYRING then
         GameTooltip:AddLine(TEXT_KEYRING_TIP, 1, 1, 1, true)
-    elseif button.kind == KIND_BANK and not button.bought then
-        GameTooltip:AddLine(TEXT_BUY_TIP, 1, 1, 1, true)
     elseif button.size > 0 then
         GameTooltip:AddLine(button.bar.only == button.bag and TEXT_SHOW_ALL or TEXT_SHOW_ONE, 1, 1, 1, true)
         GameTooltip:AddLine(TEXT_MENU_TIP, 1, 1, 1, true)

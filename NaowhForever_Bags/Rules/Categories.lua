@@ -212,6 +212,10 @@ function Categories.Remove(id)
     for item, cat in pairs(pins or {}) do
         if cat == id then pins[item] = nil end
     end
+    for _, key in ipairs({ HIDDEN, FOLDED, NAMES, BREAKS }) do
+        local map = Map(key)
+        if map then map[id] = nil end
+    end
     B.Changed(CUSTOM)
 end
 

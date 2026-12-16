@@ -342,6 +342,7 @@ end
 function Sorter.Run(kind, bags, done)
     if running then return end
     if Sorter.Blocked() then return ns.Print(TEXT_STOPPED) end
+    bags = { unpack(bags) }
     Read(bags)
     Remember(kind, bags)
     snapshot.undoing = false
