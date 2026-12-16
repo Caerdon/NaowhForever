@@ -5,7 +5,7 @@ local S = ns.QoLSettings
 local Parts, St = ns.Shared.Parts, ns.Shared.Style
 
 local CALL_PET, SUMMON_IMP = 883, 688
-local DEMONIC_PACT = 425464
+local DEMONIC_SACRIFICE, DEMONIC_PACT = 18788, 425464
 local LONE_WOLF, LONE_WOLF_TAUGHT = 415370, 409979
 local UNHAPPY = 1
 local ICON = 132161
@@ -96,14 +96,17 @@ local function ShouldHavePet()
 end
 
 local function CheckSacrifice()
-    if class ~= "WARLOCK" or C_Secrets.ShouldAurasBeSecret() then return end
-    sacrificed = false
+    if class ~= "WARLOCK" then return end
+    local restricted, hidden = C_Secrets.ShouldAurasBeSecret()
     for _, id in ipairs(SACRIFICE_BUFFS) do
-        if C_UnitAuras.GetPlayerAuraBySpellID(id) then
+        if restricted and C_Secrets.ShouldSpellAuraBeSecret(id) then
+            hidden = true
+        elseif C_UnitAuras.GetPlayerAuraBySpellID(id) then
             sacrificed = true
             return
         end
     end
+    if not hidden then sacrificed = false end
 end
 
 local function IsPassive()
@@ -176,10 +179,18 @@ local function OnMountChanged()
     end
 end
 
-local function OnEvent(_, event, unit)
+local function OnEvent(_, event, unit, _, spellID)
     if event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
         OnMountChanged()
-    elseif event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" then
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if issecretvalue(spellID) or spellID ~= DEMONIC_SACRIFICE then return end
+        sacrificed = true
+    elseif event == "PLAYER_DEAD" then
+        sacrificed = false
+    elseif event == "UNIT_PET" and UnitExists("pet") then
+        sacrificed = false
+        CheckSacrifice()
+    elseif event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" then
         CheckSacrifice()
     elseif event == "UNIT_HEALTH" and unit ~= "pet" then
         return
@@ -205,7 +216,10 @@ local function Apply()
         events:RegisterUnitEvent("UNIT_PET", "player")
         events:RegisterUnitEvent("UNIT_HEALTH", "pet")
         events:RegisterUnitEvent("UNIT_MAXHEALTH", "pet")
-        if class == "WARLOCK" then events:RegisterUnitEvent("UNIT_AURA", "player") end
+        if class == "WARLOCK" then
+            events:RegisterUnitEvent("UNIT_AURA", "player")
+            events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+        end
         if class == "HUNTER" and S.Get("petUnhappy") then events:RegisterUnitEvent("UNIT_HAPPINESS", "pet") end
     end
     Update()
