@@ -1529,9 +1529,22 @@ do
     Check("off by default: only the mage's Intellect", t.Shown(), "spell:10157x2")
     t.Set("raidBuffPicks", { intellect = false, stamina = false, spirit = false, wild = false, windfury = true })
     Check("melee and the shaman missing it, not the mage", t.Shown(), "spell:10614x3")
+    local function Watching()
+        for _, f in ipairs(t.frames) do
+            if f.template == "CustomAuraContainerTemplate" and f.enabled and f.parent.shown then
+                local ids = {}
+                for id in pairs(f.ids) do ids[#ids + 1] = id end
+                table.sort(ids)
+                return table.concat(ids, ",")
+            end
+        end
+        return ""
+    end
+    Check("watches your own Windfury, for a totem dropped mid-fight", Watching(), "8515,10609,10612")
     t.state.auras.player = { { 10609, 10, 10 } }
     t.Fire("UNIT_AURA", "player"); t.Advance(0.5)
     Check("any rank of the party aura covers a member", t.Shown(), "spell:10614x2")
+    Check("with yours up, no longer watched", Watching(), "")
     local none = Fixture({ settings = { raidBuffs = true, raidBuffsOwn = false },
         group = "party", units = { player = "WARRIOR", party1 = "ROGUE" }, auras = { player = {}, party1 = {} } })
     none.Login()

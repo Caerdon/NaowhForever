@@ -460,6 +460,7 @@ local function RaidBuffs(list, playerBuffs)
     AddGroup(playerBuffs)
     local own = S.Get("raidBuffsOwn")
     local hideBlessings = HideBlessings()
+    local _, playerClass = UnitClass("player")
     for _, family in ipairs(D.RAID) do
         local picked = Picked(family) and not (hideBlessings and family.class == "PALADIN")
         local spell = picked and Knows(family.spells)
@@ -471,9 +472,12 @@ local function RaidBuffs(list, playerBuffs)
             end
             local missing, first = Missing(family, units, spell)
             if missing > 0 then
+                local watch = family.party and not (family.skip and family.skip[playerClass])
+                    and not Find(playerBuffs, family.auras or family.spells)
                 list[#list + 1] = { icon = C_Spell.GetSpellTexture(family.spells[1]), key = family,
                     spell = spell or nil, unit = spell and first or nil, count = memberCount > 1 and missing,
-                    single = missing == 1, solo = memberCount == 1, rangeUnits = units, rangeSpell = units and spell }
+                    single = missing == 1, solo = memberCount == 1, rangeUnits = units, rangeSpell = units and spell,
+                    watch = watch and WatchSet(family.auras or family.spells) or nil }
             end
         end
     end

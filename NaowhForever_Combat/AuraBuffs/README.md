@@ -241,7 +241,9 @@ NaowhForever_Combat/AuraBuffs/
   raid only members of your raid group count (`GetRaidRosterInfo` subgroup), and it fires only with a shaman in
   that group. Members match on the totem's party aura (`auras`: 8515, 10609, 10612, wago.tools SpellEffect,
   product wowf), not the totem spells, and casters and hunters are skipped. Show Buff Range leaves it alone,
-  since a totem has no target to range-check.
+  since a totem has no target to range-check. The row cannot read anyone's auras in combat, so while you are
+  missing it yourself the cell carries the game's aura display on your Windfury (`watch`, Alloy's report): a
+  totem dropped mid-fight covers the icon with its timer, and the reminder is back when it runs out.
 - A camp buff stands in for the class buff of its stat (`camp` on the `D.RAID` family), so a member wearing it
   is not missing that buff: First Aid Kit (1230124) for Fortitude, Incense Candle (1229513) for Arcane
   Intellect, Faction Banner (1229718) for Divine Spirit and Enchanted Lute (1230653) for Mark of the Wild.
