@@ -154,6 +154,8 @@ NaowhForever_QoL/
     Alts.lua            your characters per realm and faction (ns.AltRealm, ns.AltList, ns.OpenForgetAltMenu)
     LootFeed.lua        the Loot Feed, gold per hour and quick loot (ns.ResetLootFeedSession, ns.LootFeed)
     GoldPerHourCard.lua the Gold per Hour Box as a card: rate or session total, clock and zone, earnings in coin columns, kills, a stripe of value by quality
+    LootAlert.lua       Loot Alert: a toast and a sound when one loot is worth at least the amount set (LF.Alert)
+    LootZones.lua       Start in Farm Zones: the session starts as you enter a farm zone, pauses as you leave
     LootFeedSettings.lua the Loot Feed's settings card and the live preview it edits
     LootSession.lua     the Loot Session window: the session's breakdown, every item gold per hour counted, and the
                         farm history by day and zone (ns.OpenLootSession)
@@ -612,6 +614,11 @@ NaowhForever_QoL/
 - The loot session counts every item, even ones below Lowest Quality Shown. Greys and items marked by the
   Junk Marker count at their vendor price as Vendor; everything else counts at the higher of its auction and
   vendor price as Potential AH, whatever the Price Source, which only sets the value on each feed line.
+  Loot Alert judges each loot by that same value, so a grey never alerts at its auction price.
+- Start in Farm Zones acts only on crossing a farm zone's edge: entering one starts the session, leaving
+  for a zone not on the list pauses it. A session you start or pause yourself inside or outside the list
+  stays as you left it until the next crossing. Its first check waits for `PLAYER_ENTERING_WORLD`, after
+  the session saved at logout is restored.
 - The bag and bank counts read each slot's item ID and stack count through one reused item location,
   not `C_Container.GetContainerItemInfo`, which builds a new table per slot on every bag change.
 - The mail scan (attachments, letters waiting, the soonest expiry) waits a second for a burst of

@@ -702,6 +702,7 @@ local function OnItem(link, count)
         local junk = quality == POOR or ns.ScrapMarker.IsScrap(item:GetItemID())
         local kept = junk and (sellPrice or 0) or math.max(UnitPrice(link, sellPrice, true), sellPrice or 0)
         AddSessionItem(link, count, kept * count, sellPrice, quality, junk)
+        if S.Get("lootFeedAlert") then ns.LootFeed.Alert(texture, item:GetItemName(), quality, kept * count) end
         if quality < S.Get("lootFeedQuality") then return end
         local quest = S.Get("lootFeedQuestBorder") and QuestTexture(link) or nil
         local worth = UnitPrice(link, sellPrice) * count
@@ -749,6 +750,7 @@ end
 
 local function OnMoney(copper)
     AddSessionMoney(copper)
+    if S.Get("lootFeedAlert") then ns.LootFeed.Alert(COIN_ICON, TEXT_COINS, nil, copper) end
     if not S.Get("lootFeedMoney") then return end
     if coinRow then
         coinRow.copper = coinRow.copper + copper
@@ -1051,7 +1053,7 @@ events:SetScript("OnEvent", OnEvent)
 
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "hideLootWindow" or key == "fastLoot"
-        or (key:find("^lootFeed") and key ~= "lootFeedPos" and key ~= "lootFeedGPHPos") then
+        or (key:find("^lootFeed") and key ~= "lootFeedPos" and key ~= "lootFeedGPHPos" and key ~= "lootFeedAlertPos") then
         Apply()
     end
     if key == "lootFeedHistory" and ns.LootFeed.OnSessionChange then ns.LootFeed.OnSessionChange(true) end

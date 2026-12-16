@@ -87,7 +87,8 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
     ThemeTint = function(_, literal) return literal end,
     OnePixel = function() return 1 end,
     UI = { FontPath = function() return "font" end, AttachMover = function(f) return New("Mover", f) end },
-    Shared = { Style = dofile("Tools/regression/shared_style.lua"), Parts = {
+    Shared = { Style = dofile("Tools/regression/shared_style.lua"), Sounds = { Choices = {}, Play = function() end },
+        Parts = {
         HUD_OUTLINES = { { [""] = "Shadow", OUTLINE = "Outline", THICKOUTLINE = "Thick Outline" },
             { "", "OUTLINE", "THICKOUTLINE" } },
         HUD_BACKGROUNDS = { { card = "Card", soft = "Soft", none = "None" }, { "card", "soft", "none" } },
@@ -481,7 +482,7 @@ for _, row in ipairs(card.rows) do
     end
 end
 check("the standard groups after its own", table.concat(groups, ", ")
-    == "Lines, Value, Loot Window, Size, Text, Background")
+    == "Lines, Value, Loot Alert, Loot Window, Size, Text, Background")
 check("Font, Font Size and Outline under Text", groupOf.lootFeedFont == "Text" and groupOf.lootFeedFontSize == "Text"
     and groupOf.lootFeedOutline == "Text" and Row("lootFeedOutline").choice == ns.Shared.Parts.HUD_OUTLINES)
 check("Style and Glow under Background", groupOf.lootFeedStyle == "Background" and groupOf.lootFeedGlow == "Background")

@@ -665,4 +665,71 @@ check("a kept session keeps its vendor value, even in history kept before it was
     farmed.list[1].junk == 200 and farmed.totals.junk == 200 and farmed.totals.value == 810)
 defaults.lootFeedHistory = false
 
+
+local alerts, played = {}, nil
+Parts.Toast = function(spec) local t = New("Frame"); t.spec, t.shown = spec, false; return t end
+Parts.FillToast = function(t, title, line, textures) t.title, t.line, t.icon = title, line, textures[1] end
+Parts.ShowToast = function(t) alerts[#alerts + 1] = t.title; t.shown = true end
+ns.Shared.Sounds = { Play = function(key) played = key end }
+ns.UI.RefreshPage = function() end
+env.strtrim = function(str) return (str:gsub("^%s+", ""):gsub("%s+$", "")) end
+for _, file in ipairs({ "NaowhForever_QoL/Loot/LootAlert.lua", "NaowhForever_QoL/Loot/LootZones.lua" }) do
+    local extra = assert(loadfile(file))
+    setfenv(extra, env)
+    extra()
+end
+
+defaults.lootFeedAlert, defaults.lootFeedAlertGold = true, 1
+defaults.lootFeedAlertSound, defaults.lootFeedAlertSoundKey = true, "game:legendary"
+Loot(WOOL)
+check("Loot Alert stays quiet below Alert Value", #alerts == 0)
+Loot(WOOL, 40)
+check("and toasts a stack worth at least it, by name and worth", #alerts == 1
+    and alerts[1] == "|cffffffffItem2592|r" and ns.LootFeed.Alert and played == nil)
+events.scripts.OnEvent(events, "CHAT_MSG_MONEY", "You loot 2 Gold")
+check("money counts too, and a toast already up plays the sound", #alerts == 2 and alerts[2] == "Coins"
+    and played == "game:legendary")
+defaults.lootFeedAlert = false
+Loot(WOOL, 40)
+check("off, it toasts nothing", #alerts == 2)
+
+local function ZoneEvent()
+    for _, f in ipairs(frames) do
+        if f.events.ZONE_CHANGED_NEW_AREA then f.scripts.OnEvent(f, "ZONE_CHANGED_NEW_AREA") end
+    end
+end
+local function Running()
+    local _, _, _, running, current = ns.LootFeed.Session()
+    return running, current.paused
+end
+ns.ResetLootFeedSession()
+zone = "Elwynn Forest"
+defaults.lootFeedZones = "Westfall, duskwood"
+S.Set("lootFeedAutoStart", true)
+check("Start in Farm Zones leaves a session alone outside the list", not Running())
+zone = "Westfall"
+ZoneEvent()
+check("entering a farm zone starts it", Running())
+zone = "Elwynn Forest"
+ZoneEvent()
+local running, paused = Running()
+check("leaving for a zone off the list pauses it", not running and paused)
+zone = "Duskwood"
+ZoneEvent()
+check("zone names match whatever their case", Running())
+ns.LootFeed.StartStop()
+zone = "Westfall"
+ZoneEvent()
+check("a pause you make inside the list holds from one farm zone to the next", not Running())
+zone = "Stranglethorn Vale"
+ns.LootFeed.AddFarmZone()
+ns.LootFeed.AddFarmZone()
+check("Add This Zone adds the zone you're in, once", defaults.lootFeedZones == "Westfall, duskwood, Stranglethorn Vale")
+S.Set("lootFeedAutoStart", false)
+zone = "Elwynn Forest"
+ZoneEvent()
+zone = "Westfall"
+ZoneEvent()
+check("off, entering a farm zone starts nothing", not Running())
+
 print(("test-loot-feed-items: %d checks passed"):format(checks))

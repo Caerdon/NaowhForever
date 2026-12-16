@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
 local Parts = ns.Shared.Parts
+local Sounds = ns.Shared.Sounds
 local T = ns.THEME
 local LF = ns.LootFeed
 local Look, On, CountSize = LF.Look, LF.On, LF.CountSize
@@ -18,6 +19,7 @@ local GPH_SIZE, GPH_RGB, GPH_GAP = LF.GPH_SIZE, LF.GPH_RGB, LF.GPH_GAP
 local VALUE_INSET, COIN_GAP, PAIR_GAP = LF.VALUE_INSET, LF.COIN_GAP, LF.PAIR_GAP
 local ROUND = ns.QoLConstants.ROUND
 local DISPLAY_TIME_RANGE = { 0.5, 10, 0.5 }
+local ALERT_RANGE = { 1, 500, 1 }
 local BRIGHTNESS_RANGE = { 100, 200, 10 }
 local QUEST_GOLD = { r = 1, g = 0.82, b = 0 }
 
@@ -448,6 +450,19 @@ local function PaintPreview(preview, state)
     if preview.part then ShowTip(preview) end
 end
 
+local function GetAlertSound()
+    return S.Get("lootFeedAlertSoundKey")
+end
+
+local function SetAlertSound(key)
+    S.Set("lootFeedAlertSoundKey", key)
+    Sounds.Play(key)
+end
+
+local function AddZone()
+    LF.AddFarmZone()
+end
+
 local function ResetGPH()
     ns.ResetLootFeedSession()
 end
@@ -503,10 +518,24 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
           help = "Gold per hour carries on from where it was when you log back in." },
         { key = "lootFeedManualStart", label = "Start Manually", toggle = true,
           help = "Gold per hour waits for you to start it, from the box or its item list." },
+        { key = "lootFeedAutoStart", label = "Start in Farm Zones", toggle = true,
+          help = "Starts or resumes gold per hour as you enter one of your farm zones, and pauses it as you leave." },
+        { key = "lootFeedZones", label = "Farm Zones", text = true, wide = true, needs = "lootFeedAutoStart",
+          help = "Zone names, separated by commas." },
+        { label = "Add This Zone", button = AddZone, buttonText = "Add", needs = "lootFeedAutoStart",
+          help = "Adds the zone you're in to Farm Zones." },
         { key = "lootFeedHistory", label = "Keep Farm History", toggle = true,
           help = "Keeps each finished session, by day and zone, in the Loot Session window's History tab." },
         { label = "Reset Gold per Hour", button = ResetGPH, buttonText = "Reset", always = true,
           help = "Starts the gold per hour count again from your next loot." },
+        Group("Loot Alert"),
+        { key = "lootFeedAlert", label = "Loot Alert", toggle = true,
+          help = "A toast when one loot, an item stack or money, is worth at least Alert Value." },
+        { key = "lootFeedAlertGold", label = "Alert Value", slider = ALERT_RANGE, unit = "g", needs = "lootFeedAlert" },
+        { key = "lootFeedAlertSound", label = "Play a Sound", toggle = true, needs = "lootFeedAlert" },
+        { key = "lootFeedAlertSoundKey", label = "Sound", choice = Sounds.Choices, needs = "lootFeedAlertSound",
+          help = "The game's own alert sounds first, then the addon's. Each plays as you pick it.",
+          get = GetAlertSound, set = SetAlertSound },
         Group("Loot Window"),
         { key = "hideLootWindow", label = "Hide Blizzard Loot Window", toggle = true, always = true,
           needs = ns.GamepadFree, why = ns.GamepadWhy,
