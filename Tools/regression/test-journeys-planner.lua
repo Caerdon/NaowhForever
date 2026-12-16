@@ -191,6 +191,9 @@ local up = Plan({ known = {}, from = { c = 0, x = -3000, y = 0 }, to = { c = 0, 
 Check(up and Modes(up):find("lift", 1, true) and up.seconds < 120, "a lift beats a long walk to the same place: " .. (up and Modes(up) or "none"))
 local back = Plan({ known = {}, from = { c = 0, x = 3000, y = 0 }, to = { c = 0, x = -3010, y = 0, name = "Down there" } })
 Check(back and Modes(back):find("lift", 1, true), "and is taken both ways")
+local ride
+for _, leg in ipairs(up.legs) do if leg.mode == "lift" then ride = leg end end
+Check(ride and ride.seconds == 30, "in its own seconds, its wait and ride, with no transfer on top")
 links[#links] = nil
 
 -- A Walk link joins two pieces of ground the walking maps leave apart: a walk leg of its own, drawn

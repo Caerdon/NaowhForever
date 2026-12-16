@@ -211,7 +211,7 @@ local function RelaxLink(state, nodes, u, net)
     if state.done[a.other] then return end
     local mode = LINK_MODE[a.linkKind] or "portal"
     local seconds = net.links[a.link][3]
-    if mode ~= "walk" then seconds = seconds + C.TRANSFER end
+    if mode ~= "walk" and mode ~= "lift" then seconds = seconds + C.TRANSFER end
     if Relax(state, u, a.other, seconds) then
         state.leg[a.other] = { mode = mode, seconds = seconds, straight = mode == "walk" or nil }
     end

@@ -387,5 +387,12 @@ ns.JourneyNetwork = {
         { "Portal", "A", 5, { 1, 8799.4, 969.8, "Rut'theran Village", 30.2 }, { 1, 9947.5, 2630.0, "Darnassus", 1318.6 } },
         { "Tram", "A", 150, { 0, -4833.8, -1284.1, "Ironforge", 502.3 }, { 0, -8393.2, 572.2, "Stormwind", 92.4 } },
         { "Walk", "AH", 5, { 1, 1605.0, -4280.0, "Valley of Spirits", 47.0 }, { 1, 1611.0, -4297.0, "Valley of Strength", 19.0 } },
+        { "Lift", "AH", 18, { 1, -4664.9, -1835.1, "Thousand Needles", -42.7 }, { 1, -4660.9, -1832.1, "The Barrens", 85.8 } },
+        { "Lift", "AH", 18, { 1, -5396.4, -2494.6, "Thousand Needles", -39.5 }, { 1, -5401.4, -2496.6, "Freewind Post", 89.3 } },
+        { "Lift", "AH", 18, { 1, -1292.8, 184.1, "Mulgore", 70.0 }, { 1, -1287.8, 184.1, "Thunder Bluff", 130.5 } },
+        { "Lift", "AH", 18, { 1, -1028.6, -40.0, "Mulgore", 70.7 }, { 1, -1041.7, -43.0, "Thunder Bluff", 141.2 } },
+        { "Lift", "AH", 20, { 0, 1600.0, 279.2, "Undercity", -42.9 }, { 0, 1625.0, 237.1, "Ruins of Lordaeron", 64.9 } },
+        { "Lift", "AH", 20, { 0, 1600.0, 201.1, "Undercity", -42.9 }, { 0, 1625.0, 237.1, "Ruins of Lordaeron", 64.9 } },
+        { "Lift", "AH", 20, { 0, 1551.0, 243.2, "Undercity", -41.3 }, { 0, 1625.0, 237.1, "Ruins of Lordaeron", 64.9 } },
     },
 }
