@@ -632,12 +632,16 @@ check("so does an item the Junk Marker marked, not at its auction price", card.r
     and card.rows.ah.value.text == "500" and card.rows.earned.value.text == "700")
 Loot("|Hitem:2840::::|h[Copper Bar]|h")
 check("an item counts at its vendor price when that beats its auction price", card.rows.ah.value.text == "600")
-S.Set("lootFeedPerHour", true)
+check("the clock button offers Per Hour", card.hourly.tip == "Per Hour" and card.hourly.icon.texture == St.CLOCK)
+card.hourly.click()
+check("clicking it turns Per Hour on, and it stays lit", defaults.lootFeedPerHour == true
+    and card.hourly.icon.tint[1] == THEME.accent.r and card.hourly.tip == "Per Session")
 check("Per Hour hides Earned, which the rate shows", not card.rows.earned.label.shown)
 check("and shows every amount per hour", card.rows.ah.value.text == tostring(math.floor(600 / (65 / 3600)))
     and card.rows.looted.value.text == tostring(math.floor(5 / (65 / 3600))))
-S.Set("lootFeedPerHour", false)
-check("Per Session brings the totals back", card.rows.earned.label.shown and card.rows.ah.value.text == "600")
+card.hourly.click()
+check("Per Session brings the totals back", card.rows.earned.label.shown and card.rows.ah.value.text == "600"
+    and card.hourly.icon.tint[1] == THEME.muted.r and card.hourly.tip == "Per Hour")
 ns.LootFeed.StartStop()
 check("paused, the card says so and offers play again", card.status.text:find("^Paused") ~= nil
     and card.toggle.icon.texture == St.PLAY and card.controls.shown)

@@ -442,6 +442,7 @@ Shared.Style = {
     PLAY = MEDIA .. "play",
     PAUSE = MEDIA .. "pause",
     RESET = MEDIA .. "reset",
+    CLOCK = MEDIA .. "clock",
     EYE = MEDIA .. "eye",
     EYE_OFF = MEDIA .. "eye_off",
     LOCK = MEDIA .. "lock",
