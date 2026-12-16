@@ -1,4 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
-    <!-- Polestar.xml: the Waypoint Pin's feed from Polestar's guide target. -->
+    <!-- Polestar.xml: the Waypoint Pin's feed from Polestar's guide target, and the Naowh skin for Polestar's windows. -->
     <Script file="Waypoint.lua"/>
+    <Script file="Skin.lua"/>
 </Ui>

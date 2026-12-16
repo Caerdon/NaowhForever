@@ -1,4 +1,9 @@
-# Polestar guide feed
+# Polestar
+
+Two small things for Polestar players: the Waypoint Pin's feed from Polestar's guide target, and the
+Naowh theme's colors for Polestar's own windows.
+
+## The guide feed
 
 The Waypoint Pin's optional feed from Polestar's guide target: QoL > Interface > Waypoint Pin >
 Follow Polestar (`waypointPolestar`, off by default), with Polestar's Next Stop (`waypointPolestarStops`,
@@ -11,7 +16,17 @@ on). Works only with Polestar loaded and new enough to have `Polestar.Nav.API` m
 Core/Integrations/Polestar/
   Polestar.xml   what loads
   Waypoint.lua   the feed: follows Polestar's target and hands it to ns.SetGuideWaypoint
+  Skin.lua       the Naowh theme's colors as a Polestar skin
 ```
+
+## The colors
+
+Settings > Colors > Naowh Colors for Polestar (there while Polestar is loaded and takes skins with colors
+of their own). `Skin.lua` adds a Polestar skin, "Naowh Forever" (`naowh`, Polestar's Skin API 2), which
+Polestar's own skin picker lists too. Its colors are the theme's; fonts, shapes and layout stay Polestar's.
+The switch keeps the skin Polestar wore (`polestarSkinWas`) and puts it back when it is turned off. It reads
+and writes Polestar only through `Polestar.Theme.RegisterSkin`, `Polestar.Theme.HasCapability` and
+`Polestar.Get`/`Set("ui.skin")`.
 
 ## Why
 
@@ -39,3 +54,14 @@ Core/Integrations/Polestar/
   of a native replacement pin or tracked quest into a Polestar dismissal.
 - Logged in without a Polestar to follow (not loaded, or too old), it stops waiting: none comes later.
 - `ns.PolestarFollowable()` says whether Polestar can be followed and why not, for the settings row.
+- The window, panel, text, accent and border are the theme's as they are; the controls, sidebar, footer, header
+  band and secondary text are made of them.
+- The controls' lift (0.04) and the header band's accent (0.08) are as far as they go: at 0.06 and 0.14, Cotton
+  Candy and Forever fail Polestar's contrast rules (7:1 for text, 4.5:1 for secondary text), and Polestar then
+  darkens a ground or refuses the skin.
+- The skin names Polestar's `dusk` scheme, so the player's scheme (EllesmereUI's panel among them) does not paint
+  over the theme. A color the player set in Polestar still wins.
+- Polestar takes the colors as the skin is added, so it is added once Naowh's saved settings are in and Polestar
+  has loaded; a change of theme shows after a /reload.
+- The skin is added whether or not the switch is on, so Polestar's own skin picker lists it; the boot frame
+  drops its event once it has added it.

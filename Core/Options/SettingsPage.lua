@@ -352,10 +352,22 @@ local function ThemeRow(themes, themeOrder)
         end }
 end
 
+local function PolestarColorsRow(W, parent, y)
+    if not (ns.PolestarSkinAvailable and ns.PolestarSkinAvailable()) then return y end
+    local _, h = W:DualRow(parent, y,
+        { type = "toggle", text = "Naowh Colors for Polestar",
+          tooltip = "Polestar's windows in your theme's colors; off puts the skin you wore back.",
+          getValue = ns.PolestarSkinOn,
+          setValue = function(v) ns.SetPolestarSkin(v) end },
+        Empty())
+    return y - h
+end
+
 local function ColorsSection(W, parent, y)
     local _, h = W:SectionHeader(parent, "COLORS", y); y = y - h
     _, h = W:DualRow(parent, y, SkinRow(), ThemeRow(ThemeChoices())); y = y - h
     if ns.ThemePresetKey() == CUSTOM and not SkinColors() then y = CustomRows(W, parent, y) end
+    y = PolestarColorsRow(W, parent, y)
     if colorsPending then
         _, h = W:Note(parent, TEXT_COLORS_RELOAD, y); y = y - h
     end

@@ -1028,4 +1028,27 @@ do
     _G.geterrorhandler = nil
 end
 
+-- Polestar's windows in the theme's colors: a switch under the theme, while there is a Polestar that takes them
+do
+    local e = Page({})
+    local function Cell(page, text)
+        for _, row in ipairs(page.rows) do
+            for _, cell in ipairs(row) do
+                if cell.text == text then return cell end
+            end
+        end
+    end
+    Check(Cell(e, "Naowh Colors for Polestar") == nil, "without Polestar there is no switch for it")
+    local on = false
+    e.ns.PolestarSkinAvailable = function() return true end
+    e.ns.PolestarSkinOn = function() return on end
+    e.ns.SetPolestarSkin = function(v) on = v end
+    e.build()
+    local row = Cell(e, "Naowh Colors for Polestar")
+    Check(row ~= nil and row.type == "toggle" and row.getValue() == false, "with it, a switch, off to begin with")
+    Check(e.headers[1] == "COLORS" and e.rows[1][1] == row, "in Colors, the first row under the theme")
+    row.setValue(true)
+    Check(on == true and row.getValue() == true, "and it puts the skin on")
+end
+
 print("PASS custom colors page: " .. cases .. " checks")
