@@ -21,6 +21,7 @@ local function Load(opts)
             function f:SetScript(_, fn) self.handler = fn end
             function f:RegisterEvent(e) self.events[e] = true end
             function f:UnregisterEvent(e) self.events[e] = nil end
+            function f:UnregisterAllEvents() self.events = {} end
             w.frames[#w.frames + 1] = f
             return f
         end,
@@ -54,7 +55,7 @@ end
 local w = Load()
 local ns = w.ns
 Check(#added == 0 and w.frames[1].events.ADDON_LOADED == true, "nothing is added as the file is read: it waits")
-Check(ns.PolestarSkinAvailable() == false and ns.PolestarSkinOn() == false, "with no Polestar the settings see no skins")
+Check(ns.PolestarSkinAvailable() == false and not ns.PolestarSkinOn(), "with no Polestar the settings see no skins")
 w.Fire("NaowhForever")
 Check(#added == 0 and w.frames[1].events.ADDON_LOADED == true, "Naowh's own settings are in, but not Polestar")
 w.Polestar()
@@ -117,5 +118,12 @@ local refusing = Load({ refuses = true })
 refusing.Polestar()
 refusing.Fire("NaowhForever")
 Check(#added == 0, "a Polestar that refuses the colors keeps none of them")
+refusing.ns.SetPolestarSkin(true)
+Check(refusing.settings["ui.skin"] == nil and not refusing.ns.PolestarSkinOn(), "and the switch stays off rather than saving a skin it can't show")
+
+local none = Load()
+none.Fire("NaowhForever")
+none.frames[1].handler(none.frames[1], "PLAYER_LOGIN")
+Check(next(none.frames[1].events) == nil, "logged in without Polestar, it stops waiting")
 
 print(("PASS polestar skin: %d checks"):format(checks))

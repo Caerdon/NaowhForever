@@ -64,4 +64,6 @@ and writes Polestar only through `Polestar.Theme.RegisterSkin`, `Polestar.Theme.
 - Polestar takes the colors as the skin is added, so it is added once Naowh's saved settings are in and Polestar
   has loaded; a change of theme shows after a /reload.
 - The skin is added whether or not the switch is on, so Polestar's own skin picker lists it; the boot frame
-  drops its event once it has added it.
+  drops its events once it has added it, or at login when Polestar isn't loaded.
+- A skin Polestar refuses (a Custom theme that fails its contrast rules) leaves the switch off: turning it on
+  would save a skin Polestar can't show.
