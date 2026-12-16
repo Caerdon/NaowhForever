@@ -767,7 +767,6 @@ local function KillXP(text)
 end
 
 local function QuestTurnedIn(questID, xp, money)
-    if money > 0 then AddSessionMoney(money, true) end
     if xp <= 0 and money <= 0 then return end
     local xpText = xp > 0 and (XP_COLOR .. "+" .. BreakUpLargeNumbers(xp) .. TEXT_QUEST_XP) or nil
     local title = C_QuestLog.GetTitleForQuestID(questID) or TEXT_QUEST
@@ -801,7 +800,9 @@ local function OnEvent(_, event, text, ...)
         return
     end
     if event == "QUEST_TURNED_IN" then
-        if S.Get("lootFeedQuest") then QuestTurnedIn(text, ...) end
+        local xp, money = ...
+        if money > 0 then AddSessionMoney(money, true) end
+        if S.Get("lootFeedQuest") then QuestTurnedIn(text, xp, money) end
         return
     end
     if event == "PARTY_KILL" then
