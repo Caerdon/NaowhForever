@@ -66,7 +66,7 @@ local TEXT_RESET_INSTANCES = ns.L("Reset Instances")
 local TEXT_RESET_INSTANCES_TIP = ns.L("Resets your dungeons. Everyone has to be outside, and in a group only the leader can reset.")
 local TEXT_INSTANCES_HOUR = ns.L("%d of %d new instances this hour on this account.")
 local TEXT_PRICES_TAB = ns.L("Prices")
-local TEXT_PRICES_HELP = ns.L("Right-click an item on the Session tab to set your own price for it or to ignore it. "
+local TEXT_PRICES_HELP = ns.L("Drop an item here, or right-click one on the Session tab, to set your own price for it or to ignore it. "
     .. "A price you set replaces the auction and vendor price, and an ignored item is left out of gold per hour.")
 local TEXT_PRICES_EMPTY = ns.L("No prices set and no items ignored yet.")
 local TEXT_RIGHT_CLICK = ns.L("Right-click an item to set its price or ignore it.")
@@ -296,10 +296,8 @@ local function AskPrice(itemID)
         end, nil, nil, PriceTyped)
 end
 
-local function ItemMenu(row, button)
-    if button ~= "RightButton" then return end
-    local itemID = row.itemID
-    ns.ContextMenu(row, function(_, root)
+local function PriceMenu(owner, itemID)
+    ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(C_Item.GetItemNameByID(itemID) or "")
         root:CreateButton(TEXT_SET_PRICE, function() AskPrice(itemID) end)
         if LF.Price(itemID) then root:CreateButton(TEXT_CLEAR_PRICE, function() ClearPrice(itemID) end) end
@@ -309,6 +307,22 @@ local function ItemMenu(row, button)
             root:CreateButton(TEXT_IGNORE, function() SetIgnored(itemID, true) end)
         end
     end)
+end
+
+local function ItemMenu(row, button)
+    if button == "RightButton" then PriceMenu(row, row.itemID) end
+end
+
+local function Drop()
+    if shown ~= "prices" then return end
+    local kind, itemID = GetCursorInfo()
+    if kind ~= "item" or not itemID then return end
+    ClearCursor()
+    PriceMenu(window, itemID)
+end
+
+local function DropClick()
+    if GetCursorInfo() then Drop() end
 end
 
 local function NewPricedItem(parent)
@@ -427,6 +441,8 @@ local function Build()
     window.backdrop:Card(CARD_INSET, HEADER + CARD_INSET, CARD_INSET, FOOTER + CARD_INSET)
     Parts.TitleBar(window, TEXT_TITLE, TEXT_SUBTITLE, PAGE)
     Parts.FooterBrand(window, PAGE)
+    window:SetScript("OnReceiveDrag", Drop)
+    window:SetScript("OnMouseUp", DropClick)
 
     tabs = Parts.Tabs(window, 1, TABS, PickTab)
     Parts.FitTabs(tabs, TABS, TAB_MARGIN, WIDTH - 2 * INSET)
@@ -458,6 +474,7 @@ local function Build()
     scroll:SetPoint("BOTTOMRIGHT", -SCROLLBAR - SCROLL_GAP, FOOTER + PAD + BOTTOM_H)
     view = View.New(scroll, kinds, Draw)
     view:SetWidth(WIDTH - INSET - SCROLLBAR - PAD - VIEW_SPARE)
+    view.onDrop = Drop
     scroll:SetScrollChild(view)
     LF.OnSessionChange = OnSessionChange
 end
