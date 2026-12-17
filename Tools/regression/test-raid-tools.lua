@@ -1222,6 +1222,11 @@ do
         "each list keeps its own lines, found by name in any case")
     List.Rename(1, "Full Consume")
     Check(saved.lists[1].name == "Full Consume" and select(2, List.Lists()) == 1, "the picked list can be renamed")
+    local long = {}
+    for i = 1, 40 do long[i] = { item = i, need = 2 } end
+    vault[#vault + 1] = { v = 1, name = "Long", entries = long }
+    entries = List.Decode("!NFRL1!S" .. #vault)
+    Check(#entries == 40 and entries[40].item == 40, "a long list is read whole")
     vault[#vault + 1] = { v = 1, name = "Tank Night", entries = { { item = 9 } } }
     entries, name = List.Decode("!NFRL1!S" .. #vault)
     Check(name == "Tank Night" and List.Store(name, entries) and #saved.lists == 3 and saved.current == 3

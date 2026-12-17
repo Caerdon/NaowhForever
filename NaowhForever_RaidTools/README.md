@@ -175,6 +175,8 @@ NaowhForever_RaidTools/
   last time it was open on that character (`mail` on the character's record, shared by its lists): the game only lists mail while the mailbox is
   open. A list is shared with its name as `!NFRL1!` plus a serialized, deflated table, outside the profile;
   an import adds it as a new list, or replaces the list with that name after a confirmation.
+- The Raid List window grows with its list up to `VISIBLE_ROWS` (15) rows and scrolls past that, so a long
+  list stays on screen. `SCROLL_ROOM` (12) is the slim scroll bar's width plus its gap.
 - The marker bar's buttons are secure: it is built, laid out and shown or hidden only out of combat,
   and a change in combat waits for `PLAYER_REGEN_ENABLED`. `IsRaidMarkerActive` can return a secret,
   so the placed-marker line uses `SetAlphaFromBoolean`.

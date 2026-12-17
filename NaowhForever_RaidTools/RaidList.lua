@@ -54,7 +54,7 @@ local NO_WEAPON_BUFF = { HUNTER = true }
 local SHARE_PREFIX, SHARE_VERSION = "!NFRL1!", 1
 local SHARE_PATTERN = "^%s*" .. SHARE_PREFIX:gsub("!", "%%!") .. "(%S+)%s*$"
 local SHARE_LIMITS = { maxChars = 20000, maxBytes = 65536, maxDepth = 4, maxValues = 2000 }
-local MAX_ENTRIES, MAX_ITEMS, NAME_MAX = 30, 20, 60
+local MAX_ENTRIES, MAX_ITEMS, NAME_MAX = 100, 20, 60
 local MAX_ID, MAX_NEED = 2 ^ 31, 9999
 local MAX_LISTS, LIST_NAME_MAX = 10, 30
 local FIRST_LIST, SHARED_LIST = "Raid Night", "Shared List"

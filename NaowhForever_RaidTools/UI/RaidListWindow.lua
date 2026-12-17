@@ -15,7 +15,8 @@ local CARD_INSET = 6
 local ROW_H, ICON, GAP = 24, 18, 6
 local INPUT_H = St.SEARCH_H
 local TOP = HEADER + PAD + INPUT_H + PAD
-local MAX_ROWS = 30
+local VISIBLE_ROWS = 15
+local SCROLL_ROOM = 12
 local LAST_BAG = 5
 local QUESTION_ICON = 134400
 local HOVER_ALPHA = 0.05
@@ -47,8 +48,9 @@ local TEXT_INPUT = "Item ID or name, then Enter"
 local TEXT_NOT_FOUND = "Couldn't find an item \"%s\". Type its item ID, or carry one in your bags and type its name."
 local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
-local window, rows, input, empty, picker
+local window, content, rows, input, empty, picker
 local requested = {}
+local NewRow
 
 local function Name(entry)
     if entry.name then return entry.name end
@@ -66,8 +68,8 @@ local function Refresh()
     local lists, current = RaidList.Lists()
     picker.label:SetText(lists[current].name)
     local list, mail = lists[current].entries, RaidList.Mail()
-    for i = 1, MAX_ROWS do
-        local row, entry = rows[i], list[i]
+    for i = 1, math.max(#list, #rows) do
+        local row, entry = rows[i] or NewRow(i), list[i]
         row:SetShown(entry ~= nil)
         if entry then
             local bags, bank, mailed = RaidList.Count(entry, mail)
@@ -88,9 +90,9 @@ local function Refresh()
             row.count:SetTextColor(colour.r, colour.g, colour.b)
         end
     end
-    local shown = math.min(#list, MAX_ROWS)
-    empty:SetShown(shown == 0)
-    window:SetHeight(TOP + math.max(shown, 1) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
+    empty:SetShown(#list == 0)
+    content:SetHeight(math.max(#list, 1) * ROW_H)
+    window:SetHeight(TOP + math.min(math.max(#list, 1), VISIBLE_ROWS) * ROW_H + PAD + INPUT_H + PAD + FOOTER)
 end
 
 local function AskNeed(entry, need, onNeed)
@@ -161,10 +163,10 @@ local function RowClick(row, button)
     AskNeed(entry, RaidList.Need(entry), function(need) RaidList.SetNeed(entry, need) end)
 end
 
-local function NewRow(i)
-    local row = CreateFrame("Button", nil, window)
-    row:SetPoint("TOPLEFT", INSET, -(TOP + (i - 1) * ROW_H))
-    row:SetPoint("RIGHT", -INSET, 0)
+function NewRow(i)
+    local row = CreateFrame("Button", nil, content)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+    row:SetPoint("RIGHT")
     row:SetHeight(ROW_H)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.hover = ns.Solid(row, "BACKGROUND", T.fg, HOVER_ALPHA)
@@ -185,6 +187,7 @@ local function NewRow(i)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)
     row:SetScript("OnReceiveDrag", AddFromCursor)
+    rows[i] = row
     return row
 end
 
@@ -263,8 +266,13 @@ local function Build()
     picker:HookScript("OnEnter", PickerEnter)
     picker:HookScript("OnLeave", GameTooltip_Hide)
 
+    local scroll = ns.UI.SlimScroll(window)
+    scroll:SetPoint("TOPLEFT", INSET, -TOP)
+    scroll:SetPoint("BOTTOMRIGHT", -(INSET + SCROLL_ROOM), FOOTER + PAD + INPUT_H + PAD)
+    content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(WIDTH - 2 * INSET - SCROLL_ROOM, ROW_H)
+    scroll:SetScrollChild(content)
     rows = {}
-    for i = 1, MAX_ROWS do rows[i] = NewRow(i) end
     empty = ns.Font(window, St.SMALL_SIZE, nil, T.muted)
     empty:SetPoint("TOPLEFT", INSET, -(TOP + GAP))
     empty:SetPoint("RIGHT", -INSET, 0)
