@@ -419,16 +419,16 @@ local function ToShoppingList()
     local lists, current = List.Lists()
     local mail = RT.Settings.Get("raidListStored") and List.Mail()
     local plan = Ready.Plan(lists[current].entries, mail, picks)
-    local wanted, added = {}, 0
+    local quantities, added = {}, 0
     for _, line in ipairs(plan.lines) do
-        if line.buy > 0 and line.id then wanted[line.id] = (wanted[line.id] or 0) + line.buy end
+        if line.buy > 0 and line.id then quantities[line.id] = (quantities[line.id] or 0) + line.buy end
     end
     for id in pairs(sent) do
-        if not wanted[id] then P.Shopping.SetItem(id, 0) end
+        if not quantities[id] then P.Shopping.SetItem(id, 0) end
     end
     wipe(sent)
     local bought = P.Shopping.Have()
-    for id, count in pairs(wanted) do
+    for id, count in pairs(quantities) do
         P.Shopping.SetItem(id, count + (bought[id] or 0))
         sent[id] = true
         added = added + 1

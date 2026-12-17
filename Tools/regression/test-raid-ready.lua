@@ -208,17 +208,17 @@ searched = nil
 nextSearch()
 assert(searched == 2 and not ns.RaidShoppingWanted(1))
 do
-    local listed, opened, said = {}, 0
+    local listed, shoppingOpened, said = {}, 0
     rt.Print = function(text) said = text end
     ns.Professions = { Settings = { Get = yes }, Shopping = { Have = function() return { [2] = 1 } end,
         SetItem = function(id, count) listed[id] = count end } }
-    ns.OpenShoppingList = function() opened = opened + 1 end
+    ns.OpenShoppingList = function() shoppingOpened = shoppingOpened + 1 end
     toList()
-    assert(listed[2] == 4 and listed[3] == 1 and listed[1] == nil and opened == 1,
+    assert(listed[2] == 4 and listed[3] == 1 and listed[1] == nil and shoppingOpened == 1,
         "Add to Shopping List sets what is left to buy, on top of what the list already bought")
     assert(said == "Put 2 items on the Shopping List.")
     toList()
-    assert(listed[2] == 4 and opened == 2, "pressing it again does not double the counts")
+    assert(listed[2] == 4 and shoppingOpened == 2, "pressing it again does not double the counts")
     prices[1] = 5
     toList()
     assert(listed[1] == 3 and listed[2] == 0 and listed[3] == 1,
