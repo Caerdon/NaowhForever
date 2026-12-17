@@ -1,11 +1,86 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
+
+### Added
+- Mobs killed by name: the Loot Session window lists every mob you killed this session, most first.
+  Click the Gold per Hour box to open it.
+- Loot Alert can post a chat line with the item and its worth, and its on-screen alert can be turned
+  off. /nf > Bags, Loot & Mail > Loot > Loot Feed > Loot Alert
+- Farm history counts your kills by mob: the Loot Session window's History tab lists every mob
+  you've killed, most first. Click the Gold per Hour box to open it.
+- Polestar: Settings > Colors > Naowh Colors for Polestar puts your Naowh theme's colors on
+  Polestar's windows (also a skin called Naowh Forever in Polestar's skin picker).
+- Bags: NF's own bag window for your bags, reagent bag and keyring, opened by your bag keys, with
+  search, a bag bar, and items grouped into sections you can move, fold, rename, hide and pin to.
+  Off by default; turn it on in Bags, Loot & Mail.
+- Bags: NF's own Sort, which leaves locked items alone; right-click Sort to undo it.
+- Bags: your bank and guild bank in the same style, with deposit and withdraw tools.
+- Bags: a Characters window to look through and search every character's bags, bank, mail and gear.
+- Bags: NF, Blizzard-like and Flat Dark themes.
+- Bags: full gamepad support: move items between your bags, the bank, a vendor and the mailbox with
+  LT and RT.
+- Loot & Items: items locked in Bags are never junk, offered by Bag Space or picked by Destroy
+  Cheapest.
+- Journeys: a stopped journey stays on the Journey card with a resume button that carries on from
+  the stop you were on, also after a reload or logout.
+- Raid Ready (`/nf ready`) checks gear, supplies, buffs and attunements. Smart Shopping (`/nf
+  raidshop`) separates items to collect from items to buy.
+- Compare characters and lockouts with `/nf alts` and rank upgrades from your active BiS list with
+  `/nf upgrades`.
+- Check recent addon performance and memory use with `/nf perf`.
+- Raid List: Show Only Missing Items hides what you already have enough of. Turn it on in Raid Tools
+  > Raid List, or from the list menu at the top of the Raid List window.
+- Dungeon Journal: Hyjal Summit and The Barrow Deeps now have maps, by Santiago Reyes. Open a raid's
+  page and choose Map.
+- Raid List: drag an item onto another to move it on the list.
+- Raid List: Smart Shopping's Add to Shopping List button puts everything you still need to buy on
+  the Professions Shopping List. It replaces an amount you had set by hand for the same item.
+- Raid Ready has a shared readiness score, a Forever raid selector, and shortcuts for required
+  fixes. Onyxia checks for the Drakefire Amulet in your bags.
+- Smart Shopping can compare a spec-matched copy of your list and show what is packed, what to
+  collect and what to buy.
+- Home and character planning bring together gear gaps, upgrade sources, reputation, weekly goals,
+  alt progress and material search.
 
 ### Changed
 - Dungeon Journal: its data is updated to WoW Forever build 1.60.2.71347.
 - Gear Score: refitted to the latest Forever items.
 - Dungeon Journal: boss loot updated from the latest Forever loot lists.
+- Setup: the module tiles get a fifth column when four would run past the footer.
+- Pin up to three windows on Home, filter launchers and see live summaries. Module windows and
+  pop-ups have clearer headers, hover feedback and selection cues.
+- Dungeon Journal: Blackmaw Hold's first map level is Santiago Reyes's updated version.
+- Home, module windows and dialogs have updated layouts, and more windows can be resized with their
+  corner grip.
+
+### Fixed
+- Lava Jumps no longer shows while poisoned or fighting casters: it now counts only fire damage
+  inside dungeons and raids, and waits for three steady ticks before it starts.
+- Professions: the profession window no longer goes under the auction house and The Market when you
+  drag it over them. Clicking it brings it to the front.
+- Pet Tracker no longer says Pet Missing after you sacrifice your demon in a battleground or
+  mid-fight.
+- Map: a waypoint placed on a quest giver now sits behind its pin on the world map, so you can still
+  click the quest.
+- Journeys now takes the Great Lift and the lifts at Freewind Post, Thunder Bluff and Undercity,
+  instead of walking the long way round or finding no way.
+- The Market > Farm: with Journeys on, a zone's loop is ordered by walking distance and drawn along
+  the walk, so it goes round mountains instead of over them, and its time and gold an hour count the
+  walk.
+- Buffs & Consumables: Windfury Totem's reminder now shows the totem's buff and timer when a shaman
+  drops it mid-fight, and comes back when it runs out.
+- Raid List: a list longer than 15 items now scrolls, so items past the 30th show up again.
+- Raid List: Use a Shared List keeps every item of a list longer than 30.
+- Forgetting a character removes the right inventory, and closing the bank quickly keeps the latest
+  update.
+- Profile imports preserve distinct action bar sets and respect invite and decline settings. Turning
+  off Fill In stops pending automatic fills.
+- Interrupt sharing respects its switch, shared assignments check the roster, and hidden auction
+  price views stop their timer.
+- Journeys: the Journey card no longer shows next to the waypoint tracker while the steps left are
+  all walking, such as a Farm loop.
+- Raid List: picking another list starts it at the top.
 
 ## 2.2.0
 
