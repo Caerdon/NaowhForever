@@ -1,8 +1,9 @@
 -- Run with Lua 5.1 from the repository root: a waypoint becomes a journey. With Journeys off, or in a
 -- spot the game gives no position for, the plain waypoint is placed. With it on, the game's waypoint
 -- goes on the first thing to do, named for it; arriving plans again from where you stand; combat
--- waits; another waypoint, or clearing it, ends the journey; and the pin hears it is on a route. A tracked
--- quest goes to its own marker, and a flight point learned on the way plans again.
+-- waits; another waypoint, or clearing it, ends the journey, which is kept to resume, over a reload too;
+-- and the pin hears it is on a route. A tracked quest goes to its own marker, and a flight point learned
+-- on the way plans again.
 local function Read(path)
     local f = assert(io.open(path, "rb"))
     local s = f:read("*a"):gsub("\r\n", "\n"); f:close()
@@ -263,6 +264,39 @@ Check(not Jy.Guide.Current() and ns.WaypointRoute() == nil, "another waypoint en
 Check(ns.PlaceWaypoint(unpack(DESTINATION)) and Jy.Guide.Current(), "a new journey")
 ns.ClearWaypoint()
 Check(not Jy.Guide.Current(), "clearing the waypoint ends it")
+local resumable = Jy.Guide.Stopped()
+Check(resumable and resumable.title == "Mathrengyl Bearwalker", "and keeps it to resume")
+Check(Jy.Guide.Resume() and Jy.Guide.Current() == resumable and not Jy.Guide.Stopped() and current ~= nil,
+    "resuming follows it again, the waypoint back up")
+ns.ClearWaypoint()
+Jy.Guide.Forget()
+Check(not Jy.Guide.Stopped() and not Jy.Guide.Resume(), "forgotten, there is nothing to resume")
+ns.ClearWaypoint()
+Check(ns.PlaceWaypoint(unpack(DESTINATION)) and not Jy.Guide.Stopped(), "a new journey forgets the stopped one")
+Jy.Settings.Set("enabled", false)
+Check(not Jy.Guide.Current() and not Jy.Guide.Stopped(), "turning Journeys off ends it and hides it")
+Jy.Settings.Set("enabled", true)
+Check(Jy.Guide.Stopped() and Jy.Guide.Stopped().title == "Mathrengyl Bearwalker", "and on again it is back to resume")
+Jy.Guide.Forget()
+
+here = { x = 0, y = 0, c = 0 }
+ns.PlaceWaypointRoute("Training run", { { "A", IRONFORGE, 50, 50 }, { "B", DARNASSUS, 50, 50 }, { "C", IRONFORGE, 50, 50 } })
+ns.WaypointRouteSkip()
+Fire("PLAYER_LOGOUT")
+local saved = account.journeyStopped["Glyadin-Forever"].journey
+Check(saved and saved.title == "Training run" and saved.at == 2 and #saved.stops == 3 and saved.stops[1].spot == nil,
+    "logging out saves the journey you are on, as plain data")
+Jy.Guide.Cancel(true)
+ns.placedWaypoint = nil
+Fire("USER_WAYPOINT_UPDATED")
+RunTimers()
+Check(saved.step and not Jy.Guide.Current() and Jy.Guide.Stopped() == saved,
+    "the step's waypoint the game keeps over a reload is not taken for a new map pin")
+Check(Jy.Guide.Resume() and Jy.Guide.Current().title == "Training run" and Jy.Guide.Current().at == 2,
+    "and resumes from the stop it was on")
+Check(account.journeyStopped["Glyadin-Forever"].journey == nil, "no longer kept once it is followed again")
+Jy.Guide.Cancel()
+Jy.Guide.Forget()
 
 here = { x = 9945.0, y = 2490.0, c = 1 }
 Check(ns.PlaceWaypoint(unpack(DESTINATION)) and not Jy.Guide.Current(), "already there: no journey left")
@@ -350,6 +384,9 @@ Check(not Jy.Guide.Current(), "clearing the waypoint ends it")
 tracking = 101
 Fire("SUPER_TRACKING_CHANGED")
 Check(not Jy.Guide.Current(), "and the game tracking that quest again does not bring it back")
+Check(Jy.Guide.Resume() and Jy.Guide.Current().quest == 101 and not Jy.Guide.Dismissed(),
+    "resuming it brings the quest's journey back")
+Jy.Guide.Cancel()
 tracking = 103
 Fire("SUPER_TRACKING_CHANGED")
 Check(Jy.Guide.Current() and Jy.Guide.Current().quest == 103, "tracking another quest starts its journey")

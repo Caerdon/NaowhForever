@@ -15,11 +15,15 @@ local function On()
     return Jy.On() and S.Get("mapPins")
 end
 
+local function At(point, spot)
+    return spot ~= nil and spot.map == point.uiMapID
+        and math.abs(point.position.x * PERCENT - spot.x) < SAME_SPOT
+        and math.abs(point.position.y * PERCENT - spot.y) < SAME_SPOT
+end
+
 local function Ours(point)
-    local placed = ns.placedWaypoint
-    return placed ~= nil and placed.map == point.uiMapID
-        and math.abs(point.position.x * PERCENT - placed.x) < SAME_SPOT
-        and math.abs(point.position.y * PERCENT - placed.y) < SAME_SPOT
+    local stopped = Guide.Stopped()
+    return At(point, ns.placedWaypoint) or stopped ~= nil and At(point, stopped.step)
 end
 
 local function Start()

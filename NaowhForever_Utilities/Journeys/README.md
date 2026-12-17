@@ -146,6 +146,12 @@ NaowhForever_Utilities/Journeys/
   footer take a third of the height a three-step journey needs, and it is shared by other modules. A line
   a step (icon, name, time), the total time, the cog and the close button in one header, and one thin
   segment a step in place of a bar. The close button clears the waypoint, which ends the journey.
+- A journey that ends before its last stop (the pin removed, another waypoint set) is kept, and the card
+  stays as its header with a resume button, which follows it again from the stop it was on. The close
+  button then forgets it, as does a new journey. It is saved per character, and a journey still on at a
+  logout or reload (`PLAYER_LOGOUT`) is saved as stopped, so the card offers it again after the loading
+  screen. Its step's spot is saved with it, so the waypoint the game keeps over the reload is not taken
+  for a map pin of yours. A guide's journey is the guide's to place again, so it is not kept.
 - The HUD Editor saves the card's centre, so it grew both ways as steps came and went. Growth Direction
   Down or Up holds the top or bottom edge where it was at the height saved with the position; a position
   saved before that height was kept counts the header alone.
