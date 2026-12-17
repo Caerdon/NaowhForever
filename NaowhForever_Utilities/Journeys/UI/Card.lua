@@ -306,10 +306,18 @@ local function Render(journey)
     card:SetHeight(HEADER_H + segH + SEG_BELOW + shown * ROW_H + FOOT)
 end
 
+local function Rides(journey)
+    if not journey.plan then return false end
+    for _, leg in ipairs(journey.plan.legs) do
+        if leg.mode ~= "walk" then return true end
+    end
+    return false
+end
+
 local function Refresh()
     local journey = Guide.Current()
     local stopped = not journey and Guide.Stopped()
-    if not (On() and (journey or stopped)) then
+    if not (On() and (journey and Rides(journey) or stopped)) then
         if card and not card.mover:IsShown() then card:Hide() end
         return
     end

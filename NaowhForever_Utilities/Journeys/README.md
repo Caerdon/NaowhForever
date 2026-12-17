@@ -152,6 +152,9 @@ NaowhForever_Utilities/Journeys/
   logout or reload (`PLAYER_LOGOUT`) is saved as stopped, so the card offers it again after the loading
   screen. Its step's spot is saved with it, so the waypoint the game keeps over the reload is not taken
   for a map pin of yours. A guide's journey is the guide's to place again, so it is not kept.
+- The card stays hidden while the steps left are all walking. A Farm loop is a walk to each stop, so the
+  card showed only a title and 0:00 beside the waypoint tracker, which already has the stop, distance
+  and skip. After a flight or boat it hides for the last walk. A stopped journey still shows its header.
 - The HUD Editor saves the card's centre, so it grew both ways as steps came and went. Growth Direction
   Down or Up holds the top or bottom edge where it was at the height saved with the position; a position
   saved before that height was kept counts the header alone.
