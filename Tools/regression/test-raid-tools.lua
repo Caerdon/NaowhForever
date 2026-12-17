@@ -1200,6 +1200,15 @@ do
     Check(#List.Entries() == count and List.Need(entry) == 8, "adding it again changes how many, not the list")
     List.SetNeed(List.Entries()[1], 3)
     Check(List.Need(List.Entries()[1]) == 3, "and a line's count can be changed")
+    local first, second, last = List.Entries()[1], List.Entries()[2], List.Entries()[count]
+    List.Move(1, count)
+    Check(List.Entries()[count] == first and List.Entries()[1] == second and #List.Entries() == count,
+        "a line dragged down takes the place of the one it lands on")
+    List.Move(count, 1)
+    Check(List.Entries()[1] == first and List.Entries()[2] == second and List.Entries()[count] == last,
+        "and dragged back up it is where it was")
+    List.Move(1, count + 1)
+    Check(List.Entries()[1] == first and #List.Entries() == count, "a move past the end does nothing")
     Check(List.ReadNeed("5") == 5 and not List.ReadNeed("0") and not List.ReadNeed("2.5") and not List.ReadNeed("x")
         and not List.ReadNeed("10000"), "a count is a whole number from 1 to 9999")
     local text = List.Encode()

@@ -1,4 +1,4 @@
--- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you carry against how many you want, green once you have them, or only the ones you are missing; type or drop an item to add it, click a row to change its count, right-click to remove it; and the list's import and export.
+-- RaidListWindow.lua: the Raid List window (/nf raidlist): your named lists, picked from the button at its top; how many of each consumable on the list you carry against how many you want, green once you have them, or only the ones you are missing; type or drop an item to add it, click a row to change its count, right-click to remove it, drag to move it; and the list's import and export.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -20,6 +20,7 @@ local SCROLL_ROOM = 12
 local LAST_BAG = 5
 local QUESTION_ICON = 134400
 local HOVER_ALPHA = 0.05
+local DRAG_ALPHA = 0.5
 local GOOD, STORED, BAD = St.TIME_OK_RGB, St.TIME_LOW_RGB, St.RED_RGB
 local NEED_LETTERS, ANY_LENGTH = 4, 0
 local EVENTS = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED" }
@@ -29,7 +30,7 @@ local TEXT_ITEM = "Item %d"
 local TEXT_EMPTY = "Nothing on the list. Type an item below or drop one here."
 local TEXT_ALL_SET = "You have everything on this list."
 local TEXT_HIDDEN = "%s is on the list, hidden because you have enough."
-local TEXT_ROW_HELP = "Click to change how many you want, right-click to remove it."
+local TEXT_ROW_HELP = "Click to change how many you want, right-click to remove it, drag to move it."
 local TEXT_COUNT = "%d/%d"
 local TEXT_STORED = "%d in your bank, %d in your mail."
 local TEXT_HOW_MANY = "How many %s do you want?"
@@ -53,6 +54,7 @@ local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
 local window, scroll, content, rows, input, empty, picker, shownList
 local requested, queued = {}, false
+local dragged, draggedEntry
 local NewRow
 
 local function Name(entry)
@@ -183,6 +185,7 @@ local function RowLeave(row)
 end
 
 local function RowClick(row, button)
+    if dragged == row or row.dropped == GetTime() then return end
     local entry = row.entry
     if button == "RightButton" then return RaidList.Remove(row.index) end
     AskNeed(entry, RaidList.Need(entry), function(need)
@@ -191,12 +194,45 @@ local function RowClick(row, button)
     end)
 end
 
+local function RowUnderCursor()
+    local node = GetMouseFoci()[1]
+    while node do
+        if node.entry and node:GetParent() == content then return node end
+        node = node:GetParent()
+    end
+end
+
+local function RowDragStart(row)
+    dragged, draggedEntry = row, row.entry
+    row:SetAlpha(DRAG_ALPHA)
+    GameTooltip:Hide()
+end
+
+local function EndDrag()
+    if not dragged then return end
+    dragged.dropped = GetTime()
+    dragged:SetAlpha(1)
+    dragged, draggedEntry = nil, nil
+end
+
+local function RowDragStop(row)
+    if dragged ~= row then return end
+    local entry = draggedEntry
+    EndDrag()
+    local target = RowUnderCursor()
+    if not target then return end
+    for i, listed in ipairs(RaidList.Entries()) do
+        if listed == entry then return RaidList.Move(i, target.index) end
+    end
+end
+
 function NewRow(i)
     local row = CreateFrame("Button", nil, content)
     row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
     row:SetPoint("RIGHT")
     row:SetHeight(ROW_H)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:RegisterForDrag("LeftButton")
     row.hover = ns.Solid(row, "BACKGROUND", T.fg, HOVER_ALPHA)
     row.hover:SetAllPoints()
     row.hover:Hide()
@@ -215,6 +251,8 @@ function NewRow(i)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)
     row:SetScript("OnReceiveDrag", AddFromCursor)
+    row:SetScript("OnDragStart", RowDragStart)
+    row:SetScript("OnDragStop", RowDragStop)
     rows[i] = row
     return row
 end
@@ -302,6 +340,7 @@ local function OnShow(self)
 end
 
 local function OnHide(self)
+    EndDrag()
     self:UnregisterAllEvents()
 end
 
