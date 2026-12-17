@@ -109,7 +109,7 @@ local function PlaceBeside(panel, owner)
     panel:ClearAllPoints()
     local right = (owner:GetRight() or 0) * owner:GetEffectiveScale()
     local room = UIParent:GetRight() * UIParent:GetEffectiveScale() - right
-    if room >= (panel:GetWidth() + BESIDE_ROOM) * owner:GetEffectiveScale() then
+    if room >= (panel:GetWidth() + BESIDE_ROOM) * panel:GetEffectiveScale() then
         panel:SetPoint("TOPLEFT", owner, "TOPRIGHT", BESIDE_GAP, 0)
     else
         panel:SetPoint("TOPRIGHT", owner, "TOPLEFT", -BESIDE_GAP, 0)
@@ -138,7 +138,7 @@ function Parts.Backdrop(frame, forever)
     return backdrop
 end
 
-function Parts.Panel(title, windowLook, opacity)
+function Parts.Panel(title, windowLook, opacity, zoomKey)
     local panel = CreateFrame("Frame", nil, UIParent)
     panel:SetWidth(PANEL_W)
     panel:SetClampedToScreen(true)
@@ -160,6 +160,7 @@ function Parts.Panel(title, windowLook, opacity)
     panel.title:SetText(ns.L(title))
     panel.close = ns.Button(panel, "x", St.CLOSE_SIZE, St.CLOSE_SIZE, function() panel:Hide() end)
     panel.close:SetPoint("TOPRIGHT", -St.CLOSE_IN, -St.CLOSE_IN)
+    if zoomKey and Parts.ZoomGrip then Parts.ZoomGrip(panel, zoomKey) end
     return panel
 end
 
@@ -192,7 +193,10 @@ function Parts.ShowBeside(panel, from)
     HideOthers(panel)
     local owner = Owner(from)
     CloseWith(panel, owner)
-    panel:SetScale(owner:GetScale())
+    if Parts.ZoomGrip and not panel.resizeGrip then
+        Parts.ZoomGrip(panel, "side:" .. (owner.positionKey or "default"))
+    end
+    panel:SetScale(owner:GetScale() * (panel.nfZoom or 1))
     panel:SetHeight(math.max(SIDE_MIN_H, owner:GetHeight()))
     PlaceBeside(panel, owner)
     panel.scroll:SetVerticalScroll(0)

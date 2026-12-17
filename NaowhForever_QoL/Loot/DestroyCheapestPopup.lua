@@ -565,7 +565,7 @@ local function OnIgnore()
 end
 
 function D.Build()
-    popup = Parts.Panel("Bags Are Full", true)
+    popup = Parts.Panel("Bags Are Full", true, nil, "bagsFull")
     D.popup = popup
     popup:Hide()
     popup:SetWidth(POPUP_W)

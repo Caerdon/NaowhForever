@@ -194,7 +194,7 @@ local function PickerKey(self, key)
 end
 
 local function BuildPicker()
-    picker = Parts.Panel("")
+    picker = Parts.Panel("", nil, nil, "anchorPicker")
     picker:SetFrameStrata("FULLSCREEN_DIALOG")
     picker:SetSize(PICKER_W, St.PANEL_HEADER + HINT_SIZE + HINT_GAP + CONTROL_H + St.PANEL_PAD * 2)
     picker:SetPoint("TOP", UIParent, "TOP", 0, PICKER_TOP)

@@ -22,7 +22,7 @@ local function Drawn(height)
 end
 
 local function Build()
-    popup = J.View.Parts.Panel("", true)
+    popup = J.View.Parts.Panel("", true, nil, "journalPopup")
     popup.backdrop:Card(CARD_INSET, PANEL_HEADER, CARD_INSET, CARD_INSET)
     popup.title:SetTextColor(T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
     popup:SetFrameStrata("DIALOG")
@@ -36,7 +36,7 @@ end
 local function Open(boss, dungeon)
     if not popup then Build() end
     local x, y = GetCursorPosition()
-    popup:SetScale(ns.UIScale())
+    popup:SetScale(ns.UIScale(popup))
     local scale = popup:GetEffectiveScale()
     popup:ClearAllPoints()
     popup:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale + CURSOR_OFFSET, y / scale - CURSOR_OFFSET)

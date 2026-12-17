@@ -217,7 +217,7 @@ end
 
 function ns.OpenGearSetsWindow()
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     Paint()
     view:Redraw()

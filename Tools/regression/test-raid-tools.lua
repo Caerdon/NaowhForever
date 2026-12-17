@@ -1150,6 +1150,70 @@ do
     Check(next(events.events) == nil, "turned off, it listens to nothing")
 end
 
+-- A cheap low-level quote must not crowd out the current character's usable preset.
+do
+    local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/RaidList.lua", "NaowhForever_RaidTools/RaidReady.lua" })
+    local list = RT.RaidList
+    local level = 60
+    env.UnitClass = function() return "Paladin", "PALADIN" end
+    env.UnitGroupRolesAssigned = function() return "NONE" end
+    env.UnitLevel = function() return level end
+    env.GetInventoryItemID = function() return 77 end
+    Talents(env, frames, { 0, 0, 51 })
+    local required = { [2454] = 1, [2457] = 1, [3239] = 1, [12643] = 35, [20452] = 45,
+        [13931] = 35, [13452] = 46, [9206] = 38, [13510] = 50, [13511] = 50, [18262] = 50 }
+    env.C_Item = {
+        GetItemInfo = function(id) return "Test", nil, nil, 1, required[id] end,
+        GetItemCount = function() return 0 end,
+        GetItemInfoInstant = function() return 77, nil, nil, nil, nil, 2, 5 end,
+    }
+    env.NaowhForever.AuctionPrice = function(id) return required[id] end
+    local lines = {}
+    for _, entry in ipairs(list.Entries()) do
+        local key = list.Group(entry)
+        if key then lines[key] = entry end
+    end
+    local function Pick(entry, override)
+        local choices = override and { [entry] = override }
+        return RT.Ready.Plan({ entry }, nil, choices).lines[1].id
+    end
+    Check(Pick(lines.food) == 20452 and Pick(lines.flask) == 13510, "melee food and flask respect the current role")
+    Check(Pick(lines.agility) == 13452 and Pick(lines.strength) == 9206, "stronger usable elixirs take priority")
+    Check(Pick(lines.stones) == 12643, "the main hand limits stone choices")
+    Check(Pick(lines.strength, "cheapest") == 2454 and Pick(lines.strength, 2454) == 2454, "manual overrides win")
+    Check(Pick({ name = lines.strength.name, items = { 2454, 9206 } }) == 2454, "custom choices stay intact")
+    level = 10
+    Check(Pick(lines.strength) == 2454 and not Pick(lines.flask), "ineligible items are not recommended")
+    level = 60
+    Talents(env, frames, { 51, 0, 0 })
+    Check(Pick(lines.food) == 13931 and Pick(lines.flask) == 13511, "changing talents updates shared categories")
+    list.SetShopping("tree", 3)
+    Check(list.Profile().detected == 1 and Pick(lines.food) == 20452, "tree overrides leave detection untouched")
+    list.SetShopping("role", "tank")
+    required[21023] = 55
+    local prices = { [20452] = 20, [9206] = 15, [2454] = 1, [13453] = 70 }
+    env.NaowhForever.AuctionPrice = function(id) return prices[id] end
+    Check(Pick(lines.food) == 20452, "balanced picks the priced alternative")
+    list.SetShopping("mode", 1)
+    local meal = RT.Ready.Plan({ lines.food }).lines[1]
+    Check(meal.id == 21023 and meal.alternative.id == 20452 and not meal.alternative.saving, "unknown price has no invented savings")
+    prices[21023] = 80
+    lines.food.need = 3
+    meal = RT.Ready.Plan({ lines.food }).lines[1]
+    Check(meal.cost == 240 and meal.alternative.saving == 180, "savings use the full needed quantity")
+    required[13453] = 46
+    Check(Pick(lines.strength) == 13453, "performance ranks the strongest tier")
+    list.SetShopping("mode", 2)
+    Check(Pick(lines.strength) == 9206, "balanced limits the tier drop")
+    list.SetShopping("mode", 3)
+    Check(Pick(lines.strength) == 2454, "budget selects the cheapest usable tier")
+    list.SetShopping("tree", nil)
+    Check(list.Profile().role == "healer" and not list.Profile().override, "return to detected role")
+    Check(RT.Ready.Plan({ lines.strength }).lines[1].warning, "old role preset items are flagged after changing specs")
+    local duplicates = RT.Ready.Plan({ { item = 13510 }, { item = 13511 }, { item = 13511 } })
+    Check(duplicates.lines[2].warning and duplicates.lines[3].warning, "overlapping flasks and duplicate purchases flagged")
+end
+
 -- How many of each, the mail count and the shared list
 do
     local RT, env, frames = Fixture(false, { "NaowhForever_RaidTools/RaidList.lua" })

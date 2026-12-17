@@ -115,7 +115,7 @@ end
 
 function ns.OpenQuestRewards()
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
     view:Redraw()

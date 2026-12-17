@@ -297,7 +297,7 @@ end
 
 function ns.OpenFind(text)
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
     if text and text ~= "" and text ~= search:GetText() then search:SetText(text) else view:Redraw() end

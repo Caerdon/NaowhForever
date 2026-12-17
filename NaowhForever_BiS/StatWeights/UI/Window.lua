@@ -630,7 +630,7 @@ end
 function ns.OpenStatWeightsWindow()
     if not window then Build() end
     editing = editing or SW.ActiveSpec()
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     Paint()
     Draw()

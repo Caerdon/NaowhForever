@@ -318,7 +318,7 @@ end
 local function Open()
     if not window then Build() end
     bankType = CHARACTER
-    window:SetScale(ns.UIScale() * S.Get("scale"))
+    window:SetScale(ns.UIScale(window) * S.Get("scale"))
     window:Show()
 end
 
@@ -366,7 +366,7 @@ function Bank.Searched()
 end
 
 S.OnChange(function(key)
-    if key == "scale" and window then window:SetScale(ns.UIScale() * S.Get("scale")) end
+    if key == "scale" and window then window:SetScale(ns.UIScale(window) * S.Get("scale")) end
     if key ~= "enabled" and key ~= "bank" and key ~= "scale" and key ~= "dock" then Bank.Relayout() end
 end)
 B.Lock.OnChange(Bank.Relayout)

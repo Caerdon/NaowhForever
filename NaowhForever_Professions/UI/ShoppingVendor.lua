@@ -190,7 +190,7 @@ Render = function()
     ns.SetButtonText(buyAll, TEXT_BUY_ALL:format(Text.Short(total)))
     Widgets.EnableButton(buyAll, not V.Waiting() and GetMoney() >= total)
     Place()
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
 end

@@ -298,6 +298,7 @@ local function BuildFrame()
     word:SetSize(WORD_W, WORD_H)
     word:SetFrameStrata("HIGH")
     word:SetMovable(true)
+    if ns.Shared.Parts.ZoomGrip then ns.Shared.Parts.ZoomGrip(word, "game:DailyWord") end
     word:SetClampedToScreen(true)
     ns.AllowOffscreen(word)
     word:EnableMouse(true)

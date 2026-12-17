@@ -593,7 +593,7 @@ Clicked(Tile("PvP"))
 Find("Next").Click()
 check("a module switched on is listed", Said("Turns on") and Said("PvP"))
 Find("Apply").Click()
-check("a loaded module, switched on live: no reload, just the done line", s.printed == "Your setup is ready."
+check("a loaded module, switched on live: no reload, just the done line", s.printed == "Your setup is ready. Open /nf and star your most-used windows."
     and s.reloadAsked == nil and w.root.pvp.enabled == true)
 w.ns.Setup.Restore()
 

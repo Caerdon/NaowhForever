@@ -496,7 +496,7 @@ function ns.OpenLootSession()
         window:Hide()
         return
     end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
     view:Redraw()

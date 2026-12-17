@@ -51,7 +51,7 @@ end
 
 local function ShowHover(self)
     self.hover:Show()
-    if self.fade then self.fade:Play() end
+    if self.fade and not (ns.Planning and ns.Planning.On("reduceMotion")) then self.fade:Play() end
 end
 
 local function HideHover(self)

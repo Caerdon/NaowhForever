@@ -477,7 +477,7 @@ end
 
 function Window.Open()
     if not window then Build() end
-    window:SetScale(ns.UIScale() * S.Get("scale"))
+    window:SetScale(ns.UIScale(window) * S.Get("scale"))
     window:Show()
 end
 
@@ -515,6 +515,6 @@ S.OnChange(function(key)
     elseif RELAYOUT_KEYS[key] then
         Window.Relayout()
     elseif key == "scale" and window then
-        window:SetScale(ns.UIScale() * S.Get("scale"))
+        window:SetScale(ns.UIScale(window) * S.Get("scale"))
     end
 end)

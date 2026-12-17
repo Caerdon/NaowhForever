@@ -382,7 +382,7 @@ function ns.OpenTrainingWindow(level, tab)
     if not window then Build() end
     V.selected = level
     if level then SetTab("spells") elseif tab then SetTab(tab) end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     Place.Snap(window, WIDTH, HEIGHT)
     PaintLearned()
     if window:IsShown() then Render() else window:Show() end

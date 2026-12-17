@@ -100,7 +100,7 @@ local function Place(from)
     local owner = from and Owner(from)
     if not owner then
         window:SetFrameStrata("HIGH")
-        window:SetScale(ns.UIScale())
+        window:SetScale(ns.UIScale(window))
         window:SetPoint("CENTER")
         return
     end
@@ -109,7 +109,7 @@ local function Place(from)
         owner:HookScript("OnHide", OwnerHidden)
     end
     window:SetFrameStrata(owner:GetFrameStrata())
-    window:SetScale(owner:GetScale())
+    window:SetScale(owner:GetScale() * (window.nfZoom or 1))
     PlaceBeside(owner)
 end
 
@@ -300,7 +300,7 @@ local function IconButton(texture, onEnter, onLeave, onClick)
 end
 
 local function BuildFrame()
-    window = J.View.Parts.Panel("", true)
+    window = J.View.Parts.Panel("", true, nil, "journalMapWindow")
     window:SetSize(PAGE_W + PANEL_PAD * 2, PANEL_HEADER + MAP_SHOWN_H + PANEL_PAD)
     window.backdrop:Card(CARD_INSET, PANEL_HEADER, CARD_INSET, CARD_INSET)
     window.title:SetTextColor(T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)

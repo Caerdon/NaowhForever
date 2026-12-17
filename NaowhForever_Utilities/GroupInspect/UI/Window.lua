@@ -145,7 +145,7 @@ function ns.OpenGroupInspect()
         ns.Print(TURNED_ON)
     end
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     PaintBackdrop()
     PaintAll()

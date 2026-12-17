@@ -338,7 +338,7 @@ function ns.OpenBisWindow()
         ns.Print(TEXT_TURNED_ON)
     end
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     Paint()
     DrawPage()

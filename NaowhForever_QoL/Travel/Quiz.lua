@@ -130,6 +130,7 @@ local function BuildFrame()
     quiz:SetSize(QUIZ_W, QUIZ_H)
     quiz:SetFrameStrata("HIGH")
     quiz:SetMovable(true)
+    if ns.Shared.Parts and ns.Shared.Parts.ZoomGrip then ns.Shared.Parts.ZoomGrip(quiz, "game:Quiz") end
     quiz:SetClampedToScreen(true)
     ns.AllowOffscreen(quiz)
     quiz:EnableMouse(true)

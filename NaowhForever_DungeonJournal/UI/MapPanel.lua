@@ -147,7 +147,7 @@ local function BuildButtons()
 end
 
 local function Build()
-    panel = J.View.Parts.Panel(TEXT_TITLE, true)
+    panel = J.View.Parts.Panel(TEXT_TITLE, true, nil, "journalMapPanel")
     panel.onWorldMap = true
     panel.backdrop:Card(CARD_INSET, PANEL_HEADER, CARD_INSET, CARD_INSET)
     panel.title:SetTextColor(T.accentSoft.r, T.accentSoft.g, T.accentSoft.b)
@@ -169,7 +169,7 @@ local function Place()
     local map = WorldMapFrame
     panel:SetFrameStrata(map:GetFrameStrata())
     panel:SetFrameLevel(map:GetFrameLevel() + PANEL_LEVEL)
-    panel:SetScale(ns.UIScale())
+    panel:SetScale(ns.UIScale(panel))
     panel:ClearAllPoints()
     local mapRight = (map:GetRight() or 0) * map:GetEffectiveScale()
     local screenRight = UIParent:GetRight() * UIParent:GetEffectiveScale()

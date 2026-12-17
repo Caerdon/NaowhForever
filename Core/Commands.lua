@@ -55,6 +55,9 @@ local HELP_LINES = {
     "/nf profrank: your professions' next ranks",
     ns.L("/nf junk: the Junk List"),
     ns.L("/nf characters: every character on your account"),
+    ns.L("/nf checklist, /nf session, /nf materials, /nf prep, /nf combatprep"),
+    ns.L("/nf next, /nf roadmap, /nf rep, /nf attune, /nf gaps"),
+    ns.L("/nf search, /nf center, /nf optimize, /nf weekly, /nf gold, /nf analytics, /nf experience"),
     ns.L("/nf alts: Alt Dashboard"),
     ns.L("/nf upgrades: Upgrade Planner"),
     ns.L("/nf efficiency: Mana Efficiency, every rank of your mana spells"),
@@ -264,6 +267,7 @@ SLASH_NAOWHFOREVER2 = "/nao"
 SLASH_NAOWHFOREVER3 = "/nf"
 SlashCmdList["NAOWHFOREVER"] = function(msg)
     local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
+    if ns.Planning and ns.Planning.Command(cmd, arg) then return end
     if cmd == "help" or cmd == "?" then
         PrintHelp()
     elseif cmd == "move" or cmd == "hud" then
@@ -332,8 +336,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ToggleSkillUpPlan(arg)
     elseif cmd == "perf" then
         Performance()
-    elseif (cmd == "ready" or cmd == "raidshop") and ns.OpenRaidReady then
-        ns.OpenRaidReady(cmd == "raidshop")
+    elseif (cmd == "ready" or cmd == "raidshop" or cmd == "prep") and ns.OpenRaidReady then
+        ns.OpenRaidReady(cmd ~= "ready")
     elseif cmd == "raidlist" and ns.ToggleRaidList then
         ns.ToggleRaidList()
     elseif cmd == "sets" and ns.OpenItemSets then

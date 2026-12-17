@@ -388,7 +388,7 @@ end
 function RaidList.Show()
     if not RaidList.On() then return RT.Print(TEXT_OFF) end
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     if window:IsShown() then Refresh() else window:Show() end
     window.backdrop:Paint(1)
 end

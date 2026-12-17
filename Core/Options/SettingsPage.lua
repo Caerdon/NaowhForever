@@ -664,7 +664,29 @@ local function RestedXPSection(W, parent, y)
     return y
 end
 
+local function Preference(key, text, tooltip)
+    return { type = "toggle", text = text, tooltip = tooltip,
+        getValue = function() return ns.Planning.On(key) end,
+        setValue = function(value) ns.Planning.Set(key, value) end }
+end
+
 local function Sections(W, parent, y)
+    if ns.Planning then
+        local _, h = W:SectionHeader(parent, "Experience Editor", y)
+        y = y - h
+        _, h = W:DualRow(parent, y,
+            Preference("smartHome", "Smart Home", "Suggest one action based on gear, raid supplies and character progress."),
+            Preference("recentWindows", "Recent windows", "Remember your last three supported windows across characters."))
+        y = y - h
+        _, h = W:DualRow(parent, y,
+            Preference("smartAlerts", "Smart notifications", "Show out-of-combat reminders for repairs, raid supplies, owned upgrades and crafting cooldowns."),
+            Preference("lootInsights", "Loot Intelligence", "Show weighted upgrades, sources and crafting uses on item tooltips."))
+        y = y - h
+        _, h = W:DualRow(parent, y,
+            Preference("compactHome", "Compact Home", "Use smaller rows for Home launchers."),
+            Preference("reduceMotion", "Reduce motion", "Skip the hover fade on cards and tabs."))
+        y = y - h
+    end
     y = ModulesSection(W, parent, y)
     y = MinimapSection(W, parent, y)
     y = WindowSection(W, parent, y)

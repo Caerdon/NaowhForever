@@ -92,7 +92,7 @@ local TEXT_SUMMARY = { title = ns.L("Here's your setup"), hint = ns.L("Nothing c
     sameSkin = ns.L("%s, as now") }
 local IN_COMBAT = ns.L("Apply after your fight.")
 local DONE_RELOAD = ns.L("Your setup is ready. Reload now to finish?")
-local DONE = ns.L("Your setup is ready.")
+local DONE = ns.L("Your setup is ready. Open /nf and star your most-used windows.")
 local TEXT_CHOICE = {
     head = ns.L("Welcome, %s!"),
     text = ns.L("You've played Naowh Forever on %s. Share %s's settings, or give %s its own?"),

@@ -796,6 +796,7 @@ local function Build()
     panel:SetFrameStrata("HIGH")
     panel:SetToplevel(true)
     panel:SetMovable(true)
+    if ns.Shared.Parts.ZoomGrip then ns.Shared.Parts.ZoomGrip(panel, "game:AimTrainer") end
     panel:SetClampedToScreen(true)
     ns.AllowOffscreen(panel)
     panel:EnableMouse(true)

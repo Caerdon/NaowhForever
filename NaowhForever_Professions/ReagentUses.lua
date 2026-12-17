@@ -112,6 +112,12 @@ local function Better(a, b)
     return a.spell < b.spell
 end
 
+function Uses.Example(item)
+    if not uses then Build() end
+    local list = uses[item]
+    if list then return #list, Uses.Name(list[1]) end
+end
+
 function Uses.Begin()
     if not uses then Build() end
     pass = pass + 1

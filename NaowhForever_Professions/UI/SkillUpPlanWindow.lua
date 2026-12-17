@@ -358,7 +358,7 @@ function ns.OpenSkillUpPlan(text)
     if not On() then return end
     if not window then Build() end
     line = Pick(text)
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
     scroll:SetVerticalScroll(0)

@@ -520,7 +520,7 @@ local function OnInteraction(_, event, kind)
     if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
         open = true
         if not window then Build() end
-        window:SetScale(ns.UIScale() * S.Get("scale"))
+        window:SetScale(ns.UIScale(window) * S.Get("scale"))
         window:Show()
         C_Timer.After(0, Fade)
     else

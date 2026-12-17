@@ -282,7 +282,7 @@ local function Fallback(key)
 end
 
 local function Present(page)
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window.backdrop:Paint(1)
     window:Show()
     ScanLine()
@@ -304,7 +304,7 @@ end
 function Window.DockTo(ah, page, gap, onPick, onClose)
     if not window then Build() end
     dockedTo, dockGap, dockPicked, dockClosed = ah, gap, onPick, onClose
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:SetFrameStrata(ah:GetFrameStrata())
     window:Raise()
     local top, side = Chrome()
@@ -346,7 +346,7 @@ function Window.Cover(ah, onAside)
     if not fullTabs then BuildFullTabs() end
     if window:IsShown() then Window.HidePage(shown) end
     covering, coverAside = ah, onAside
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:SetFrameStrata(Above(ah:GetFrameStrata()))
     local scale = ah:GetEffectiveScale() / window:GetEffectiveScale()
     window:SetSize(math.max(W, ah:GetWidth() * scale), math.max(H, ah:GetHeight() * scale + BLIZZARD_TABS))

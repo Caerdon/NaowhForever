@@ -890,7 +890,7 @@ local function ReuseShell(shell, width, height)
     shell.dimmer.onClose = nil
     local panel = shell.panel
     panel:SetSize(width, height)
-    panel:SetScale(ns.UIScale())
+    panel:SetScale(ns.UIScale(panel))
     panel:ClearAllPoints()
     panel:SetPoint("CENTER")
     ns.UI.BeginReusableRows(panel)
@@ -977,6 +977,9 @@ function ns.MakeModal(width, height, key)
     dimmer:SetFrameStrata("FULLSCREEN_DIALOG")
     dimmer:EnableMouse(false)
     local panel = ModalPanel(dimmer, width, height)
+    if ns.Shared and ns.Shared.Parts and ns.Shared.Parts.ZoomGrip then
+        ns.Shared.Parts.ZoomGrip(panel, "dialog:" .. (key or "default"))
+    end
 
     dimmer:SetScript("OnKeyDown", OnModalKeyDown)
 
@@ -1203,7 +1206,8 @@ function ns.ConfirmReload(text)
     ns.MarkReloadRequired(text)
     local UI = ns.UI
     local dimmer, panel = ns.MakeModal(CONFIRM_PANEL_W, CONFIRM_H, "confirmReload")
-    ConfirmHead(UI, panel, text)
+    local head = ConfirmHead(UI, panel, text)
+    panel:SetHeight(math.max(CONFIRM_H, head:GetStringHeight() + CONFIRM_ROOM))
     ns.MakeReloadButton(DialogButton(UI, panel, "yes", "Reload UI", CONFIRM_W, nil, -DIALOG_BUTTON_SHIFT))
     DialogButton(UI, panel, "no", "Later", CONFIRM_W, function() dimmer:Hide() end, DIALOG_BUTTON_SHIFT)
     dimmer:Show()
@@ -1352,10 +1356,10 @@ function ns.AccountSettings()
     return sv.account
 end
 
-function ns.UIScale()
+function ns.UIScale(window)
     local pct = tonumber(ns.AccountSettings().windowScale) or SCALE_DEFAULT
     if pct < SCALE_MIN then pct = SCALE_MIN elseif pct > SCALE_MAX then pct = SCALE_MAX end
-    return pct / PERCENT
+    return pct / PERCENT * (window and window.nfZoom or 1)
 end
 
 function ns.GamepadOwnsPanels()
