@@ -7120,6 +7120,7 @@ L["Keeps newly learned spells in your spellbook instead of on your bars."] = tru
 L["What the game does with a spell you have just learned."] = true
 L["New Spells"] = true
 L["Stop the journey"] = true
+L["Resume the journey"] = true
 L["Summary"] = true
 L["Summary Color"] = true
 L["Summary Font"] = true

@@ -11,6 +11,7 @@ local St = ns.Shared.Style
 local MEDIA = "Interface\\AddOns\\NaowhForever_Utilities\\Journeys\\Media\\"
 local COG = ns.UI.COGS_ICON
 local CROSS = ns.MEDIA .. "cross"
+local PLAY = ns.MEDIA .. "play"
 local SETTINGS_PAGE = "Journeys/Settings"
 local PLACE = { point = "RIGHT", relPoint = "RIGHT", x = -260, y = 40 }
 local EDGE = { down = "TOP", up = "BOTTOM" }
@@ -40,6 +41,8 @@ local TEXT_DEPARTS = ns.L("departs %s")
 local DEPART_CLOCK = "%H:%M"
 local TEXT_COG = ns.L("Journey settings")
 local TEXT_CLOSE = ns.L("Stop the journey")
+local TEXT_RESUME = ns.L("Resume the journey")
+local TEXT_FORGET = ns.L("Close")
 local TEXT_NAME = "Journey Card"
 
 local card
@@ -90,6 +93,11 @@ local function OpenSettings()
     ns.UI.GoToSetting(SETTINGS_PAGE, nil, SETTINGS_PAGE .. ":card")
 end
 
+local function Close()
+    if Guide.Current() then return ns.ClearWaypoint() end
+    Guide.Forget()
+end
+
 local function Header()
     local strip = ns.Solid(card, "ARTWORK", T.accent, 1)
     strip:SetPoint("TOPLEFT")
@@ -103,10 +111,13 @@ local function Header()
             card.headLine:SetPoint("TOPRIGHT", -PAD, -HEADER_H + HEAD_LINE_LIFT)
         end
     end
-    card.close = Parts.IconButton(card, ns.ClearWaypoint, CROSS, 0, TEXT_CLOSE)
+    card.close = Parts.IconButton(card, Close, CROSS, 0, TEXT_CLOSE)
     card.close:SetPoint("TOPRIGHT", -PAD / 2, -(HEADER_H - St.ACTION) / 2)
     card.cog = Parts.IconButton(card, OpenSettings, COG, 0, TEXT_COG)
     card.cog:SetPoint("RIGHT", card.close, "LEFT", -BUTTON_GAP, 0)
+    card.resume = Parts.IconButton(card, Guide.Resume, PLAY, 0, TEXT_RESUME)
+    card.resume:SetPoint("RIGHT", card.cog, "LEFT", -BUTTON_GAP, 0)
+    card.resume:Hide()
     card.total = ns.Font(card, TOTAL_SIZE, nil, T.accent)
     card.total:SetPoint("RIGHT", card.cog, "LEFT", -BUTTON_GAP, 0)
     card.total:SetJustifyH("RIGHT")
@@ -264,7 +275,26 @@ local function Fill(i, leg, current)
     row:Show()
 end
 
+local function Stopped(on)
+    card.resume:SetShown(on)
+    card.close.tip = on and TEXT_FORGET or TEXT_CLOSE
+    card.total:ClearAllPoints()
+    card.total:SetPoint("RIGHT", on and card.resume or card.cog, "LEFT", -BUTTON_GAP, 0)
+    local text = on and T.muted or T.fg
+    card.title:SetTextColor(text.r, text.g, text.b)
+end
+
+local function RenderStopped(journey)
+    Stopped(true)
+    card.title:SetText(journey.title)
+    card.total:SetText("")
+    for i = 1, #segs do HideSegment(segs[i]) end
+    for i = 1, #rows do rows[i]:Hide() end
+    card:SetHeight(HEADER_H)
+end
+
 local function Render(journey)
+    Stopped(false)
     local legs = journey.plan and journey.plan.legs or {}
     local total = journey.done + #legs
     local shown = math.min(#legs, previewRows or #legs)
@@ -278,12 +308,13 @@ end
 
 local function Refresh()
     local journey = Guide.Current()
-    if not (On() and journey) then
+    local stopped = not journey and Guide.Stopped()
+    if not (On() and (journey or stopped)) then
         if card and not card.mover:IsShown() then card:Hide() end
         return
     end
     if not card then Build() end
-    Render(journey)
+    if journey then Render(journey) else RenderStopped(stopped) end
     card:Show()
 end
 

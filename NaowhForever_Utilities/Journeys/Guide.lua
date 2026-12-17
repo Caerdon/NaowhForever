@@ -15,8 +15,9 @@ local FIRST_CORNER = 2
 local LEAVE_MARGIN = 2
 local SHIP_STOP = "%d:%s to %s"
 local ARRIVAL = "arrival"
+local STOPPED_STORE = "journeyStopped"
 local EVENTS = { "NAVIGATION_DESTINATION_REACHED", "USER_WAYPOINT_UPDATED", "PLAYER_CONTROL_GAINED",
-    "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }
+    "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }
 local TEXT_WALK = { flight = ns.L("Flight Master: %s"), dock = ns.L("%s dock"), link = "%s", goal = "%s", jump = "%s" }
 local TEXT_FLY = ns.L("Fly to %s")
 local TEXT_SHIP = ns.L("%s to %s")
@@ -32,7 +33,7 @@ local TEXT_NO_FLIGHTS = ns.L("Journeys knows none of your flight points yet. Ope
 local Guide = {}
 Jy.Guide = Guide
 
-local journey, events, step, working, driver, dismissed, hinted
+local journey, stopped, events, step, working, driver, dismissed, hinted
 local replanQueued = false
 local reachedAt
 local ticker, ticks
@@ -143,7 +144,7 @@ local function ShowStep()
     if not ns.ShowJourneyStep(step.title, step.map, step.x, step.y, step.note, step.icon, step.details)
         and not StopStep() then
         ns.Print(TEXT_NO_PLACE)
-        return Guide.Cancel()
+        return Guide.Cancel(true)
     end
     Changed()
 end
@@ -391,8 +392,22 @@ local function Cleared(at)
     Guide.Cancel()
 end
 
+local function Save(kept)
+    local store = Jy.CharStore(STOPPED_STORE)
+    if not kept then
+        store.journey = nil
+        return
+    end
+    local stops = {}
+    for i, stop in ipairs(kept.stops) do stops[i] = { unpack(stop, 1, 6) } end
+    store.journey = { title = kept.title, stops = stops, quest = kept.quest, again = kept.again,
+        at = kept.at, done = kept.done, step = step and { map = step.map, x = step.x, y = step.y } }
+end
+
 local function OnEvent(_, event, isWaypoint)
-    if event == "USER_WAYPOINT_UPDATED" then
+    if event == "PLAYER_LOGOUT" then
+        if not journey.details then Save(journey) end
+    elseif event == "USER_WAYPOINT_UPDATED" then
         local point = C_Map.GetUserWaypoint()
         if point and not OnStep(point) then return Guide.Cancel() end
         if not point then
@@ -414,20 +429,7 @@ local function OnEvent(_, event, isWaypoint)
     end
 end
 
-function Guide.Start(title, stops, quest, details, again)
-    if not Jy.On() or not World.Player() then return false end
-    local own = {}
-    for i, stop in ipairs(stops) do
-        local spot = World.FromMap(stop[2], stop[3], stop[4])
-        if not spot then return false end
-        own[i] = { stop[1], stop[2], stop[3], stop[4], stop[5], stop[6], spot = spot }
-    end
-    journey, step = { title = title, stops = own, at = 1, done = 0, quest = quest, details = details,
-        again = again and #own > 1, paths = {}, reaches = {}, scratch = Walk.Scratch() }, nil
-    if not hinted and not details and next((World.Known())) == nil then
-        hinted = true
-        ns.Print(TEXT_NO_FLIGHTS)
-    end
+local function Follow()
     if not events then
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
@@ -436,15 +438,80 @@ function Guide.Start(title, stops, quest, details, again)
     ticks = 0
     ticker = ticker or C_Timer.NewTicker(C.TICK, Tick)
     Replan()
+end
+
+local function NewJourney(title, stops, quest, details, again)
+    local own = {}
+    for i, stop in ipairs(stops) do
+        local spot = World.FromMap(stop[2], stop[3], stop[4])
+        if not spot then return nil end
+        own[i] = { stop[1], stop[2], stop[3], stop[4], stop[5], stop[6], spot = spot }
+    end
+    return { title = title, stops = own, at = 1, done = 0, quest = quest, details = details,
+        again = again and #own > 1, paths = {}, reaches = {}, scratch = Walk.Scratch() }
+end
+
+local function Restore(saved)
+    local kept = NewJourney(saved.title, saved.stops, saved.quest, nil, saved.again)
+    if not kept or #kept.stops == 0 then return nil end
+    kept.at, kept.done = math.min(saved.at, #kept.stops), saved.done
+    return kept
+end
+
+function Guide.Start(title, stops, quest, details, again)
+    if not Jy.On() or not World.Player() then return false end
+    local new = NewJourney(title, stops, quest, details, again)
+    if not new then return false end
+    journey, step, stopped = new, nil, nil
+    Save(nil)
+    if not hinted and not details and next((World.Known())) == nil then
+        hinted = true
+        ns.Print(TEXT_NO_FLIGHTS)
+    end
+    Follow()
     return true
 end
 
-function Guide.Cancel()
+function Guide.Cancel(forget)
     if not journey then return end
-    if not journey.details then dismissed = journey.quest end
+    if not journey.details then
+        dismissed = journey.quest
+        if not forget then
+            stopped = journey
+            Save(stopped)
+        end
+    end
     journey, step = nil, nil
     Abandon()
     events:UnregisterAllEvents()
+    Changed()
+end
+
+function Guide.Stopped()
+    if not Jy.On() then return nil end
+    return stopped or Jy.CharStore(STOPPED_STORE).journey
+end
+
+function Guide.Resume()
+    local kept = Guide.Stopped()
+    if not kept or not World.Player() then return false end
+    if not kept.paths then kept = Restore(kept) end
+    if not kept then
+        Guide.Forget()
+        return false
+    end
+    journey, stopped, step = kept, nil, nil
+    journey.plan, journey.corners, journey.from, journey.far, journey.ride, journey.waiting = nil, nil, nil, nil, false, false
+    if dismissed == journey.quest then dismissed = nil end
+    Save(nil)
+    Follow()
+    Changed()
+    return true
+end
+
+function Guide.Forget()
+    stopped = nil
+    Save(nil)
     Changed()
 end
 
