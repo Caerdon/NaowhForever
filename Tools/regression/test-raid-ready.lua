@@ -122,12 +122,14 @@ assert(checks[2].value == "Head" and checks[3].value == "61%" and checks[4].valu
 assert(checks[5].ok and checks[6].value == "Group 2" and checks[7].ok)
 secret = true
 assert(ready.Checks(plan)[5].value == "Unavailable")
-local nextPage, purchase, nextSearch
+local nextPage, purchase, nextSearch, toList
 ns.Market.Purchase = { OnBought = function(fn) purchase = fn end }
 ns.Button = function(_, text, _, _, click)
     if text == ">" then nextPage = click end
     if text == "Search next" then nextSearch = click end
+    if text == "Add to Shopping List" then toList = click end
     local b = frame()
+    b.GetWidth = function() return 140 end
     b.label = frame()
     if text == "Balanced" then callbacks.mode = b end
     if text == "Select raid" then callbacks.menu = click end
@@ -205,6 +207,25 @@ assert(searched == 2 and ns.RaidShoppingWanted(2) == 3)
 searched = nil
 nextSearch()
 assert(searched == 2 and not ns.RaidShoppingWanted(1))
+do
+    local listed, opened, said = {}, 0
+    rt.Print = function(text) said = text end
+    ns.Professions = { Settings = { Get = yes }, Shopping = { Have = function() return { [2] = 1 } end,
+        SetItem = function(id, count) listed[id] = count end } }
+    ns.OpenShoppingList = function() opened = opened + 1 end
+    toList()
+    assert(listed[2] == 4 and listed[3] == 1 and listed[1] == nil and opened == 1,
+        "Add to Shopping List sets what is left to buy, on top of what the list already bought")
+    assert(said == "Put 2 items on the Shopping List.")
+    toList()
+    assert(listed[2] == 4 and opened == 2, "pressing it again does not double the counts")
+    prices[1] = 5
+    toList()
+    assert(listed[1] == 3 and listed[2] == 0 and listed[3] == 1,
+        "when a cheaper item is picked, the one put on the list before is taken off")
+    prices[1] = 25
+    ns.Professions, ns.OpenShoppingList, rt.Print = nil, nil, nil
+end
 local function fire(event, id) window.scripts.OnEvent(window, event, id, true) end
 local function flush() local fn = timer; timer = nil; fn() end
 local requested, cached

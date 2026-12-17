@@ -419,6 +419,13 @@ function RaidList.Remove(index)
     RT.Fire("RaidListChanged")
 end
 
+function RaidList.Move(from, to)
+    local list = Current(true).entries
+    if from == to or not list[from] or not list[to] then return end
+    table.insert(list, to, table.remove(list, from))
+    RT.Fire("RaidListChanged")
+end
+
 function RaidList.Encode()
     local entries = {}
     local list = Current()

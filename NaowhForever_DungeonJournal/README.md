@@ -152,7 +152,7 @@ NaowhForever_DungeonJournal/
     MapTools.lua       /nf mappins (place the boss and quest pins, Copy for Data/Maps.lua) and /nf mapcheck
     ItemSource.lua     Where It Drops: the bosses that drop an item, with their dungeon and chance, on its tooltip anywhere
     SettingsPage.lua   its settings pages (Journal, Quest Tracker, Map), declared as cards
-  Media/Maps/          local dungeon pictures as BLP, including 34 imported, 22 assembled and 21 of Santiago Reyes's downloads; selected by Data/Maps.lua
+  Media/Maps/          local dungeon pictures as BLP, including 34 imported, 22 assembled and 28 of Santiago Reyes's downloads; selected by Data/Maps.lua
   README.md            this file
 ```
 
@@ -749,8 +749,8 @@ in the pull request it opens.
 - `Media/Maps` includes 34 pictures imported through the local
   ForeverInstanceMaps addon backup. No public repository URL for that addon is recorded.
 - The Hall of Thanes, Ruins of Lordaeron, Excavation Site, City of Dalaran, The Drowned City,
-  Krol'dok Stronghold, Shaper's Terrace, Alcaz Prison and Blackmaw Hold illustrations, and the
-  Sunken Temple's floors 2 to 5, are by Santiago Reyes,
+  Krol'dok Stronghold, Shaper's Terrace, Alcaz Prison, Blackmaw Hold, Hyjal Summit and Barrow
+  Deeps illustrations, and the Sunken Temple's floors 2 to 5, are by Santiago Reyes,
   [Atlas de Azeroth: Forever](https://sreyesmaps.com/post/proyecto-atlas-de-azeroth-forever).
   He gave us permission to use his maps in the addon. His conditions ask that watermarks and
   credits remain intact, so each picture is his whole map, scaled, never cropped or edited.
@@ -775,7 +775,15 @@ in the pull request it opens.
   others), and no other source says where he stands (25 Nov 2026).
 - Blackmaw Hold's six levels are his sreyesmaps.com downloads of 2026-11-13, scaled the same
   way. They replace the four pictures we had drawn from the game's files. The floor names are
-  the ones on his art; his first level's label misspells Blackmaw Grove.
+  the ones on his art. The first level is his download of 2026-12-16, which moves the Festering
+  Grotto label and adds Zedrik's Rest; its layout, and so its pins, are unchanged.
+- Hyjal Summit's four levels (Hyjal Summit, The Undergrove, Emerald Antechamber, Dreambound
+  Pinnacle) are his sreyesmaps.com downloads of 2026-12-16, scaled the same way. They have no
+  pins yet: his maps mark no bosses and no source says where they stand.
+- The Barrow Deeps' three levels (Barrow Deeps, Vor'danaar Prison, The Shadow Expanse) are his
+  sreyesmaps.com downloads of 2026-12-16 (/mapas/las-cavernas-del-tumulo), scaled the same way.
+  Its entrance is the Mount Hyjal portal on his first level, where the Journal's entrance is; the
+  Winterspring and Blackmaw Hold portals are other ways in. No boss pins yet, as for Hyjal Summit.
 - The Sunken Temple's floors 2 to 5 (Entrance, Hall of the Cursed, The Pit of Refuse, Hall of
   Serpents) are his sreyesmaps.com downloads of 2026-11-13, the levels Blizzard's map leaves
   out. The Sunken Temple keeps the default square crop for its first floor, so each is his

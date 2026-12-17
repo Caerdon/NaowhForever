@@ -6,6 +6,7 @@ local Parts, St = ns.Shared.Parts, ns.Shared.Style
 local WIDTH, ROW, LIMIT = 650, 47, 9
 local MIN_ROW = 41
 local lineCount = 0
+local LIST_WIDTH = 140
 local PAD, GAP, BUTTON = W.PAD, W.GAP, W.BUTTON_HEIGHT
 local TOP = St.WINDOW_HEADER + PAD + BUTTON + GAP + BUTTON + GAP
 local CARD_HEIGHT = 44
@@ -16,9 +17,9 @@ local EVENTS = { "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "GET_ITEM_INFO_RECEIV
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
 local CHECK_EVENTS = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED", "QUEST_TURNED_IN",
     "GROUP_ROSTER_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "ACTIVE_COMBAT_CONFIG_CHANGED", "TRAIT_CONFIG_UPDATED" }
-local window, summary, status, readyTab, shopTab, previous, following
+local window, summary, status, readyTab, shopTab, toList, previous, following
 local cards, progress, modeButton, roleButton, marketButton, nextBuy = {}
-local rows, requested, picks = {}, {}, {}
+local rows, requested, picks, sent = {}, {}, {}, {}
 local preview, proposal, saveButton, optimizeButton
 local requestedPurchase, wanted
 local shopping, queued, page = false, false, 1
@@ -199,6 +200,7 @@ local function Refresh(auraOnly)
         if preview then preview:Hide() end
         optimizeButton:Hide()
         marketButton:Hide()
+        toList:Hide()
         modeButton:Hide()
         roleButton:Hide()
         summary:SetShown(true)
@@ -264,6 +266,10 @@ local function Refresh(auraOnly)
         if #lines == 0 then hint = ns.L("Everything is packed.") end
         if plan.count == 0 then hint = ns.L("Add items to your Raid List first.") end
     end
+    local canSend = shopping and ns.OpenShoppingList ~= nil
+    toList:SetShown(canSend)
+    status:SetPoint("BOTTOMLEFT", PAD + (canSend and toList:GetWidth() + GAP or 0), PAD + St.WINDOW_FOOTER + GAP)
+    status:SetWidth(window:GetWidth() - PAD * 2 - 158 - (canSend and toList:GetWidth() + GAP or 0))
     status:SetText(hint)
     for i, row in ipairs(rows) do
         local line = i <= capacity and lines[(page - 1) * capacity + i]
@@ -403,6 +409,33 @@ local function Click(row, button)
     else
         RT.Print(ns.L("Enable The Market to open item prices."))
     end
+end
+
+local function ToShoppingList()
+    local P = ns.Professions
+    local open = ns.OpenShoppingList
+    if InCombatLockdown() or not P or not open then return end
+    if not (P.Settings.Get("enabled") and P.Settings.Get("shoppingList")) then return open() end
+    local lists, current = List.Lists()
+    local mail = RT.Settings.Get("raidListStored") and List.Mail()
+    local plan = Ready.Plan(lists[current].entries, mail, picks)
+    local wanted, added = {}, 0
+    for _, line in ipairs(plan.lines) do
+        if line.buy > 0 and line.id then wanted[line.id] = (wanted[line.id] or 0) + line.buy end
+    end
+    for id in pairs(sent) do
+        if not wanted[id] then P.Shopping.SetItem(id, 0) end
+    end
+    wipe(sent)
+    local bought = P.Shopping.Have()
+    for id, count in pairs(wanted) do
+        P.Shopping.SetItem(id, count + (bought[id] or 0))
+        sent[id] = true
+        added = added + 1
+    end
+    if added == 0 then return RT.Print(ns.L("Nothing to buy: everything is packed or waiting in your bank or mail.")) end
+    RT.Print(ns.L("Put %d items on the Shopping List."):format(added))
+    open()
 end
 
 local function Enter(row)
@@ -945,6 +978,8 @@ local function Build()
         row:SetScript("OnClick", Click)
     end
     local bottom = PAD + St.WINDOW_FOOTER
+    toList = ns.Button(window, "Add to Shopping List", LIST_WIDTH, BUTTON, ToShoppingList)
+    toList:SetPoint("BOTTOMLEFT", PAD, bottom)
     local refresh = W.Button(window, "Refresh", false, Refresh)
     refresh:SetPoint("BOTTOMRIGHT", -PAD, bottom)
     following = ns.Button(window, ">", BUTTON, BUTTON, function() page = page + 1; Refresh() end)
