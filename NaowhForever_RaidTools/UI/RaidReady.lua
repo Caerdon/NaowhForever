@@ -4,6 +4,7 @@ local RT, T = ns.RaidTools, ns.THEME
 local List, Ready, W = RT.RaidList, RT.Ready, RT.UI
 local Parts, St = ns.Shared.Parts, ns.Shared.Style
 local WIDTH, ROW, LIMIT = 490, 40, 9
+local LIST_WIDTH = 140
 local PAD, GAP, BUTTON = W.PAD, W.GAP, W.BUTTON_HEIGHT
 local TOP = St.WINDOW_HEADER + PAD + BUTTON + GAP + BUTTON + GAP
 local HEIGHT = TOP + LIMIT * ROW + PAD * 2 + BUTTON + St.WINDOW_FOOTER
@@ -11,8 +12,8 @@ local EVENTS = { "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "GET_ITEM_INFO_RECEIV
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
 local CHECK_EVENTS = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED", "QUEST_TURNED_IN",
     "GROUP_ROSTER_UPDATE" }
-local window, summary, status, readyTab, shopTab, previous, following
-local rows, requested, picks = {}, {}, {}
+local window, summary, status, readyTab, shopTab, toList, previous, following
+local rows, requested, picks, sent = {}, {}, {}, {}
 local shopping, queued, page = false, false, 1
 
 local function ItemName(id)
@@ -135,6 +136,7 @@ local function Select(shop)
     shopping, page = shop, 1
     W.Choose(readyTab, not shop)
     W.Choose(shopTab, shop)
+    toList:SetShown(shop and ns.OpenShoppingList ~= nil)
     Watch()
     Refresh()
 end
@@ -166,6 +168,33 @@ local function Click(row, button)
     else
         RT.Print(ns.L("Enable The Market to open item prices."))
     end
+end
+
+local function ToShoppingList()
+    local P = ns.Professions
+    local open = ns.OpenShoppingList
+    if InCombatLockdown() or not P or not open then return end
+    if not (P.Settings.Get("enabled") and P.Settings.Get("shoppingList")) then return open() end
+    local lists, current = List.Lists()
+    local mail = RT.Settings.Get("raidListStored") and List.Mail()
+    local plan = Ready.Plan(lists[current].entries, mail, picks)
+    local wanted, added = {}, 0
+    for _, line in ipairs(plan.lines) do
+        if line.buy > 0 then wanted[line.id] = (wanted[line.id] or 0) + line.buy end
+    end
+    for id in pairs(sent) do
+        if not wanted[id] then P.Shopping.SetItem(id, 0) end
+    end
+    wipe(sent)
+    local bought = P.Shopping.Have()
+    for id, count in pairs(wanted) do
+        P.Shopping.SetItem(id, count + (bought[id] or 0))
+        sent[id] = true
+        added = added + 1
+    end
+    if added == 0 then return RT.Print(ns.L("Nothing to buy: everything is packed or waiting in your bank or mail.")) end
+    RT.Print(ns.L("Put %d items on the Shopping List."):format(added))
+    open()
 end
 
 local function Enter(row)
@@ -208,6 +237,8 @@ local function Build()
     shopTab:SetPoint("LEFT", readyTab, "RIGHT", GAP, 0)
     local edit = W.Button(window, "Raid List", false, List.Show)
     edit:SetPoint("TOPRIGHT", -PAD, -St.WINDOW_HEADER - PAD)
+    toList = ns.Button(window, ns.L("Add to Shopping List"), LIST_WIDTH, BUTTON, ToShoppingList)
+    toList:SetPoint("RIGHT", edit, "LEFT", -GAP, 0)
     summary = W.Label(window, W.BODY_SIZE, T.accent)
     summary:SetPoint("TOPLEFT", PAD, -TOP + BUTTON)
     summary:SetWidth(WIDTH - PAD * 2)

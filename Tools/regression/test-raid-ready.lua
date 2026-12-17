@@ -95,9 +95,10 @@ assert(checks[2].value == "Head" and checks[3].value == "61%" and checks[4].valu
 assert(checks[5].ok and checks[6].value == "Group 2" and checks[7].ok)
 secret = true
 assert(ready.Checks(plan)[5].value == "Unavailable")
-local nextPage
+local nextPage, toList
 ns.Button = function(_, text, _, _, click)
     if text == ">" then nextPage = click end
+    if text == "Add to Shopping List" then toList = click end
     return frame()
 end
 for i = 2, 5 do ns.Attunements.list[i] = { raid = true, dungeon = "Raid " .. i, quest = i } end
@@ -117,6 +118,23 @@ frames[1].scripts.OnClick(frames[1])
 assert(not window.events.UNIT_AURA and frames[1].title.text == "Buy 3  Item 2")
 frames[1].scripts.OnClick(frames[1])
 assert(searched == 2)
+local listed, opened, said = {}, 0
+rt.Print = function(text) said = text end
+ns.Professions = { Settings = { Get = yes }, Shopping = { Have = function() return { [2] = 1 } end,
+    SetItem = function(id, count) listed[id] = count end } }
+ns.OpenShoppingList = function() opened = opened + 1 end
+toList()
+assert(listed[2] == 4 and listed[3] == 1 and listed[1] == nil and opened == 1,
+    "Add to Shopping List sets what is left to buy, on top of what the list already bought")
+assert(said == "Put 2 items on the Shopping List.")
+toList()
+assert(listed[2] == 4 and opened == 2, "pressing it again does not double the counts")
+prices[1] = 5
+toList()
+assert(listed[1] == 3 and listed[2] == 0 and listed[3] == 1,
+    "when a cheaper item is picked, the one put on the list before is taken off")
+prices[1] = 25
+ns.Professions, ns.OpenShoppingList, rt.Print = nil, nil, nil
 local function fire(event, id) window.scripts.OnEvent(window, event, id, true) end
 local function flush() local fn = timer; timer = nil; fn() end
 fire("GET_ITEM_INFO_RECEIVED", 999)
