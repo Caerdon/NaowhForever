@@ -6303,10 +6303,8 @@ do
     check("an item jump shows its boss's page, scrolled to the item", infoScroll:IsShown() and infoView.boss == last
         and row and (infoScroll.scrolled or 0) > 0)
 
-    local noMap
-    for _, dungeon in ipairs(J.Dungeons()) do
-        if not noMap and not J.Maps[dungeon.key] and J.HasBosses(dungeon) then noMap = dungeon end
-    end
+    local noMap, alcazMap = J.Get("AlcazPrison"), J.Maps.AlcazPrison
+    J.Maps.AlcazPrison = nil
     local first = noMap.wings[1].bosses[1]
     for _, frame in ipairs(state.made) do
         if rawget(frame, "disc") then frame.SetAlpha = function(f, alpha) f.alpha = alpha end end
@@ -6325,6 +6323,7 @@ do
     ns.OpenJournalWindow(noMap)
     check("a dungeon with no bosses has no row of portraits", strip.h == 0 and Face(first) == nil)
     noMap.wings = wings
+    J.Maps.AlcazPrison = alcazMap
 
     S.Set("newLayout", false)
     _G.SetPortraitTextureFromCreatureDisplayID = portraits
