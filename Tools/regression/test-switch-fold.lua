@@ -60,7 +60,8 @@ env.CreateFrame = function(kind, _, parent)
     frames[#frames + 1] = f
     return f
 end
-for _, path in ipairs({ "Core/Core.lua", "Shared/Shared.lua", "Shared/Style.lua", "Core/Options/Widgets.lua" }) do
+for _, path in ipairs({ "Core/Core.lua", "Shared/Shared.lua", "Shared/Style.lua", "Core/Options/Widgets.lua",
+        "Shared/UI/Parts.lua" }) do
     local chunk = assert(loadstring(Read(path), path))
     setfenv(chunk, env)
     chunk("NaowhForever", env.NaowhForever)

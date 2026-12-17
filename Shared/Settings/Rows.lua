@@ -300,9 +300,13 @@ end
 local function NewHead(view)
     local head = CreateFrame("Button", nil, view)
     head:SetHeight(HEAD_H)
-    local fill = ns.Solid(head, "BACKGROUND", T.panel, 1)
-    fill:SetAllPoints()
-    fill:Hide()
+    if not ns.foreverSkin then
+        head.tint = Parts.Band(head, nil, T.accent, 0.18)
+        head.rail = ns.Solid(head, "ARTWORK", T.accent, 1)
+        head.rail:SetPoint("TOPLEFT", 1, -1)
+        head.rail:SetPoint("BOTTOMLEFT", 1, 1)
+        head.rail:SetWidth(3)
+    end
     head.rule = Rule(head, 1)
     head.chevron = head:CreateTexture(nil, "ARTWORK")
     head.chevron:SetTexture(ns.UI.CHEVRON)
@@ -325,9 +329,10 @@ local function NewHead(view)
     head:SetScript("OnEnter", HeadEnter)
     head:SetScript("OnLeave", HeadLeave)
     if ns.foreverSkin then
-        fill:Hide()
         Parts.ForeverBar(head)
         head.summary:SetJustifyH("RIGHT")
+    else
+        Parts.HoverFade(head)
     end
     return head
 end
@@ -400,6 +405,10 @@ local function SetHead(head, card, isOpen, held)
     head.chevron:SetRotation(isOpen and OPEN_TURN or 0)
     head.chevron:SetShown(Settings.Openable(card) and not held)
     head.rule:SetShown(isOpen)
+    head.tint:SetAlpha(isOpen and 1 or 0.24)
+    head.rail:SetShown(isOpen)
+    local color = isOpen and T.accentSoft or T.fg
+    head.name:SetTextColor(color.r, color.g, color.b)
     local anchor = PlaceSwitch(head, card)
     head.summary:ClearAllPoints()
     head.summary:SetPoint("LEFT", anchor, "RIGHT", SUMMARY_GAP, 0)

@@ -80,6 +80,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
     UI = UI,
     Color = function(_, text) return tostring(text) end,
     Font = function(parent) return Frame(parent) end,
+    DialogSurface = function() end,
     Solid = function(parent) return Frame(parent) end,
     Border = function(parent) return { SetColor = NOTHING, _frame = Frame(parent) } end,
     Hairline = NOTHING,

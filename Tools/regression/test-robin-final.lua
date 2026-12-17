@@ -67,6 +67,7 @@ local function fixture(kind)
         AccountSettings = function() return {} end, CharKey = function() return "Me-Realm" end,
         THEME = { bg = {}, accent = { r = 0, g = 1, b = 1 }, accentSoft = {} },
         UIFontPath = function() return 'font' end,
+        DialogSurface = function() end,
         Border = function() return frame() end, Solid = function() return frame() end,
         PixelInset = function(region) return region end,
         ThemeTint = function(_, literal) return literal end,

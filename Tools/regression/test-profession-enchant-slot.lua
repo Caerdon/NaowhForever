@@ -49,6 +49,7 @@ local ns = {
     THEME = { fg = color, muted = color, accent = color, bg = color, line = color, panel = color },
     Shared = { Style = dofile("Tools/regression/shared_style.lua") },
     Font = function(parent) return Widget(parent) end,
+    DialogSurface = function() end,
     Solid = function(parent) return Widget(parent) end,
     Border = function(parent) return Widget(parent) end,
     Tooltip = Noop,

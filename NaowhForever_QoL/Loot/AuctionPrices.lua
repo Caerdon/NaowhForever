@@ -827,13 +827,17 @@ end
 
 local function ShowButton()
     local frame = _G.AuctionHouseFrame
-    if not frame or ns.GamepadStandDown() then return end
+    if not (houseOpen and frame and S.Get("ahPrices")) or ns.GamepadStandDown() then
+        if ageTicker then ageTicker:Cancel(); ageTicker = nil end
+        if button then button:SetShown(false) end
+        return
+    end
     if not button then BuildButton(frame) end
     Anchor()
     C_Timer.After(0, Anchor)
-    button:SetShown(S.Get("ahPrices"))
+    button:SetShown(true)
     ShowAge()
-    if S.Get("ahPrices") and not ageTicker then ageTicker = C_Timer.NewTicker(AGE_TICK, ShowAge) end
+    if not ageTicker then ageTicker = C_Timer.NewTicker(AGE_TICK, ShowAge) end
 end
 
 local function Visit(neutral)
@@ -846,10 +850,7 @@ local function OnClosed()
     houseOpen, browseSent = nil, nil
     Stop(scanning and TEXT_CLOSED)
     Visit(false)
-    if ageTicker then
-        ageTicker:Cancel()
-        ageTicker = nil
-    end
+    ShowButton()
 end
 
 local function WantsPrices()
@@ -973,7 +974,7 @@ local function HookTooltip()
 end
 
 local function OnSettingChanged(key)
-    if key == "ahPrices" and button then button:SetShown(S.Get("ahPrices")) end
+    if key == "ahPrices" then ShowButton() end
     if key == "ahCapture" then HookReplicate() end
     if key == "ahTooltip" or key == "ahCrates" or key == "ahWrits" or key == "ahVendor" then HookTooltip() end
     if key == "ahTsm" or key == "ahAuctionator" or key == "ahGuild" or key == "ahSource" then
@@ -989,6 +990,7 @@ events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 events:RegisterEvent("PLAYER_LOGIN")
 hooksecurefunc(S, "Set", OnSettingChanged)
 ns.OnApply(HookTooltip)
+ns.OnApply(ShowButton)
 HookReplicate()
 HookTooltip()
 

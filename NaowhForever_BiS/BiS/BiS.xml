@@ -40,6 +40,7 @@
     <Script file="UI\Actions.lua"/>
     <Script file="UI\Picker.lua"/>
     <Script file="UI\Window.lua"/>
+    <Script file="UI\UpgradePlanner.lua"/>
     <Script file="UI\AlertTest.lua"/>
     <Script file="UI\AlertPreview.lua"/>
     <Script file="UI\SettingsPage.lua"/>

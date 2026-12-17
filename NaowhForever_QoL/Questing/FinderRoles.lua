@@ -812,7 +812,7 @@ local function AddClasses(after)
     popup:SetFrameStrata("DIALOG")
     popup:SetSize(CLASS_PAD * 2 + #CLASSES * BUTTON_SIZE + (#CLASSES - 1) * BUTTON_GAP, BUTTON_SIZE + CLASS_PAD * 2)
     popup:SetPoint("TOPRIGHT", toggle, "BOTTOMRIGHT", 0, -CLASS_DROP)
-    ns.Solid(popup, "BACKGROUND", ns.THEME.panel, 1):SetAllPoints()
+    ns.DialogSurface(popup, ns.THEME.panel, 1)
     ns.Border(popup)
     popup.buttons = {}
     for i, class in ipairs(CLASSES) do

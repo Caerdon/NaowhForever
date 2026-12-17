@@ -19,6 +19,7 @@ local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, 
     local loads, skew, faction = 0, 0, "Alliance"
     local npc, decodes, territory = nil, 0, "contested"
     local card, button
+    local active = 0
     local ahShown = true
     local listings, links = {}, {}
     local frame = {}
@@ -88,7 +89,10 @@ local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, 
         C_CurrencyInfo = { GetCoinTextureString = function(amount) return amount .. "c" end },
         C_Timer = {
             After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end,
-            NewTicker = function() return { Cancel = Noop } end,
+            NewTicker = function()
+                active = active + 1
+                return { Cancel = function() active = active - 1 end }
+            end,
         },
         C_AuctionHouse = {
             ReplicateItems = function() requests = requests + 1 end,
@@ -164,6 +168,7 @@ local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, 
     function t.Requests() return requests end
     function t.Refreshes() return refreshes end
     function t.Button() return button end
+    function t.Active() return active end
     function t.Reloads() return reloads end
     function t.ReplicateHooks() return replicateHooks end
     function t.Flush() for _ = 1, 20 do t.Run(0) end end
@@ -315,7 +320,7 @@ Check("and the vendor line under those", t.card.rows[5].key == "ahVendor")
 local capture = t.card.rows[6]
 Check("capture row always shown", capture.key == "ahCapture" and capture.label == "Capture Other Addons' Scans" and capture.hidden == nil)
 t.settings.Set("ahCapture", true)
-Check("first enable installs hook without arming results", t.ReplicateHooks() == 1 and not t.Listening() and not t.Button().shown)
+Check("first enable installs hook without arming results", t.ReplicateHooks() == 1 and not t.Listening() and not t.Button())
 t.ExternalScan()
 t.Fire("REPLICATE_ITEM_LIST_UPDATE")
 t.settings.Set("ahCapture", false)
@@ -331,9 +336,11 @@ t.Advance(901)
 t.ExternalScan()
 t.Fire("REPLICATE_ITEM_LIST_UPDATE")
 t.Flush()
-Check("capture works with the button hidden", t.Refreshes() == 2 and not t.Button().shown)
+Check("capture works without building the hidden button", t.Refreshes() == 2 and not t.Button())
 t.settings.Set("ahPrices", true)
+Check("showing starts one timer", t.Button().shown and t.Active() == 1)
 t.settings.Set("ahPrices", false)
+Check("hiding cancels it", not t.Button().shown and t.Active() == 0)
 t.settings.Set("ahCapture", false)
 Check("toggling never asks for a reload", t.Reloads() == 0)
 

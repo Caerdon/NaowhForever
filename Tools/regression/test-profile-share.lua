@@ -400,6 +400,35 @@ Case("BiS lists join yours under a free name, never over them", function()
     assert(mage[2].specOnly == nil and paladin[2].specOnly == nil, "anything but true is a class list")
 end)
 
+Case("group automation needs explicit consent on import", function()
+    local w = World()
+    local qol = w.db.profiles.Default.qol
+    qol.whisperInvite, qol.declineRequests = true, true
+    local payload = assert(w.ns.DecodeProfile((w.ns.ExportProfile({ settings = true }))))
+    assert(#w.ns.ProfileActing(payload) == 2)
+    w.ns.ImportProfile(payload, { settings = true }, "Quiet")
+    local quiet = w.db.profiles.Quiet.qol
+    assert(not quiet.whisperInvite and not quiet.declineRequests)
+    w.ns.ImportProfile(payload, { settings = true, acting = true }, "Allowed")
+    local allowed = w.db.profiles.Allowed.qol
+    assert(allowed.whisperInvite and allowed.declineRequests)
+end)
+
+Case("sets saved by one author in the same second retain their distinct layouts", function()
+    local w = World()
+    local sets = w.db.account.barSets.PALADIN
+    sets.Other = Copy(sets.Raid)
+    sets.Other.slots[1].id = 19750
+    local payload = assert(w.ns.DecodeProfile((w.ns.ExportProfile({ actionBars = true }))))
+    w.db.account.barSets = {}
+    local _, added = w.ns.ImportProfile(payload, { actionBars = true }, "First")
+    assert(added.actionBars == 2)
+    local mine = w.db.account.barSets.PALADIN
+    assert(mine.Other.slots[1].id == 19750 and mine.Raid.slots[1].id == 635)
+    _, added = w.ns.ImportProfile(payload, { actionBars = true }, "Again")
+    assert(added.actionBars == 0)
+end)
+
 Case("bar sets join yours under a free name, never over them", function()
     local w = World()
     local payload = assert(w.ns.DecodeProfile((w.ns.ExportProfile({ actionBars = true }))))

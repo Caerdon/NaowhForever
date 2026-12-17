@@ -144,12 +144,12 @@ function Inventory.Count(rec, place, itemID)
     return list and list[itemID] or 0
 end
 
-function Inventory.Forget(name)
+function Inventory.Forget(realmKey, name)
     local me = Inventory.Mine()
     if not me then return end
     local chars = Inventory.Chars()
     for key, rec in pairs(chars) do
-        if rec ~= me and rec.name == name and rec.realm == me.realm and rec.faction == me.faction then
+        if rec ~= me and rec.name == name and rec.realm and rec.realm .. REALM_JOIN .. (rec.faction or "") == realmKey then
             chars[key] = nil
         end
     end
@@ -187,10 +187,12 @@ local function ScanBags()
     Seen(rec, "bags")
 end
 
-local function ScanBank()
-    local rec = Inventory.Mine()
-    if not rec then return end
-    local all, bound, novalue = Emptied(rec.counts, "bank"), Emptied(rec.bound, "bank"), Emptied(rec.novalue, "bank")
+local all, bound, novalue = {}, {}, {}
+
+local function ReadBank()
+    wipe(all)
+    wipe(bound)
+    wipe(novalue)
     for bag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_9 do
         for slot = 1, GetContainerNumSlots(bag) do
             local info = GetContainerItemInfo(bag, slot)
@@ -202,15 +204,24 @@ local function ScanBank()
             end
         end
     end
+end
+
+local function PublishBank()
+    pending = false
+    local rec = Inventory.Mine()
+    if not rec then return end
+    rec.counts.bank, all = all, rec.counts.bank or {}
+    rec.bound.bank, bound = bound, rec.bound.bank or {}
+    rec.novalue.bank, novalue = novalue, rec.novalue.bank or {}
     Seen(rec, "bank")
 end
 
 local function Later()
-    pending = false
-    if bankOpen then ScanBank() end
+    if pending and bankOpen then PublishBank() end
 end
 
 local function BankChanged()
+    ReadBank()
     if pending then return end
     pending = true
     C_Timer.After(0, Later)
@@ -220,12 +231,14 @@ local function OnEvent(_, event)
     if event == "BANKFRAME_OPENED" then
         bankOpen = true
         for _, name in ipairs(BANK_CHANGES) do events:RegisterEvent(name) end
-        ScanBank()
+        ReadBank()
+        PublishBank()
     elseif event == "BANKFRAME_CLOSED" then
         if not bankOpen then return end
         bankOpen = false
         for _, name in ipairs(BANK_CHANGES) do events:UnregisterEvent(name) end
         if wanted.bags then events:RegisterEvent("BAG_UPDATE_DELAYED") end
+        if pending then return PublishBank() end
         local rec = Inventory.Mine()
         if rec then Seen(rec, "bank") end
     elseif event == "BAG_UPDATE_DELAYED" then
@@ -244,7 +257,7 @@ local function Apply()
         end
     end
     if events then events:UnregisterAllEvents() end
-    if not wanted.bank then bankOpen = false end
+    if not wanted.bank then bankOpen, pending = false, false end
     if not next(wanted) then return end
     if not events then
         events = CreateFrame("Frame")

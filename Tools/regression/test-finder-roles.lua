@@ -187,6 +187,7 @@ local ns = { GamepadStandDown = function() return false end, GamepadWhy = NOTHIN
     THEME = { muted = {}, accent = { r = 1, g = 1, b = 1 }, line = { r = 0, g = 0, b = 0 } },
     L = function(key, ...) if select("#", ...) > 0 then return key:format(...) end return key end,
     Font = function() return Region() end,
+    DialogSurface = function() end,
     Solid = function() return Region() end,
     Border = function() return { SetColor = NOTHING } end,
     Tooltip = function(frame, title, body) tips[#tips + 1] = { frame = frame, title = title, body = body } end,

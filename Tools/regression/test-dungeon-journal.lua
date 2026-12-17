@@ -244,6 +244,7 @@ local function fixture(settings, noBis, language)
             state.fonts[#state.fonts + 1] = font
             return font
         end,
+        DialogSurface = function() end,
         Solid = function(parent) return Frame(state, parent) end,
         ThemeAlpha = function() return 1 end,
         -- As ns.Hairline and ns.PixelInset: whole-pixel sizing has no effect on these stubs.

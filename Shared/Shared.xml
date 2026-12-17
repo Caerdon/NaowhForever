@@ -51,6 +51,7 @@
     <Script file="UI\OpenMap.lua"/>
     <Script file="View\View.lua"/>
     <Script file="View\Kinds.lua"/>
+    <Script file="View\Report.lua"/>
     <Script file="Settings\Settings.lua"/>
     <Script file="Settings\Ellesmere.lua"/>
     <Script file="Settings\Style.lua"/>

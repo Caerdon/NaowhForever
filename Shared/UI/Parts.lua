@@ -22,6 +22,62 @@ local FLAT_BLEND = "BLEND"
 local PUSHED_LAYER, PUSHED_SUBLEVEL = "ARTWORK", 1
 local LOGO_FILL, LOGO_INSET = 0.9, 4
 
+local GOLD = { r = 0.96, g = 0.78, b = 0.51 }
+local MINT = { r = 0.4, g = 0.89, b = 0.78 }
+local ICON_COLORS = { trophy = GOLD, shield = GOLD, coins = GOLD, hammer = GOLD,
+    compass = MINT, map = MINT, group = MINT, spark = MINT }
+
+function Parts.IconColor(icon)
+    return ICON_COLORS[icon] or T.accentSoft
+end
+
+function Parts.Tint(texture, c, left, right)
+    if CreateColor then
+        texture:SetColorTexture(1, 1, 1, 1)
+        texture:SetGradient("HORIZONTAL", CreateColor(c.r, c.g, c.b, left), CreateColor(c.r, c.g, c.b, right))
+    else
+        texture:SetColorTexture(c.r, c.g, c.b, (left + right) / 2)
+    end
+end
+
+function Parts.Band(parent, height, color, strength)
+    local band = parent:CreateTexture(nil, "BACKGROUND", nil, 1)
+    band:SetPoint("TOPLEFT")
+    band:SetPoint("TOPRIGHT")
+    if height then band:SetHeight(height) else band:SetPoint("BOTTOMLEFT") end
+    Parts.Tint(band, color or T.accent, strength or 0.16, 0)
+    return band
+end
+
+local function ShowHover(self)
+    self.hover:Show()
+    if self.fade then self.fade:Play() end
+end
+
+local function HideHover(self)
+    if self.fade then self.fade:Stop() end
+    self.hover:Hide()
+end
+
+function Parts.HoverFade(button)
+    local glow = ns.Solid(button, "BORDER", T.accent, 0.13)
+    glow:SetAllPoints()
+    glow:Hide()
+    button.hover = glow
+    local group = glow.CreateAnimationGroup and glow:CreateAnimationGroup()
+    if group then
+        local alpha = group:CreateAnimation("Alpha")
+        alpha:SetFromAlpha(0)
+        alpha:SetToAlpha(1)
+        alpha:SetDuration(0.12)
+        alpha:SetSmoothing("OUT")
+        button.fade = group
+    end
+    button:HookScript("OnEnter", ShowHover)
+    button:HookScript("OnLeave", HideHover)
+    button:HookScript("OnHide", HideHover)
+end
+
 local function Tip(owner, anchor, x, y)
     if ns.MenuOpen() then return false end
     GameTooltip:SetOwner(owner, anchor, x, y)

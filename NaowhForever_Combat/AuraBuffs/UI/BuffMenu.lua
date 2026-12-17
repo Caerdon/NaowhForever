@@ -59,7 +59,7 @@ local function Build()
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
     popup:SetScript("OnLeave", Menu.Leave)
-    ns.Solid(popup, "BACKGROUND", ns.THEME.bg, 1):SetAllPoints()
+    ns.DialogSurface(popup, ns.THEME.bg, 1)
     ns.Border(popup)
     popup.buttons = {}
 end

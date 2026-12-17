@@ -82,6 +82,7 @@ function A.ListMenu(owner)
             root:CreateRadio(values[id], function() return id == active end, function() ns.SelectBisList(id) end)
         end
         root:CreateDivider()
+        root:CreateButton(ns.L("Upgrade Planner"), ns.OpenUpgradePlanner)
         root:CreateButton(TEXT_MENU_NEW, A.New)
         root:CreateButton(TEXT_MENU_RENAME, A.Rename)
         root:CreateButton(TEXT_MENU_DELETE, A.Delete)

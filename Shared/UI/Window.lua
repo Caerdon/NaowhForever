@@ -150,7 +150,7 @@ function Parts.WindowEdge(window, body)
 end
 
 local function HeaderRule(window)
-    local rule = ns.Solid(window, "ARTWORK", BORDER_RGB, 1)
+    local rule = ns.Solid(window, "ARTWORK", ns.foreverSkin and BORDER_RGB or T.line, 1)
     rule:SetPoint("TOPLEFT", 0, -HEADER)
     rule:SetPoint("TOPRIGHT", 0, -HEADER)
     ns.Hairline(rule, "h")
@@ -259,6 +259,8 @@ function Parts.Window(width, height, positionKey, spot)
         Parts.ForeverFrame(window)
     else
         window.edge = Parts.WindowEdge(window, window.backdrop.gradient)
+        window.backdrop.band = Parts.Band(window, HEADER, T.accent, 0.2)
+        window.edge:Round(window.backdrop.band)
     end
     window:SetScript("OnKeyDown", ns.UI.CloseOnEscape)
     window:SetScript("OnShow", OnShow)
@@ -319,9 +321,27 @@ local function ForeverTitleBar(window, close, middle)
     close:Hide()
 end
 
+local function PageIcon(page)
+    local options = ns.Options
+    if not page or not options or not options.PAGES then return end
+    local entry = options.PAGES[page]
+    local owner = entry and (entry.module or entry.category)
+    if owner then return owner.navIcon end
+    for _, mod in ipairs(options.MODULES) do
+        if mod.name == page then return mod.navIcon end
+    end
+end
+
 function Parts.TitleBar(window, title, subtitle, page, closeSize, closeText)
     local middle = -HEADER / 2
     window.logo = Logo(window, page, middle)
+    local icon = not ns.foreverSkin and PageIcon(page)
+    if icon then
+        local color = Parts.IconColor(icon)
+        window.logo.icon:SetTexture(ns.MEDIA .. "Navigation\\" .. icon .. ".tga")
+        window.logo.icon:SetVertexColor(color.r, color.g, color.b, 1)
+        if window.backdrop.band then Parts.Tint(window.backdrop.band, color, 0.2, 0) end
+    end
     window.title = ns.Font(window, TITLE_SIZE, nil, ns.foreverSkin and T.accent or T.fg, true)
     window.title:SetPoint("TOPLEFT", window.logo, "TOPRIGHT", TITLE_GAP, TITLE_RISE)
     window.title:SetText(ns.L(title))

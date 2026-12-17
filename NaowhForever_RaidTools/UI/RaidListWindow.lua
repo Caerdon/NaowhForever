@@ -48,7 +48,7 @@ local TEXT_NOT_FOUND = "Couldn't find an item \"%s\". Type its item ID, or carry
 local TEXT_OFF = "Turn on the Raid List in Raid Tools first."
 
 local window, rows, input, empty, picker
-local requested = {}
+local requested, queued = {}, false
 
 local function Name(entry)
     if entry.name then return entry.name end
@@ -221,6 +221,9 @@ local function ListMenu()
             root:CreateRadio(list.name, function() return i == current end, function() RaidList.Pick(i) end)
         end
         root:CreateDivider()
+        root:CreateButton(ns.L("Raid Ready"), function() ns.OpenRaidReady(false) end)
+        root:CreateButton(ns.L("Smart Shopping"), function() ns.OpenRaidReady(true) end)
+        root:CreateDivider()
         root:CreateButton(TEXT_NEW, NewList)
         root:CreateButton(TEXT_RENAME, RenameList)
         root:CreateButton(TEXT_DELETE, DeleteList):SetEnabled(#lists > 1)
@@ -234,6 +237,21 @@ local function PickerEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(TEXT_LIST_HELP, T.fg.r, T.fg.g, T.fg.b, true)
     GameTooltip:Show()
+end
+
+local function DeferredRefresh()
+    queued = false
+    Refresh()
+end
+
+local function Changed(_, event, id, success)
+    if event == "GET_ITEM_INFO_RECEIVED" then
+        if not success or not requested[id] then return end
+        requested[id] = nil
+    end
+    if queued then return end
+    queued = true
+    C_Timer.After(0, DeferredRefresh)
 end
 
 local function OnShow(self)
@@ -255,7 +273,7 @@ local function Build()
     window:SetScript("OnMouseUp", AddFromCursor)
     window:HookScript("OnShow", OnShow)
     window:HookScript("OnHide", OnHide)
-    window:SetScript("OnEvent", Refresh)
+    window:SetScript("OnEvent", Changed)
 
     picker = ns.Button(window, "", WIDTH, INPUT_H, ListMenu)
     picker:SetPoint("TOPLEFT", INSET, -(HEADER + PAD))
@@ -287,9 +305,8 @@ function RaidList.Show()
     if not RaidList.On() then return RT.Print(TEXT_OFF) end
     if not window then Build() end
     window:SetScale(ns.UIScale())
-    window:Show()
+    if window:IsShown() then Refresh() else window:Show() end
     window.backdrop:Paint(1)
-    Refresh()
 end
 
 function RaidList.Export()
@@ -317,5 +334,8 @@ local function OnSet(key)
     if key == "raidListStored" then Refresh() end
 end
 
+ns.OnApply(function()
+    if window and not RaidList.On() then window:Hide() else Refresh() end
+end)
 RT.Listen("RaidListChanged", Refresh)
 hooksecurefunc(S, "Set", OnSet)

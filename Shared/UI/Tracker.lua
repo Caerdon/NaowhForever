@@ -320,7 +320,7 @@ end
 function Parts.RowBands(row, dividerLeft)
     row.stripe = ns.Solid(row, "BACKGROUND", T.fg, St.STRIPE)
     row.stripe:SetAllPoints()
-    row.hover = ns.Solid(row, "BACKGROUND", T.fg, St.ROW_HOVER)
+    row.hover = ns.Solid(row, "BACKGROUND", ns.foreverSkin and T.fg or T.accentSoft, St.ROW_HOVER)
     row.hover:SetAllPoints()
     row.hover:Hide()
     row.divider = ns.Solid(row, "BORDER", T.line, St.ROW_DIVIDER)

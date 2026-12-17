@@ -211,6 +211,7 @@ function RaidList.Add(id, need)
             return RT.Fire("RaidListChanged")
         end
     end
+    if #list >= MAX_ENTRIES then return RT.Print(ns.L("Raid List is full. Remove an item first.")) end
     list[#list + 1] = { item = id, need = need }
     RT.Fire("RaidListChanged")
 end
@@ -245,9 +246,13 @@ local function ReadEntry(data)
     local entry = { need = RaidList.ReadNeed(data.need), name = ns.Shared.Decode.Text(data.name, NAME_MAX) }
     if entry.name == "" then entry.name = nil end
     if type(data.items) == "table" then
-        local items = {}
+        local items, seen = {}, {}
         for i = 1, math.min(#data.items, MAX_ITEMS) do
-            if ValidID(data.items[i]) then items[#items + 1] = data.items[i] end
+            local id = data.items[i]
+            if ValidID(id) and not seen[id] then
+                items[#items + 1] = id
+                seen[id] = true
+            end
         end
         if not (items[1] and entry.name) then return end
         entry.items = items

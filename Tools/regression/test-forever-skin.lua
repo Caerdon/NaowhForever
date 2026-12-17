@@ -381,8 +381,8 @@ do
     check("Naowh: an empty list hides old buttons", not a.shown and not b.shown)
     local backdrop = Parts.Backdrop(New("Frame"))
     backdrop:Paint(0.6)
-    check("Naowh: the window surface is flat at its chosen opacity", backdrop.top.r == ns.THEME.bg.r
-        and backdrop.top.g == backdrop.bottom.g and backdrop.top.b == backdrop.bottom.b
+    check("Naowh: the surface fades from panel to background at the chosen opacity", backdrop.top.r == ns.THEME.panel.r
+        and backdrop.top.g == ns.THEME.panel.g and backdrop.bottom.b == ns.THEME.bg.b
         and backdrop.top.a == 0.6 and backdrop.bottom.a == 0.6)
 end
 
@@ -402,6 +402,40 @@ do
     check("preview: it neither drags nor closes", chrome.strip == nil and chrome.close.mouse == false)
     local window = Parts.Window(400, 300, "test")
     check("Naowh: a real window still gets no rock", window.backdrop.pattern == nil)
+    window.backdrop:Paint(0.5)
+    check("Naowh: title tint follows window opacity", window.backdrop.band.alpha == 0.5)
+end
+
+do
+    local ns = Load({}, ALL, nil, WINDOW)
+    local parts = ns.Shared.Parts
+    for _, mod in ipairs(ns.Options.MODULES) do
+        local window = parts.Window(600, 360, "test")
+        parts.TitleBar(window, mod.name, "", mod.name)
+        check(mod.name .. " uses its navigation icon and keeps its settings destination",
+            window.logo.icon.texture == ns.MEDIA .. "Navigation\\" .. mod.navIcon .. ".tga" and window.logo.page == mod.name)
+    end
+end
+
+do
+    local ns = Load({}, ALL)
+    local dimmer, dialog = ns.MakeModal(380, 140, "testDialog")
+    local fill = Find(dialog.children, function(region) return region.gradient end)
+    local rail = Find(dialog.children, function(region) return region.h == 2 and region.color end)
+    check("a modal has a tinted top and the theme accent", fill and fill.gradient[1].r == ns.THEME.panel.r
+        and fill.gradient[2].b ~= fill.gradient[1].b and rail and rail.color[2] == ns.THEME.accent.g)
+    local count = #dialog.children
+    local again, resized = ns.MakeModal(460, 230, "testDialog")
+    check("a reused popup keeps one set of decorations", dimmer == again and dialog == resized
+        and resized.h == 230 and #dialog.children == count)
+    local popup = New("Frame")
+    ns.DialogSurface(popup, ns.THEME.bg, 0.7)
+    check("popup opacity is preserved", popup.children[1].gradient[2].a == 0.7)
+    ns.foreverSkin = true
+    local legacy = New("Frame")
+    ns.DialogSurface(legacy, ns.THEME.bg, 0.7)
+    check("Forever keeps its original fill", #legacy.children == 1 and not legacy.children[1].gradient
+        and legacy.children[1].color[4] == 0.7)
 end
 
 -- Classic+ is retired: a player who had it gets Forever's frame.

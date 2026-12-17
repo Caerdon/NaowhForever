@@ -323,12 +323,17 @@ function B.Headline()
     return n == 1 and ns.L("1 paladin in your group") or (ns.L("%d paladins in your group")):format(n)
 end
 
-function B.Detail()
-    if not B.IsPaladin() then return ns.L("The group's paladins and the blessing each gives every class.") end
+function B.Progress()
     local planned, classes = 0, B.Store().classes
     for _, class in ipairs(B.CLASSES) do
         if classes[class] then planned = planned + 1 end
     end
-    return ("Your blessings: %d of %d classes planned%s"):format(planned, #B.CLASSES,
+    return planned, #B.CLASSES
+end
+
+function B.Detail()
+    if not B.IsPaladin() then return ns.L("The group's paladins and the blessing each gives every class.") end
+    local planned, total = B.Progress()
+    return ("Your blessings: %d of %d classes planned%s"):format(planned, total,
         B.HasPreset() and ns.L(", preset saved") or "")
 end

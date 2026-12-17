@@ -479,6 +479,8 @@ local function SellsScrap(values)
 end
 
 local ACTING = {
+    { module = "qol", key = "whisperInvite", label = "Whisper Invite" },
+    { module = "qol", key = "declineRequests", label = "Decline Requests" },
     { module = "qol", key = "questAccept", label = "Accept Quests" },
     { module = "qol", key = "questTurnIn", label = "Hand In Quests" },
     { module = "qol", key = "questShare", label = "Share Quests With Group" },
@@ -683,10 +685,22 @@ local function BarSetTaken(sets, name)
     return false
 end
 
+local function SameBarData(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for key, value in pairs(a) do
+        if not SameBarData(value, b[key]) then return false end
+    end
+    for key in pairs(b) do
+        if a[key] == nil then return false end
+    end
+    return true
+end
+
 local function FindBarSet(sets, set)
     if not set.saved then return nil end
     for key, mine in pairs(sets) do
-        if type(mine) == "table" and mine.saved == set.saved and mine.by == set.by then return key end
+        if type(mine) == "table" and mine.saved == set.saved and mine.by == set.by
+            and SameBarData(CleanBarSet(mine), set) then return key end
     end
     return nil
 end

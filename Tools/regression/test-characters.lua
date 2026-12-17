@@ -26,7 +26,7 @@ local S = { Get = function(k) return values[k] end,
 
 local account = {}
 local applies = {}
-local ns = { QoLSettings = S, AccountSettings = function() return account end,
+local ns = { L = function(text) return text end, QoLSettings = S, AccountSettings = function() return account end,
     RealmName = function() return "Realm" end, OnApply = function(fn) applies[#applies + 1] = fn end,
     Shared = {} }
 function ns.Shared.CharacterData(key, create)
@@ -94,6 +94,8 @@ local chunk = assert(loadstring(source, "Characters"))
 setfenv(chunk, env)
 chunk()
 local C = ns.Characters
+local updates = 0
+C.homeChanged = function() updates = updates + 1 end
 
 for _, fn in ipairs(applies) do fn() end
 check("nothing is made or listened to while off", #frames == 0)
@@ -127,6 +129,7 @@ events.scripts.OnEvent(events, "PLAYER_MONEY")
 events.scripts.OnEvent(events, "PLAYER_MONEY")
 check("a burst of events is one reading", #timers == 3)
 timers[3]()
+check("money and bag changes do not trigger extra Home scans", updates == 1)
 check("only what changed is read", me.money == 5 and me.seen == clock - 100)
 
 clock = clock + 50
@@ -148,17 +151,41 @@ check("no rested at the top level", C.Rested(me, clock) == nil)
 account.characters["Alt-2"] = { name = "Alt", realm = "Realm", faction = "Alliance", level = 40 }
 account.characters["Far-3"] = { name = "Far", realm = "Other", faction = "Horde", level = 60 }
 account.characters["Old-4"] = { realm = "Realm" }
+env.GetNumSavedInstances = function() return 2 end
+env.GetSavedInstanceInfo = function(i) return "Test", 123, 1800, 1, i == 1, false, nil, nil, nil, nil, 6, 2 end
+events.scripts.OnEvent(events, "UPDATE_INSTANCE_INFO")
+check("only active lockouts are saved", #me.locks == 1 and me.locks[1].expires == clock + 1800)
+check("equipped high water mark", me.bestEquipped == 29)
+local function noop() end
+local notes, requested, hidden = {}, false, false
+env.RequestRaidInfo = function() requested = true end
+ns.Shared.Parts = { Coins = tostring }
+ns.Shared.View = { Report = function(_, _, _, _, draw)
+    local view = { Clear = noop, Section = noop, Space = noop, Fit = noop,
+        Note = function(_, text) notes[#notes + 1] = text end }
+    return { Present = function() draw(view) end, Hide = function() hidden = true end, Update = noop }
+end }
+setfenv(assert(loadfile("NaowhForever_QoL/Loot/AltDashboard.lua")), env)()
+ns.OpenAltDashboard()
+check("opening requests lockouts and shows saved progress", requested and table.concat(notes):find("Test 2/6", 1, true))
+local data = C.Dashboard(C.List(), clock, "Realm", 5)
+check("realm gold and lockouts", data.gold == 5 and data.locks == 1 and #data.rows == 2 and data.unknown == 1)
+check("next reset and profession timers", data.rows[1].char == me and data.ready == 0)
+data = C.Dashboard(C.List(), clock + 4000, nil, 6)
+check("expired lockouts and ready cooldowns", data.locks == 0 and data.ready == 1 and data.rows[1].char == me)
 local list = C.List()
 check("by realm, then level", #list == 3 and list[1].name == "Far" and list[2].name == "Alt"
     and list[3].name == "You Surname")
 
+local previous = updates
 C.Forget("Realm-Alliance", "Alt")
 check("forgotten from the Mail & Alts list by realm and faction", account.characters["Alt-2"] == nil
     and account.characters["Far-3"] ~= nil)
 C.ForgetGUID("Far-3")
+check("both ways to forget a character refresh Home", updates == previous + 2)
 check("forgotten from its own window", account.characters["Far-3"] == nil)
 
 S.Set("characters", false)
-check("off: it stops listening", next(events.events) == nil)
+check("off: it stops listening and closes the dashboard", next(events.events) == nil and hidden)
 
 print("PASS characters: " .. checks .. " checks")

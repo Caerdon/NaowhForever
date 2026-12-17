@@ -112,9 +112,9 @@ local function SaveMail()
 end
 
 local function Later()
+    if not pending then return end
     pending = false
     SaveBags()
-    SaveBank()
 end
 
 local function Soon()
@@ -125,6 +125,7 @@ end
 
 local function OnEvent(_, event)
     if event == "BAG_UPDATE_DELAYED" then
+        SaveBank()
         Soon()
     elseif event == "PLAYER_MONEY" then
         SaveMoney()
@@ -168,6 +169,7 @@ end
 
 function Saved.Apply(on)
     if not on then
+        pending, bankOpen = false, false
         if events then events:UnregisterAllEvents() end
         return
     end
