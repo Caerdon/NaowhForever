@@ -1139,10 +1139,10 @@ do
     events.script(events, "PLAYER_UPDATE_RESTING")
     Check(shown == 3, "and again on the next arrival")
     env.NaowhForever.L = function(text) return text end
-    for id = 90001, 90040 do List.Add(id, 1) end
-    Check(#List.Entries() == 30, "the list never adds invisible rows beyond its export limit")
+    for id = 90001, 90101 do List.Add(id, 1) end
+    Check(#List.Entries() == 100, "the scrollable list stops at its sharing limit")
     List.Add(90001, 5)
-    Check(#List.Entries() == 30 and List.Entries()[count + 1].need == 5, "existing lines still update at the limit")
+    Check(#List.Entries() == 100 and List.Entries()[count + 1].need == 5, "existing lines still update at the limit")
     S.Set("raidListOpen", "time")
     Check(S.Get("raidListOpen") == "raid" and events.events.GROUP_ROSTER_UPDATE and shown == 3,
         "a saved day-and-time choice goes back to joining a raid")
@@ -1227,6 +1227,11 @@ do
         "each list keeps its own lines, found by name in any case")
     List.Rename(1, "Full Consume")
     Check(saved.lists[1].name == "Full Consume" and select(2, List.Lists()) == 1, "the picked list can be renamed")
+    local long = {}
+    for i = 1, 40 do long[i] = { item = i, need = 2 } end
+    vault[#vault + 1] = { v = 1, name = "Long", entries = long }
+    entries = List.Decode("!NFRL1!S" .. #vault)
+    Check(#entries == 40 and entries[40].item == 40, "a long list is read whole")
     vault[#vault + 1] = { v = 1, name = "Tank Night", entries = { { item = 9 } } }
     entries, name = List.Decode("!NFRL1!S" .. #vault)
     Check(name == "Tank Night" and List.Store(name, entries) and #saved.lists == 3 and saved.current == 3
