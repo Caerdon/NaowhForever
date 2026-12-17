@@ -169,7 +169,8 @@ local function Buy(index)
         if CostOf(1) > GetMoney() then return Note(entry, TEXT_NO_MONEY) end
         if count == 1 then return BuySome(entry.itemID, 1, 1) end
         local itemID = entry.itemID
-        local want = math.min(count, Market.Plan.Wanted(itemID) or 0)
+        local raid = ns.RaidShoppingWanted and ns.RaidShoppingWanted(itemID)
+        local want = math.min(count, raid or Market.Plan.Wanted(itemID) or 0)
         local dimmer = ns.PromptText(TEXT_BUY_MANY:format(count), tostring(math.max(1, want)), QUANTITY_LETTERS,
             function(text) BuySome(itemID, count, text) end, TEXT_BUY, true,
             function(text) return BuyTotal(count, text) end)

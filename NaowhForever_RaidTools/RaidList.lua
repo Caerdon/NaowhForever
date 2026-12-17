@@ -73,18 +73,77 @@ function RaidList.On()
     return RT.On() and S.Get("raidList") == true
 end
 
-local function Role(class, tree)
-    if (tree and TANK_TREE[class] == tree) or UnitGroupRolesAssigned("player") == "TANK" then return "tank" end
+local function Role(class, tree, manual)
+    if (tree and TANK_TREE[class] == tree) or (not manual and UnitGroupRolesAssigned("player") == "TANK") then return "tank" end
     if tree and HEALER_TREE[class] and HEALER_TREE[class][tree] then return "healer" end
     if CASTER_CLASS[class] or (tree and CASTER_TREE[class] == tree) then return "caster" end
     if AGILITY_CLASS[class] then return "agility" end
     return "strength"
 end
 
-local function Preset()
+-- Only recognize complete preset groups. Custom lists keep their original alternatives.
+local groups, itemGroups = {}, {}
+for key, line in pairs(LINES) do
+    if line.items then
+        groups[line.name] = key
+        for _, id in ipairs(line.items) do itemGroups[id] = key end
+    end
+end
+
+function RaidList.ItemGroup(id) return itemGroups[id] end
+
+local presetRoles = {}
+for role, keys in pairs(BY_ROLE) do
+    for _, key in ipairs(keys) do
+        presetRoles[key] = presetRoles[key] or {}
+        presetRoles[key][role] = true
+    end
+end
+
+function RaidList.OffRole(key, role)
+    return presetRoles[key] and not presetRoles[key][role]
+end
+
+local priorities = {
+    food = { strength = { 20452, 13934 }, agility = { 13928, 13934 }, tank = { 21023, 20452 },
+        caster = { 18254, 13931 }, healer = { 13931, 18254 } },
+    flask = { tank = { 13510 }, healer = { 13511 }, caster = { 13512 },
+        strength = { 13510 }, agility = { 13510 } },
+}
+
+function RaidList.Group(entry)
+    local key = entry.items and groups[entry.name]
+    if not key then return end
+    local ids = LINES[key].items
+    if #ids ~= #entry.items then return end
+    for i, id in ipairs(ids) do if entry.items[i] ~= id then return end end
+    return key
+end
+
+local blunt = { [4] = true, [5] = true, [10] = true, [13] = true }
+local weight = { [12643] = true, [7965] = true, [3241] = true, [3240] = true, [3239] = true }
+
+function RaidList.Priority(key, profile, id, request)
+    if key == "stones" and profile.sub and blunt[profile.sub] ~= weight[id] then return end
+    local _, _, _, tier, required = C_Item.GetItemInfo(id)
+    if not required then
+        if request then request(id) end
+        return
+    end
+    if required > profile.level then return end
+    local preferred = priorities[key] and priorities[key][profile.role]
+    if preferred then
+        for rank, item in ipairs(preferred) do
+            if id == item then return 1000000 - rank end
+        end
+    end
+    return required * 1000 + (tier or 0)
+end
+
+local function Preset(profile)
     local _, class = UnitClass("player")
-    local tree = RT.TalentTree()
-    local role = Role(class, tree)
+    local tree = profile and (profile.tree or profile.detected) or RT.TalentTree()
+    local role = profile and profile.role or Role(class, tree)
     local keys = {}
     for _, key in ipairs(COMMON) do keys[#keys + 1] = key end
     for _, key in ipairs(BY_ROLE[role]) do
@@ -115,6 +174,57 @@ local function Char(save)
         char.lists, char.current, char.entries = { { name = FIRST_LIST, entries = char.entries } }, 1, nil
     end
     return char
+end
+
+local trees = {
+    WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
+    HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
+    PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
+    MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
+    DRUID = { "Balance", "Feral Combat", "Restoration" },
+}
+RaidList.roles = { tank = "Tank", healer = "Healer", caster = "Caster", strength = "Strength DPS", agility = "Agility DPS" }
+RaidList.modes = { "Best Performance", "Balanced", "Budget" }
+
+function RaidList.DetectedRole()
+    local _, class = UnitClass("player")
+    return Role(class, RT.TalentTree())
+end
+
+function RaidList.TargetRaid()
+    local char = Char()
+    if char.targetRaid then
+        for _, raid in ipairs(RT.Raids) do
+            if raid.name == char.targetRaid then return raid.name end
+        end
+        -- Older versions offered unavailable attunements as raid targets.
+        char.targetRaid = nil
+    end
+end
+
+function RaidList.SetTargetRaid(name)
+    Char(true).targetRaid = name
+    if ns.Planning and ns.Planning.RefreshReadiness then ns.Planning.RefreshReadiness() end
+end
+
+function RaidList.SetShopping(key, value)
+    local char = Char(true)
+    if key == "mode" then char.shopMode = value
+    elseif key == "tree" then char.shopTree, char.shopRole = value, nil
+    elseif key == "role" then char.shopRole = value end
+end
+
+function RaidList.Profile()
+    local _, class = UnitClass("player")
+    local main = GetInventoryItemID("player", 16)
+    local sub = main and select(7, C_Item.GetItemInfoInstant(main))
+    local char, detected = Char(), RT.TalentTree()
+    local names = trees[class] or {}
+    local tree = names[char.shopTree] and char.shopTree
+    local role = RaidList.roles[char.shopRole] and char.shopRole
+    return { level = UnitLevel("player"), role = role or Role(class, tree or detected, tree), sub = sub,
+        mode = RaidList.modes[char.shopMode] and char.shopMode or 2, detected = detected,
+        autoRole = Role(class, detected), names = names, tree = tree, override = role }
 end
 
 local function Current(save)
@@ -181,6 +291,89 @@ end
 
 function RaidList.Need(entry)
     return entry.need or 1
+end
+
+-- Only change recognized role groups. Explicit items and custom groups belong to the user.
+local schoolKeys = {}
+for _, schools in pairs(SCHOOL) do
+    for _, key in pairs(schools) do schoolKeys[key] = true end
+end
+
+local function Family(key)
+    if key:find("Scroll$") then return "scroll" end
+    if key == "stones" or key == "wizardOil" or key == "manaOil" then return "weapon" end
+    if schoolKeys[key] then return "school" end
+    return "elixir"
+end
+
+local function Clone(entry, need)
+    local copy = { name = entry.name, item = entry.item, need = need or entry.need }
+    if entry.items then
+        copy.items = {}
+        for i, id in ipairs(entry.items) do copy.items[i] = id end
+    end
+    return copy
+end
+
+function RaidList.Optimize(entries, profile, skipped)
+    local desired, order, present = {}, {}, {}
+    for _, entry in ipairs(Preset(profile)) do
+        local key = RaidList.Group(entry)
+        if key and (presetRoles[key] or schoolKeys[key]) then
+            desired[key] = true
+            order[#order + 1] = key
+        end
+    end
+    for _, entry in ipairs(entries) do
+        for _, id in ipairs(RaidList.Items(entry)) do
+            local key = itemGroups[id]
+            if key then present[key] = true end
+        end
+    end
+    local result = { entries = {}, suggested = {}, changes = {}, kept = 0, selected = 0 }
+    local function Take(family)
+        for _, key in ipairs(order) do
+            if not present[key] and (not family or Family(key) == family) then
+                present[key] = true
+                return LINES[key]
+            end
+        end
+    end
+    local function Change(old, new)
+        local index = #result.changes + 1
+        local accepted = not (skipped and skipped[index])
+        result.changes[index] = { old = old, new = new, accepted = accepted, index = index }
+        if new then result.suggested[#result.suggested + 1] = new end
+        if accepted then
+            result.selected = result.selected + 1
+            if new then result.entries[#result.entries + 1] = new end
+        elseif old then
+            result.entries[#result.entries + 1] = Clone(old)
+        end
+    end
+    for _, entry in ipairs(entries) do
+        local key = RaidList.Group(entry)
+        if key and (presetRoles[key] or schoolKeys[key]) and not desired[key] then
+            local replacement = Take(Family(key))
+            Change(entry, replacement and Clone(replacement, entry.need))
+        else
+            local copy = Clone(entry)
+            result.entries[#result.entries + 1] = copy
+            result.suggested[#result.suggested + 1] = copy
+            result.kept = result.kept + 1
+        end
+    end
+    local extra = Take()
+    while extra do
+        Change(nil, Clone(extra))
+        extra = Take()
+    end
+    result.full = #result.entries > MAX_ENTRIES
+    return result
+end
+
+function RaidList.CanAddList()
+    return #Char().lists < MAX_LISTS
 end
 
 function RaidList.ReadNeed(value)

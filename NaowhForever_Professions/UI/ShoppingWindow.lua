@@ -630,7 +630,7 @@ local function BuildBar(close, dock)
 end
 
 local function Build()
-    window = Parts.Window(WIDTH, HEIGHT, "shoppingListWindow")
+    window = Parts.Window(WIDTH, HEIGHT, "shoppingListWindow", nil, true)
     window.backdrop:Card(CARD_INSET, HEADER + CARD_INSET, CARD_INSET, FOOTER + CARD_INSET)
     if S.Get("shoppingListDock") then
         BuildBar(Parts.TitleBar(window, TEXT_TITLE, TEXT_SUBTITLE, PAGE, CLOSE, TEXT_CLOSE), true)

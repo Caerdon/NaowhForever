@@ -305,7 +305,7 @@ end
 function ns.OpenLearnable()
     if not Learnable.On() then return end
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
     Refilter()

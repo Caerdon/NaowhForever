@@ -830,7 +830,7 @@ local function ShowWindow(back, backText)
     onClose = back
     window.back:SetShown(back ~= nil)
     if back then Parts.SetLink(window.back, backText or TEXT_BACK) end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     ApplyProfile()
 end

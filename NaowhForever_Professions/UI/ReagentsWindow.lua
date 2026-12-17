@@ -34,7 +34,7 @@ local function OnSearch(text)
 end
 
 local function Build()
-    window = Parts.Window(WIDTH, HEIGHT, "reagentsWindow")
+    window = Parts.Window(WIDTH, HEIGHT, "reagentsWindow", nil, true)
     window.backdrop:Card(CARD_INSET, HEADER + CARD_INSET, CARD_INSET, FOOTER + CARD_INSET)
     Parts.TitleBar(window, TEXT_TITLE, TEXT_SUBTITLE, PAGE)
     Parts.FooterBrand(window, PAGE)

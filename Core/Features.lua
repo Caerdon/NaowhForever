@@ -457,6 +457,12 @@ ns.FEATURES = {
         allLanguages = false,
     },
     account = {
+        smartHome = false,
+        recentWindows = false,
+        smartAlerts = false,
+        lootInsights = false,
+        compactHome = false,
+        reduceMotion = false,
         gameMenuButton = true,
         rxpThemes = false,
         rxpWindow = false,

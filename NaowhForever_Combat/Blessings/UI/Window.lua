@@ -72,7 +72,7 @@ local function StopResize(grip)
 end
 
 local function Build()
-    window = Parts.Window(WIDTH, HEIGHT, WINDOW_KEY)
+    window = Parts.Window(WIDTH, HEIGHT, WINDOW_KEY, nil, true)
     window.backdrop:Card(CARD, HEADER + CARD, CARD, FOOTER + CARD)
     Parts.TitleBar(window, TEXT_TITLE, TEXT_TITLE_TIP, B.PAGE)
     Parts.FooterBrand(window, B.PAGE)

@@ -382,7 +382,7 @@ function ns.OpenDisenchant()
     if not D.Known() then return ns.Print(TEXT_UNKNOWN) end
     if InCombatLockdown() then return ns.Print(TEXT_COMBAT) end
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
 end

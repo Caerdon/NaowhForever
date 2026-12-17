@@ -269,7 +269,7 @@ local function OpenAlt(alt)
         Alts.Search("")
         scroll:SetVerticalScroll(0)
     end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     window.backdrop:Paint(1)
     view:Redraw()

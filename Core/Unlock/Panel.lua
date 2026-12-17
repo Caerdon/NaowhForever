@@ -254,6 +254,7 @@ local function PanelFrame()
     ns.Shared.Parts.Backdrop(f):Paint(St.BACKDROP_ALPHA)
     ns.Border(f, St.BORDER_RGB)
     f:SetMovable(true)
+    if ns.Shared.Parts.ZoomGrip then ns.Shared.Parts.ZoomGrip(f, "hud:Panel") end
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", StartMoving)

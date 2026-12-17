@@ -56,12 +56,12 @@ local function Draw(self)
     local now = time()
     local data = C.Dashboard(C.List(), now, realm, order)
     self:Section(realm or "All realms", #data.rows)
-    local total = ns.L("%s saved gold    %d lockouts    %d crafts ready"):format(
-        Parts.Coins(data.gold), data.locks, data.ready)
-    if data.unknown > 0 then total = total .. ns.L("    %d balances unknown"):format(data.unknown) end
-    self:Note(total)
+    self:Add("metrics", "Recorded wealth", #data.rows > data.unknown and Parts.Coins(data.gold) or ns.L("Unknown"),
+        "Active lockouts", data.locks, "Crafts ready", data.ready)
+    if data.unknown > 0 then self:Note(ns.L("Unknown balances: %d"):format(data.unknown)) end
     self:Note(ns.L("Sorted by %s. Offline values are estimates from your last visit."):format(ns.L(MODES[order or 1])))
     if #data.rows == 0 then self:Note("No snapshots yet. Log into a character with Characters enabled.") end
+    local reset = C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset()
     for _, row in ipairs(data.rows) do
         local c = row.char
         self:Space(10)
@@ -77,9 +77,14 @@ local function Draw(self)
         end
         if #profs > 0 then self:Note(table.concat(profs, "   ")) end
         if #row.crafts > 0 then self:Note(table.concat(row.crafts, "   ")) end
+        local stale = ns.Planning and not ns.Planning.CurrentLocks(c, now, reset)
+        if stale then
+            self:Note("No current lockout snapshot. Log in on this character to update it.")
+        end
         if #row.locks > 0 then self:Note(table.concat(row.locks, "   "))
-        elseif c.locksAt then self:Note("No active lockouts recorded.")
-        else self:Note("Lockouts not recorded yet.") end
+        elseif not stale then
+            self:Note(c.locksAt and "No active lockouts recorded." or "Lockouts not recorded yet.")
+        end
     end
     self:Fit(NONE)
 end
@@ -118,7 +123,7 @@ local function Refresh()
 end
 
 function ns.OpenAltDashboard()
-    if not C.On() then return ns.Print(ns.L("Enable Characters under Quality of Life first.")) end
+    if not C.On() then return ns.Print(ns.L("Turn on Characters under Bags, Loot & Mail > Loot to track professions and reputations.")) end
     if not window then
         window = ns.Shared.View.Report("altDashboard", "Alt Dashboard", "Last recorded on each character",
             "QoL/Loot & Items", Draw, { { "Realm", Realm }, { "Sort", Sort }, { "Refresh", Refresh },

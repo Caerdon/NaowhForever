@@ -166,6 +166,11 @@ local function Finish(top)
     for i = shownButtons + 1, #pool do pool[i]:Hide() end
     for i = shownHeaders + 1, #headers do headers[i]:Hide() end
     content:SetHeight(math.max(1, top))
+    if shownButtons == 0 then
+        local known = guildKey and Saved.Guild(guildKey) or not guildKey and current and current.at and current.at["slots." .. place]
+        empty:SetText(matcher and ns.L("No matches. Clear the search or try another item.")
+            or known and ns.L("This location was empty at the last visit.") or TEXT_NONE)
+    end
     empty:SetShown(shownButtons == 0)
 end
 
@@ -298,11 +303,15 @@ local function Build()
     window:HookScript("OnShow", Draw)
 end
 
-function Alts.Open()
+function Alts.Open(query)
     if not window then Build() end
     current = current or Inventory.Mine()
-    window:SetScale(ns.UIScale() * S.Get("scale"))
+    window:SetScale(ns.UIScale(window) * S.Get("scale"))
     window:Show()
+    if type(query) == "string" then
+        search:SetText(query)
+        if query == "" then search:SetFocus() end
+    end
     Draw()
 end
 

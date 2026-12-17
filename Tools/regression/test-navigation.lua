@@ -181,7 +181,8 @@ for _, path in ipairs(dofile("Tools/regression/toc_files.lua")("^Core/Unlock/.-%
 -- The options window is several files now: its modules and categories, the window, its Home and Settings pages,
 -- commands and launchers.
 local function LoadWindow()
-    for _, name in ipairs({ "Options/Modules", "Options/Categories", "Options/Window", "Options/HomePage",
+    for _, name in ipairs({ "Options/Modules", "Options/Categories", "Options/Window", "Options/Planning",
+        "Options/PlanningReports", "Options/Progression", "Options/Activities", "Options/UniversalSearch", "Options/HomePage",
         "Options/SettingsPage", "Commands", "Options/Launchers" }) do
         Load("Core/" .. name .. ".lua")
     end
@@ -303,6 +304,32 @@ do
     Flush()
     Check(home.tiles[1].detail.text == "3/5 packed" and home.tiles[2].detail.text == "2 upgrades on your BiS list"
         and home.tiles[3].detail.text == "Crafts ready 1    Characters 2", "three real summaries")
+    local first, third = home.tiles[1], home.tiles[3]
+    third.IsMouseOver = function() return true end
+    first.scripts.OnDragStart(first)
+    first.scripts.OnDragStop(first)
+    third.IsMouseOver = nil
+    Flush()
+    Check(home.tiles[3].mod.name == "Raid Ready" and account.homeFavorites[1] == "Upgrade Planner", "drag to reorder tiles")
+    account.homeFavorites = nil
+    UI:RefreshPage(true)
+    Flush()
+    Check(home.tiles[1].fill:IsShown() and math.abs(home.tiles[1].fill:GetWidth() -
+        (home.tiles[1]:GetWidth() - 32) * 0.6) < 0.01 and not home.tiles[2].track:IsShown(), "only raid supplies show packing progress")
+    env.GetInventoryItemDurability = function() return 10, 100 end
+    account.smartHome, account.recentWindows, account.compactHome = true, true, true
+    ns.Planning.Record("Gold Dashboard")
+    ns.Planning.Record("Universal Search")
+    ns.Planning.Record("Gold Dashboard")
+    UI:RefreshPage(true)
+    Flush()
+    Check(home.suggestion.open == "OpenCommandCenter" and home.rows[1]:GetHeight() == 33, "repair suggestion and compact launchers")
+    Check(home.recent[1].mod.name == "Gold Dashboard" and #home.recent == 2, "recent launches are ordered and unique")
+    account.smartHome, account.recentWindows, account.compactHome = nil, nil, nil
+    account.recentLaunches = nil
+    UI:RefreshPage(true)
+    Flush()
+    Check(not home.suggestion:IsShown() and not home.recent[1]:IsShown(), "disabled Home extras are hidden")
     local start = reads
     home.filter:SetText("smart")
     Check(home.rows[1].mod.shop and reads == start, "filtering does not rescan gear or inventory")
@@ -378,8 +405,9 @@ local mainWindow = moduleScroll.parent.parent
 local originalHeight = mainWindow:GetHeight()
 -- Tall enough for every entry, to see the scrollbar go again.
 local TALL_WINDOW = 1000
-mainWindow:SetHeight(822)
+mainWindow:SetHeight(784)
 moduleScroll.scripts.OnSizeChanged(moduleScroll)
+Check(moduleScroll:GetVerticalScrollRange() == 0, "all categories fit at 784px without scrolling")
 local lastModule
 for _, f in ipairs(frames) do
     if f.parent == moduleList and f.points and f.points.TOPLEFT and f:IsShown()
@@ -1168,6 +1196,84 @@ do
     ns.OpenOptionsWindow("Home"); Flush()
     UI.GoToSetting(real.page, real.label, real.card); Flush()
     Check(Text("Bags, Loot & Mail / Loot") and Head("Undermine Real Reminder"), "and its result opens the Loot page at the card")
+end
+
+do
+    env.time = function() return 5000 end
+    env.UnitLevel = function() return 60 end
+    env.GetMoney = function() return 1234 end
+    env.C_CurrencyInfo = { GetCoinTextureString = tostring }
+    env.C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return 500 end }
+    ns.Characters = { On = function() return true end, List = function()
+        return { { name = "Preview", realm = "Realm", money = 1234, ilvl = 50,
+            guid = env.UnitGUID("player"), profs = { { name = "Alchemy", rank = 100, max = 300 } } } }
+    end }
+    ns.OpenAccountAnalytics()
+    Check(Text("Average equipped item level 50.0"), "account analytics runs through the shared report view")
+    ns.OpenCommandCenter()
+    Check(Text("Alchemy    100/300"), "profession progress renders in the character report")
+    ns.OpenGoldDashboard()
+    ns.OpenWeeklyPlanner()
+    ns.OpenDungeonOptimizer()
+    env.BACKPACK_CONTAINER, env.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0, 4
+    env.C_Container = { GetContainerNumSlots = function() return 0 end }
+    ns.OpenUniversalSearch("Interface")
+    Check(Text("Universal Search"), "shared report search opens with settings results")
+end
+
+do
+    local parts = ns.Shared.Parts
+    local win = parts.Window(400, 300, "demoGrid")
+    local scaleHandle = win.resizeGrip
+    local cursor, oldTop = env.GetCursorPosition, env.UIParent.GetTop
+    local x, y = 400, 500
+    env.GetCursorPosition = function() return x, y end
+    env.UIParent.GetTop = function() return 1080 end
+    win.GetNumPoints = function() return 1 end
+    win.GetLeft = function() return 100 end
+    win.GetTop = function() return 900 end
+    win.SetScale = function(self, scale) self.zoom = scale end
+    win.GetScale = function(self) return self.zoom or 1 end
+    win.GetEffectiveScale = win.GetScale
+    scaleHandle.scripts.OnMouseDown(scaleHandle, "LeftButton")
+    x, y = 480, 440
+    scaleHandle.scripts.OnUpdate(scaleHandle)
+    Check(win.zoom == 1.2 and win:GetWidth() == 400 and win.points.TOPLEFT, "fixed grid scales around its top left")
+    scaleHandle.scripts.OnMouseUp(scaleHandle)
+    Check(not scaleHandle.scripts.OnUpdate and account.windowZoom.demoGrid == 1.2, "scale persists and drag ends")
+    local restored = parts.Window(400, 300, "demoGrid")
+    Check(restored.nfZoom == 1.2 and ns.UIScale(restored) == ns.UIScale() * 1.2, "restored zoom respects global scale")
+    scaleHandle.scripts.OnMouseDown(scaleHandle, "RightButton")
+    Check(win.zoom == 1 and not account.windowZoom.demoGrid, "reset restores base scale")
+    scaleHandle.scripts.OnMouseDown(scaleHandle, "LeftButton")
+    scaleHandle.scripts.OnHide(scaleHandle)
+    Check(not scaleHandle.scripts.OnUpdate, "hiding stops scale updates")
+    local _, dialog = ns.MakeModal(330, 200, "gripDemo")
+    local _, reused = ns.MakeModal(330, 200, "gripDemo")
+    Check(dialog.resizeGrip and dialog.resizeGrip == reused.resizeGrip, "modal reuses its grip")
+    env.GetCursorPosition, env.UIParent.GetTop = cursor, oldTop
+    local function Report(key)
+        return ns.Shared.View.Report(key, "Sample", "", "Home", function(view)
+            view:Clear()
+            view:Fit({})
+        end, {}, nil, { width = 686, height = 610 })
+    end
+    local report = Report("resizeDemo")
+    report:Present()
+    local handle = report.resizeGrip
+    local content
+    for _, f in ipairs(report.children) do if f.kind == "ScrollFrame" then content = f.child end end
+    local before = content:GetWidth()
+    handle.scripts.OnMouseDown(handle, "LeftButton")
+    report:SetSize(806, 460)
+    report.scripts.OnSizeChanged(report, 806, 460)
+    handle.scripts.OnMouseUp(handle)
+    Check(content:GetWidth() == before + 120 and not handle.sizing, "report reflows when wider and shorter")
+    local again = Report("resizeDemo")
+    Check(again:GetWidth() == 806 and again:GetHeight() == 460 and Report("otherDemo"):GetWidth() == 686,
+        "reports restore independent dimensions")
+    handle.scripts.OnMouseDown(handle, "RightButton")
+    Check(report:GetWidth() == 686 and report:GetHeight() == 610 and content:GetWidth() == before, "report resets")
 end
 
 print(cases .. " navigation checks passed")

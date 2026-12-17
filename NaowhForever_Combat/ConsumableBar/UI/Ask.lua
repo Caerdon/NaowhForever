@@ -46,7 +46,7 @@ local function Decline()
 end
 
 local function BuildAsk()
-    ask = Parts.Panel(TEXT_TITLE)
+    ask = Parts.Panel(TEXT_TITLE, nil, nil, "addConsumable")
     ask:SetFrameStrata("DIALOG")
     ask:SetSize(ASK_W, St.PANEL_HEADER + ASK_ICON + St.PANEL_PAD * 2 + BUTTON_H)
     ask.icon = CreateFrame("Button", nil, ask)

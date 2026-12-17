@@ -41,7 +41,7 @@ local NAV_BAR = { w = 10, inset = 1 }
 local SOON = { titleSize = 16, textSize = 12, top = 60, gap = 12, inset = 60, height = 180 }
 local HEAD = { flashSeconds = 1.5, flashAlpha = 0.12, crumbSize = 12, crumbY = 24, titleSize = 24, titleY = 51, titleRoom = 300, subSize = 12, subY = 94,
     tabDrop = 14 }
-local SIDE = { groupSize = 11, groupX = 20, groupY = 10, groupStep = 28, utilityRow = 28, utilityTop = 4,
+local SIDE = { groupSize = 11, groupX = 20, groupY = 6, groupStep = 22, utilityRow = 28, utilityTop = 4,
     utilityRoom = 6, versionSize = 10, versionX = 20, versionY = 10, linksRight = 14, linksY = 8, linkSize = 16,
     linkGap = 10 }
 local TOP = { gap = 18, close = 28, hudW = 140, reloadW = 110, buttonH = 32 }
@@ -276,6 +276,9 @@ local function ShowWrapper(pageWrappers, child, key, filter)
     end
     if not pageWrappers[key] then pageWrappers[key] = NewWrapper(child) end
     local wrapper = pageWrappers[key]
+    if key == FIRST_PAGE and ns.Planning and ns.Planning.recentDirty then
+        wrapper._dirty, ns.Planning.recentDirty = true, nil
+    end
     if wrapper._builtWidth ~= child:GetWidth() then wrapper._dirty = true end
     if wrapper._dirty then BuildWrapper(wrapper, child, key, filter) end
     child:SetHeight(wrapper:GetHeight())

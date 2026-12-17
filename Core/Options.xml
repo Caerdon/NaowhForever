@@ -15,6 +15,11 @@
     <Script file="Options\Modules.lua"/>
     <Script file="Options\Categories.lua"/>
     <Script file="Options\Window.lua"/>
+    <Script file="Options\Planning.lua"/>
+    <Script file="Options\PlanningReports.lua"/>
+    <Script file="Options\Progression.lua"/>
+    <Script file="Options\Activities.lua"/>
+    <Script file="Options\UniversalSearch.lua"/>
     <Script file="Options\HomePage.lua"/>
     <Script file="Options\SettingsPage.lua"/>
     <Script file="Commands.lua"/>

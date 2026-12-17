@@ -454,7 +454,7 @@ end
 function ns.OpenDiscoveryWindow(tab)
     if tab then filter = tab end
     if not window then Build() end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     Paint()
     ShowFilter(true)

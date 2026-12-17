@@ -162,6 +162,7 @@ env.RequestRaidInfo = function() requested = true end
 ns.Shared.Parts = { Coins = tostring }
 ns.Shared.View = { Report = function(_, _, _, _, draw)
     local view = { Clear = noop, Section = noop, Space = noop, Fit = noop,
+        Add = function(_, kind, label, amount) assert(kind == "metrics" and label == "Recorded wealth" and amount == "5") end,
         Note = function(_, text) notes[#notes + 1] = text end }
     return { Present = function() draw(view) end, Hide = function() hidden = true end, Update = noop }
 end }

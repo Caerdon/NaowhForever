@@ -92,7 +92,7 @@ ns.OnApply(RedrawSoon)
 function ns.OpenInstanceTrackerWindow(tab)
     if not window then Build() end
     if tab and BUILD[tab] then shown = tab end
-    window:SetScale(ns.UIScale())
+    window:SetScale(ns.UIScale(window))
     window:Show()
     Redraw()
 end
