@@ -393,6 +393,39 @@ do
     end
 end
 
+do
+    local t = Fixture(0)
+    local env, shop = t.env
+    local run = env.SlashCmdList.NAOWHFOREVER
+    t.ns.OpenRaidReady = function(open) shop = open end
+    t.ns.OpenAltDashboard = function() shop = "alts" end
+    t.ns.OpenUpgradePlanner = function() shop = "upgrades" end
+    run("alts")
+    check("opens the dashboard", shop == "alts")
+    run("upgrades")
+    check("opens the planner", shop == "upgrades")
+    run("ready")
+    check("ready opens the checks", shop == false)
+    run("raidshop")
+    check("raidshop opens shopping", shop == true)
+    env.InCombatLockdown = function() return false end
+    env.Enum = { AddOnProfilerMetric = { RecentAverageTime = 1, PeakTime = 2, CountTimeOver5Ms = 3 } }
+    run("perf")
+    check("missing profiler", Printed(t, "unavailable"))
+    env.C_AddOnProfiler = {
+        GetApplicationMetric = function() return 10 end,
+        GetAddOnMetric = function(_, metric) return metric == 1 and 0.25 or 2 end,
+    }
+    env.C_AddOns = {
+        GetNumAddOns = function() return 3 end, IsAddOnLoaded = function() return true end,
+        GetAddOnInfo = function(i) return ({ "NaowhForever", "Other", "NaowhForever_RaidTools" })[i] end,
+    }
+    env.GetAddOnMemoryUsage = function() return 1024 end
+    env.UpdateAddOnMemoryUsage = function() end
+    run("perf")
+    check("only this suite as a fraction of frame time", Printed(t, "0.500 ms (5.00% of frame), 2.0 MB"))
+end
+
 local toc = Read("NaowhForever.toc")
 local s = Fixture(0)
 for fn in toc:gmatch("## AddonCompartmentFunc%w*: (%S+)") do

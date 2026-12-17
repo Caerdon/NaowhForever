@@ -11,7 +11,8 @@ local MEDIA = ns.MEDIA
 local LINK_ICONS = MEDIA .. "Links\\"
 local NAV_ICONS = MEDIA .. "Navigation\\"
 local BRAND_LOGO = MEDIA .. "BrandLogo.tga"
-local NAV_DOT_TEXTURE = MEDIA .. "circle_mask.tga"
+local CANVAS = { r = 0.114, g = 0.141, b = 0.18 }
+local RAIL = { r = 0.075, g = 0.1, b = 0.13 }
 local SIDEBAR_W, CONTENT_W, WINDOW_W, WINDOW_H = 240, 1000, 1440, 852
 local MIN_WINDOW_H = 620
 local TOP_H, PAGE_HEADER_H = 64, 128
@@ -22,7 +23,6 @@ local SEARCH = { h = 26, top = 10, gap = 4, left = NAV_INSET, right = NAV_INSET 
     columns = { icon = NAV_ICON_X + NAV_ICON_SIZE / 2, text = NAV_LABEL_X } }
 local SCROLL_BAR_GAP = 12
 local NAV_STEP = 30
-local NAV_DOT = 6
 local NAV_COUNT_SIZE = 12
 local NAV_ROW, NAV_OFF_ALPHA = 28, 0.45
 local MISS_ALPHA = 0.3
@@ -160,7 +160,12 @@ local function PaintNavButton(btn, hover)
     local a = (found == false and not active and not hover) and MISS_ALPHA or 1
     btn.label:SetTextColor(c.r, c.g, c.b, a)
     if btn.icon then btn.icon:SetVertexColor(c.r, c.g, c.b, a) end
-    if btn.forever then ns.Shared.Parts.PaintForeverNav(btn, active, hover) end
+    if btn.forever then
+        ns.Shared.Parts.PaintForeverNav(btn, active, hover)
+    elseif not ns.foreverSkin then
+        btn.fill:SetShown(active or hover)
+        btn.fill:SetAlpha(active and 1 or 0.46)
+    end
     btn.count:SetText(found and found > 0 and found or "")
 end
 
@@ -187,8 +192,34 @@ local function PaintNav()
     for _, bar in pairs(tabStrips) do PaintTabs(bar, currentPage, filter) end
 end
 
+local function HeaderIcon(header, x, y)
+    local icon = header:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(32, 32)
+    icon:SetPoint("TOPLEFT", x, -y)
+    header.glyph = icon
+    header.band = ns.Shared.Parts.Band(header)
+end
+
+local function PaintIcon(header, icon)
+    if not header.glyph then return end
+    icon = icon or "window"
+    if header.iconName == icon then return end
+    header.iconName = icon
+    local color = ns.Shared.Parts.IconColor(icon)
+    header.glyph:SetTexture(NAV_ICONS .. icon .. ".tga")
+    header.glyph:SetVertexColor(color.r, color.g, color.b, 1)
+    ns.Shared.Parts.Tint(header.band, color, 0.15, 0)
+end
+
 local function LayoutHeader(page, headerH)
     local cat = page.category
+    local icon = cat and cat.navIcon or page.navIcon
+    if not icon then
+        for _, item in ipairs(SYSTEM_NAV) do
+            if item[1] == page.key then icon = item[2]; break end
+        end
+    end
+    PaintIcon(contentHeader, icon)
     headerTitle:SetText(ns.L(cat and cat.name or page.title))
     breadcrumb:SetText(cat and (ns.L(cat.name) .. " / " .. ns.L(page.name)) or TEXT_BRAND)
     headerSub:SetText(ns.L(cat and cat.subtitle or page.subtitle))
@@ -205,7 +236,11 @@ local function LayoutContent()
     local cat = page.category
     if window.forever then return Forever.Layout(page, cat) end
     local left, top = SIDEBAR_W, TOP_H
-    local headerH = PAGE_HEADER_H + (cat and TAB_H - TAB_TUCK or 0)
+    local home = currentPage == FIRST_PAGE
+    window.homeTitle:SetShown(home)
+    contentHeader:SetShown(not home)
+    tabLine:SetShown(not home)
+    local headerH = home and 0 or PAGE_HEADER_H + (cat and TAB_H - TAB_TUCK or 0)
     LayoutHeader(page, headerH)
     for name, strip in pairs(tabStrips) do strip:SetShown(cat ~= nil and name == cat.name) end
     tabLine:ClearAllPoints()
@@ -556,20 +591,14 @@ local function NavigationButton(parent, label, y, onClick, icon, listed)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetPoint("TOPLEFT", NAV_INSET, y)
     btn:SetPoint("TOPRIGHT", -NAV_INSET, y)
-    btn:SetHeight(NAV_ROW + NAV_BUTTON_EXTRA)
+    btn:SetHeight(ns.foreverSkin and NAV_ROW + NAV_BUTTON_EXTRA or NAV_ROW)
     btn.fill = ns.Solid(btn, "BACKGROUND", T.accent, NAV_FILL_ALPHA)
     btn.fill:SetAllPoints()
     btn.fill:Hide()
     btn.marker = ns.Solid(btn, "ARTWORK", T.accent, 1)
     btn.marker:SetPoint("TOPLEFT"); btn.marker:SetPoint("BOTTOMLEFT"); btn.marker:SetWidth(NAV_MARKER_W)
     btn.marker:Hide()
-    if not ns.foreverSkin then
-        btn.marker:ClearAllPoints()
-        btn.marker:SetTexture(NAV_DOT_TEXTURE, nil, nil, "TRILINEAR")
-        btn.marker:SetVertexColor(T.accent.r, T.accent.g, T.accent.b, 1)
-        btn.marker:SetSize(NAV_DOT, NAV_DOT)
-        btn.marker:SetPoint("LEFT", 0, 0)
-    end
+    if not ns.foreverSkin then ns.Shared.Parts.Tint(btn.fill, T.accent, 0.23, 0.04) end
     if lined then
         ns.Shared.Parts.ForeverNavLine(btn)
     elseif ns.foreverSkin then
@@ -615,7 +644,7 @@ local function WindowFrame()
     if ns.foreverSkin then
         ns.Shared.Parts.Backdrop(window):Paint(1)
     else
-        fill = ns.Solid(window, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg))
+        fill = ns.Solid(window, "BACKGROUND", ns.ThemeTint("bg", CANVAS), ns.ThemeAlpha(T.bg))
         fill:SetAllPoints()
     end
     local border
@@ -636,8 +665,7 @@ local function Brand(top, border)
     if ns.foreverSkin then
         ns.Solid(brand, "BACKGROUND", T.panel, 1):SetAllPoints()
     else
-        local St = ns.Shared.Style
-        local fill = ns.Solid(brand, "BACKGROUND", St.BORDER_RGB, St.SIDEBAR_SHADE)
+        local fill = ns.Solid(brand, "BACKGROUND", ns.ThemeTint("bg", RAIL), ns.ThemeAlpha(T.bg))
         fill:SetAllPoints()
         border:Round(fill)
     end
@@ -658,6 +686,13 @@ local function TopBar(border)
     local topLine = ns.Solid(top, "ARTWORK", T.line, 1)
     topLine:SetPoint("BOTTOMLEFT", SIDEBAR_W, 0); topLine:SetPoint("BOTTOMRIGHT"); ns.Hairline(topLine, "h")
     Brand(top, border)
+    local strip = ns.Solid(top, "BACKGROUND", T.accent, 0.05)
+    strip:SetPoint("TOPLEFT", SIDEBAR_W, 0)
+    strip:SetPoint("BOTTOMRIGHT")
+    border:Round(strip)
+    window.homeTitle = ns.Font(top, HEAD.titleSize, nil, T.fg, true)
+    window.homeTitle:SetPoint("LEFT", SIDEBAR_W + CONTENT_X, 0)
+    window.homeTitle:SetText(ns.L("Home"))
     local close = ns.Button(top, TEXT_CLOSE, TOP.close, TOP.close, function() window:Hide() end)
     close:SetPoint("RIGHT", -TOP.gap, 0)
     local unlock = ns.Button(top, TEXT_HUD_EDITOR, TOP.hudW, TOP.buttonH, EnterUnlockMode)
@@ -767,8 +802,7 @@ local function Sidebar(border)
     sidebar:SetPoint("TOPLEFT", 0, -(window.forever and Forever.Top() or TOP_H)); sidebar:SetPoint("BOTTOMLEFT")
     sidebar:SetWidth(SIDEBAR_W)
     if not window.forever then
-        local St = ns.Shared.Style
-        local fill = ns.Solid(sidebar, "BACKGROUND", St.BORDER_RGB, St.SIDEBAR_SHADE)
+        local fill = ns.Solid(sidebar, "BACKGROUND", ns.ThemeTint("bg", RAIL), ns.ThemeAlpha(T.bg))
         fill:SetAllPoints()
         border:Round(fill)
     end
@@ -791,10 +825,11 @@ end
 local function ContentHeader()
     contentHeader = CreateFrame("Frame", nil, window)
     contentHeader:SetHeight(PAGE_HEADER_H)
+    if not ns.foreverSkin then HeaderIcon(contentHeader, CONTENT_X, HEAD.titleY - 4) end
     breadcrumb = ns.Font(contentHeader, HEAD.crumbSize, nil, T.muted)
     breadcrumb:SetPoint("TOPLEFT", CONTENT_X, -HEAD.crumbY)
     headerTitle = ns.Font(contentHeader, HEAD.titleSize, nil, ns.foreverSkin and T.accent or nil, true)
-    headerTitle:SetPoint("TOPLEFT", CONTENT_X, -HEAD.titleY)
+    headerTitle:SetPoint("TOPLEFT", CONTENT_X + (ns.foreverSkin and 0 or 44), -HEAD.titleY)
     headerTitle:SetPoint("TOPRIGHT", contentHeader, "TOPRIGHT", -HEAD.titleRoom, -HEAD.titleY)
     headerTitle:SetJustifyH("LEFT"); headerTitle:SetWordWrap(false)
     headerSub = ns.Font(contentHeader, HEAD.subSize, nil, T.muted)
@@ -956,7 +991,7 @@ local function ModuleWindowFrame()
         ns.Border(win, ns.Shared.Style.BORDER_RGB)
         ns.Shared.Parts.ForeverFrame(win)
     else
-        local fill = ns.Solid(win, "BACKGROUND", T.bg, ns.ThemeAlpha(T.bg))
+        local fill = ns.Solid(win, "BACKGROUND", ns.ThemeTint("bg", CANVAS), ns.ThemeAlpha(T.bg))
         fill:SetAllPoints()
         ns.Shared.Parts.WindowEdge(win, fill)
     end
@@ -974,8 +1009,12 @@ local function ModuleHeader(win, mod)
     header:SetPoint("TOPRIGHT")
     header:SetHeight(HEADER_H)
     DragRegion(header, win)
+    if not ns.foreverSkin then
+        HeaderIcon(header, MW.titleX, MW.titleY + 4)
+        PaintIcon(header, mod.navIcon)
+    end
     local title = ns.Font(header, MW.titleSize, nil, ns.foreverSkin and T.accent or nil, true)
-    title:SetPoint("TOPLEFT", header, "TOPLEFT", win.forever and ns.Shared.Style.FOREVER_PORTRAIT_ROOM or MW.titleX,
+    title:SetPoint("TOPLEFT", header, "TOPLEFT", win.forever and ns.Shared.Style.FOREVER_PORTRAIT_ROOM or MW.titleX + 44,
         -MW.titleY)
     title:SetText(DisplayName(mod))
     local sub = ns.Font(header, MW.subSize, nil, T.muted)

@@ -18,7 +18,7 @@ local REST_SHARE = 0.05
 local REST_AWAY = 0.25
 local REST_CAP = 1.5
 local SETTLE = 1
-local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "PLAYER_MONEY", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION",
+local EVENTS = { "UPDATE_INSTANCE_INFO", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "PLAYER_MONEY", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION",
     "PLAYER_UPDATE_RESTING", "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "SKILL_LINES_CHANGED",
     "TRADE_SKILL_LIST_UPDATE", "UPDATE_FACTION", "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }
 local READS = {
@@ -71,6 +71,7 @@ local function ReadGear(c)
     end
     local _, equipped = GetAverageItemLevel()
     c.ilvl = equipped and math.floor(equipped + 0.5) or nil
+    if c.ilvl then c.bestEquipped = math.max(c.ilvl, c.bestEquipped or 0) end
 end
 
 local function AddProfessions(profs, ...)
@@ -155,12 +156,32 @@ local function Flush()
     else
         for what in pairs(pending) do READERS[what](c) end
     end
+    local updateHome = pending.all or pending.cooldowns
     wipe(pending)
     if Characters.onChange then Characters.onChange() end
+    if Characters.dashboardChanged then Characters.dashboardChanged() end
+    if updateHome and Characters.homeChanged then Characters.homeChanged() end
     if ns.TaskListRefresh then ns.TaskListRefresh() end
 end
 
+local function ReadLocks()
+    local c = Mine()
+    if not c then return end
+    local now = time()
+    local locks = Emptied(c, "locks")
+    for i = 1, GetNumSavedInstances() do
+        local name, _, reset, _, locked, extended, _, _, _, _, total, done = GetSavedInstanceInfo(i)
+        if name and (locked or extended) and reset and reset > 0 then
+            locks[#locks + 1] = { name = name, expires = now + reset, total = total, done = done }
+        end
+    end
+    c.locksAt = now
+    if Characters.dashboardChanged then Characters.dashboardChanged() end
+end
+
 local function OnEvent(_, event)
+    if event == "UPDATE_INSTANCE_INFO" then return ReadLocks() end
+    if event == "PLAYER_ENTERING_WORLD" and S.Get("characters") and RequestRaidInfo then RequestRaidInfo() end
     if event == "BANKFRAME_OPENED" then
         bankOpen = true
         event = "BAG_UPDATE_DELAYED"
@@ -220,6 +241,12 @@ function Characters.Rested(c, now)
     return math.min(REST_CAP * c.xpMax, (c.rested or 0) + gained) / c.xpMax
 end
 
+local function Forgotten()
+    if Characters.onChange then Characters.onChange() end
+    if Characters.dashboardChanged then Characters.dashboardChanged() end
+    if Characters.homeChanged then Characters.homeChanged() end
+end
+
 function Characters.Forget(realmKey, name)
     local all = ns.AccountSettings()[STORE]
     if type(all) ~= "table" then return end
@@ -228,13 +255,13 @@ function Characters.Forget(realmKey, name)
             all[guid] = nil
         end
     end
-    if Characters.onChange then Characters.onChange() end
+    Forgotten()
 end
 
 function Characters.ForgetGUID(guid)
     local all = ns.AccountSettings()[STORE]
     if type(all) == "table" then all[guid] = nil end
-    if Characters.onChange then Characters.onChange() end
+    Forgotten()
 end
 
 S.OnChange(function(key)

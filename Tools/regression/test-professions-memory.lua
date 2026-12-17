@@ -358,6 +358,7 @@ ns = { LoadOnFirstUse = function() end, L = dofile("Tools/regression/locale_stub
         ScrollGrip = function(bar) return Widget(bar) end,
     },
     ThemeTint = function() return nil end,
+    DialogSurface = function() end,
     Solid = function(parent) return Widget(parent) end,
     Border = function(parent) return Widget(parent) end,
     Font = function(parent) return Widget(parent) end,

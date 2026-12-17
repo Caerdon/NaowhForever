@@ -229,7 +229,7 @@ local function BuildMenu()
     menu:SetToplevel(true)
     menu:EnableMouse(true)
     menu:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -MENU_DROP)
-    ns.Solid(menu, "BACKGROUND", T.panel, 1):SetAllPoints()
+    ns.DialogSurface(menu, T.panel, 1)
     ns.Border(menu, BORDER_RGB)
     menu.parts, menu.added = {}, {}
     menu:SetScript("OnShow", MenuShown)

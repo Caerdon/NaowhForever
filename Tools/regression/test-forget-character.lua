@@ -17,6 +17,8 @@ local sv = {
     charGuid = { [GONE] = GONE_GUID, [KEPT] = KEPT_GUID },
     charAsk = { [GONE] = true },
     account = {
+        inventory = { chars = { [GONE_GUID] = {}, [KEPT_GUID] = {},
+            ["legacy:Realm 7-Horde:Xxawdqwd Ashfall"] = {}, ["legacy:Realm 3-Horde:Xxawdqwd Ashfall"] = {} } },
         characters = { [GONE_GUID] = { name = "Xxawdqwd Ashfall" }, [KEPT_GUID] = { name = "Kreyn" } },
         profLinks = { [GONE_GUID] = {}, [KEPT_GUID] = {} },
         bisActive = { [GONE] = 3, [KEPT] = 4 },
@@ -40,6 +42,9 @@ setfenv(chunk, setmetatable({ ns = ns, DB = function() return sv end, UnitGUID =
 chunk()
 
 ns.ForgetCharacter(GONE)
+local inventory = sv.account.inventory.chars
+check("nested inventory respects realm and GUID", not inventory[GONE_GUID] and inventory[KEPT_GUID]
+    and not inventory["legacy:Realm 7-Horde:Xxawdqwd Ashfall"] and inventory["legacy:Realm 3-Horde:Xxawdqwd Ashfall"])
 check("gone from the profile records", sv.charActive[GONE] == nil and sv.charSeen[GONE] == nil
     and sv.charGuid[GONE] == nil and sv.charAsk[GONE] == nil)
 check("gone from stores keyed by GUID", sv.account.characters[GONE_GUID] == nil and sv.account.profLinks[GONE_GUID] == nil)
@@ -66,7 +71,9 @@ sv.charActive[OLD], sv.charActive[NEW] = "Raid", "Raid"
 sv.charGuid[OLD], sv.charGuid[NEW] = LIVE_GUID, LIVE_GUID
 sv.account.characters[LIVE_GUID] = { name = "Newname" }
 sv.account.mailMarks = { [LIVE_GUID] = { [6948] = true } }
+inventory[LIVE_GUID] = {}
 ns.ForgetCharacter(OLD)
+check("a shared GUID keeps inventory", inventory[LIVE_GUID])
 check("a stale name's record goes", sv.charActive[OLD] == nil and sv.charGuid[OLD] == nil)
 check("but not the data of the character that still has its GUID",
     sv.account.characters[LIVE_GUID] and sv.account.mailMarks[LIVE_GUID] and sv.charGuid[NEW] == LIVE_GUID)

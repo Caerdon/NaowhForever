@@ -114,9 +114,21 @@ Inventory.OnChange(function(place) heard[#heard + 1] = place end)
 Inventory.Put("mail", { [80] = 2 })
 Check("mail handed in is kept and announced", Inventory.Count(me, "mail", 80) == 2 and heard[1] == "mail")
 
-Inventory.Forget("Alt")
+chars.remote = { name = "Alt", realm = "Other", faction = "Alliance" }
+chars.horde = { name = "Alt", realm = "Doom-Howl", faction = "Horde" }
+Inventory.Forget("Other-Alliance", "Alt")
+Check("only the selected realm is removed", not chars.remote and Inventory.Find("Alt") == alt)
+Inventory.Forget("Doom-Howl-Alliance", "Alt")
+Check("the other faction stays", chars.horde ~= nil)
 Check("forgetting an alt drops its record", chars["legacy:Doom-Howl-Alliance:Alt"] == nil)
 
+events.onEvent(events, "BANKFRAME_OPENED")
+BAGS[6][1].stackCount = 8
+events.onEvent(events, "PLAYERBANKSLOTS_CHANGED")
+events.onEvent(events, "BANKFRAME_CLOSED")
+BAGS[6] = nil
+timers[#timers]()
+Check("closing before the timer preserves the last change", Inventory.Count(me, "bank", 50) == 8)
 Inventory.Want("test", nil)
 Inventory.Want("bank", nil)
 Check("with no reader left, nothing is listened to", next(events.events) == nil)

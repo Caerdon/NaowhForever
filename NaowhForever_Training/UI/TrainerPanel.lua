@@ -241,7 +241,7 @@ local function Build()
     panel:SetFrameStrata("DIALOG")
     panel:EnableMouse(true)
     panel:SetClampedToScreen(true)
-    ns.Solid(panel, "BACKGROUND", T.bg, Style.BACKDROP_ALPHA):SetAllPoints()
+    ns.DialogSurface(panel, T.bg, Style.BACKDROP_ALPHA)
     ns.Border(panel, Style.BORDER_RGB)
     BuildHeader()
     panel.rows = {}

@@ -20,6 +20,44 @@ and a lot of quality of life, all in one window.
 
 ---
 
+## Home shortcuts
+
+Use the star beside a window to pin it to Quick access. The three spots are shared across
+characters. Adding a fourth replaces the oldest pin. Click a row or a pinned tile to open it.
+Search windows filters the list as you type. Enter opens the first match and Escape clears the filter.
+The sidebar search still finds settings across the addon. When a feature is off, its planning shortcut
+opens the relevant settings.
+
+## Planning your next session
+
+- **Alt Dashboard** (`/nf alts` or the Characters window). Enable Characters in Quality of Life.
+  Visit each character to refresh their snapshot. Open their professions to record known cooldowns.
+  Realm filters totals and Sort changes the order. Refresh requests lockouts for the current character.
+  Best item level starts with the first equipped snapshot recorded by this build.
+- **Upgrade Planner** (`/nf upgrades` or the BiS list menu). Compares positive whole-gear gains for
+  your active list using the current stat weights. Rank by gain, estimated gain per hour or per gold,
+  ownership, or availability. All / Missing toggles items already owned. Farming time divides your
+  average recorded time to the boss by the recorded drop probability. This assumes one chance per
+  run and excludes competition, travel and reset delays. Missing history and prices remain unranked
+  for those estimates. Availability is a heuristic based on level, ownership, quotes and drop sources.
+
+## Preparing for a raid
+
+Enable Raid Tools and Raid List. Use `/nf raidlist` to pick a named list and set quantities.
+The list menu also opens both preparation views.
+
+- **Raid Ready** (`/nf ready`) counts fully packed lines using your bags. Check the lowest durability,
+  missing core gear, enchantable slots, Fortitude, Mark of the Wild, Intellect for mana users,
+  your kick rotation and the raid attunements in Discovery. Hover a line for the full text.
+- **Smart Shopping** (`/nf raidshop`) reserves specific requests before categories, then uses list
+  order. Hover a row for bank and mail pickups. Enable Yellow When in Bank or Mail to include the last
+  inbox snapshot. Revisit the mailbox if it has changed. The estimate uses saved unit prices and
+  flags unpriced lines separately. For a category, right-click to override the cheapest known option
+  until you close the window or change the list. Click a purchase to see Market prices or search
+  while the Market is covering the auction house. All purchases remain manual.
+- **Performance** (`/nf perf`) shows recent CPU time as a share of client frame time, memory, peak
+  times and counts over 5 ms. Run it outside combat after comparable pulls to compare results.
+
 ## What's inside
 
 | Module | What it does |

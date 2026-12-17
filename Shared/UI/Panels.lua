@@ -37,7 +37,7 @@ function Backdrop:Card(left, top, right, bottom)
     fill:SetPoint("BOTTOMRIGHT", -right, bottom)
     local parts = { fill }
     for _, edge in ipairs(EDGES) do
-        local line = self:Keep(frame:CreateTexture(nil, "BORDER"), BORDER_RGB, CARD_EDGE)
+        local line = self:Keep(frame:CreateTexture(nil, "BORDER"), self.pattern and BORDER_RGB or T.line, CARD_EDGE)
         line:SetPoint(edge[1], fill)
         line:SetPoint(edge[2], fill)
         ns.Hairline(line, edge[3] and "v" or "h")
@@ -55,7 +55,8 @@ function Backdrop:Paint(alpha, colors)
         self.top:SetRGBA(top.r, top.g, top.b, alpha)
     else
         self.bottom:SetRGBA(bg.r, bg.g, bg.b, alpha)
-        self.top:SetRGBA(bg.r, bg.g, bg.b, alpha)
+        self.top:SetRGBA(top.r, top.g, top.b, alpha)
+        if self.band then self.band:SetAlpha(alpha) end
     end
     self.gradient:SetGradient("VERTICAL", self.bottom, self.top)
     local pattern = self.pattern
@@ -144,8 +145,11 @@ function Parts.Panel(title, windowLook, opacity)
     panel:EnableMouse(true)
     if windowLook then
         panel.backdrop = Parts.Backdrop(panel)
-    else
+        if not ns.foreverSkin then panel.backdrop.band = Parts.Band(panel, PANEL_HEADER) end
+    elseif windowLook == false then
         ns.Solid(panel, "BACKGROUND", T.bg, (opacity or PANEL_ALPHA) * ns.ThemeAlpha(T.bg)):SetAllPoints()
+    else
+        ns.DialogSurface(panel, T.bg, (opacity or PANEL_ALPHA) * ns.ThemeAlpha(T.bg))
     end
     ns.Border(panel, BORDER_RGB)
     panel.title = ns.Font(panel, St.TEXT_SIZE, nil, T.accent)

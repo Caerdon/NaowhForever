@@ -7,7 +7,7 @@ local Interrupts = CD.Interrupts
 
 local PREFIX = "ProgressRT"
 local PROTOCOL = "K1"
-local CHUNK = 200
+local CHUNK, MAX_PARTS = 200, 100
 
 local TEXT_NOT_LEADER = "Only the raid leader or an assist can send the kick block."
 local TEXT_NOT_RAID = "Join a raid to send the kick block."
@@ -40,8 +40,12 @@ local function CanSend(unit)
     return UnitIsGroupLeader(unit) or UnitIsGroupAssistant(unit)
 end
 
+local function Enabled()
+    return ns.RaidTools.On() and CD.Settings().interrupt.enabled
+end
+
 local function Flush()
-    if not pending or not IsInRaid() then
+    if not pending or not Enabled() or not IsInRaid() or not CanSend("player") then
         pending = nil
         return
     end
@@ -58,27 +62,32 @@ local function Flush()
 end
 
 function Interrupts.Send()
+    if not Enabled() then return end
     if not IsInRaid() then return CD.Print(TEXT_NOT_RAID) end
     if not CanSend("player") then return CD.Print(TEXT_NOT_LEADER) end
     local packed = Interrupts.Pack(CD.Settings().interrupt.note)
     if packed == "" then return CD.Print(TEXT_EMPTY) end
+    if #packed > CHUNK * MAX_PARTS then return CD.Print(ns.L("Kick block too long.")) end
     pending = packed
     if C_ChatInfo.InChatMessagingLockdown() then return CD.Print(TEXT_HELD) end
     Flush()
 end
 
 local function Receive(text, channel, sender)
+    if not Enabled() or not IsInRaid() then return end
     if CD.IsSecret(text) or CD.IsSecret(channel) or CD.IsSecret(sender) or channel ~= "RAID" then return end
     local id, i, total, part = text:match("^" .. PROTOCOL .. ";(%d+);(%d+);(%d+);(.*)$")
     if not id then return end
     local name = Ambiguate(sender, "none")
     if UnitIsUnit(name, "player") or not CanSend(name) then return end
     i, total = tonumber(i), tonumber(total)
+    if i < 1 or total < i or total > MAX_PARTS or #part > CHUNK then return end
     local got = partial[name]
     if not got or got.id ~= id then
-        got = { id = id, parts = {} }
+        got = { id = id, total = total, parts = {} }
         partial[name] = got
     end
+    if got.total ~= total then return end
     got.parts[i] = part
     for n = 1, total do
         if not got.parts[n] then return end
@@ -93,15 +102,28 @@ end
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
     if event == "CHAT_MSG_ADDON" then
-        if prefix == PREFIX then Receive(text, channel, sender) end
+        if not CD.IsSecret(prefix) and prefix == PREFIX then Receive(text, channel, sender) end
     else
         Flush()
     end
 end)
 
-CD.OnReady(function()
-    C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+local function Apply()
+    if not Enabled() then
+        events:UnregisterAllEvents()
+        pending = nil
+        wipe(partial)
+        return
+    end
     events:RegisterEvent("CHAT_MSG_ADDON")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("ENCOUNTER_END")
+end
+
+CD.OnReady(function()
+    C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+    CD.SettingsStore("interrupt").OnChange(Apply)
+    ns.RaidTools.Settings.OnChange(Apply)
+    ns.OnApply(Apply)
+    Apply()
 end)

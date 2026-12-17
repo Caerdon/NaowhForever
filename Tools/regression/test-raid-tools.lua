@@ -1138,6 +1138,11 @@ do
     resting = true
     events.script(events, "PLAYER_UPDATE_RESTING")
     Check(shown == 3, "and again on the next arrival")
+    env.NaowhForever.L = function(text) return text end
+    for id = 90001, 90101 do List.Add(id, 1) end
+    Check(#List.Entries() == 100, "the scrollable list stops at its sharing limit")
+    List.Add(90001, 5)
+    Check(#List.Entries() == 100 and List.Entries()[count + 1].need == 5, "existing lines still update at the limit")
     S.Set("raidListOpen", "time")
     Check(S.Get("raidListOpen") == "raid" and events.events.GROUP_ROSTER_UPDATE and shown == 3,
         "a saved day-and-time choice goes back to joining a raid")
@@ -1205,7 +1210,7 @@ do
         and entries[count].item == 12345 and entries[count].need == 8, "and reads back line for line")
     Check(List.Decode("hello") == nil and List.Decode("!NFRL1!S999") == nil, "anything else is not a list")
     vault[#vault + 1] = { v = 1, entries = { { item = -1 }, { items = { 1, 2 } }, { item = 5, need = 0, name = "a|cff" },
-        "line", { items = { 7, "x" }, name = "Pots" } } }
+        "line", { items = { 7, "x", 7 }, name = "Pots" } } }
     entries, name = List.Decode("!NFRL1!S" .. #vault)
     Check(name == "Shared List" and #entries == 2 and entries[1].item == 5 and entries[1].need == nil and entries[1].name == "acff"
         and entries[2].items[1] == 7 and #entries[2].items == 1, "a damaged line is dropped, a bad count or name cleaned")

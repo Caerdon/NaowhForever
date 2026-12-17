@@ -163,6 +163,7 @@ local function Fixture(opts)
                 SetColor = function(_, r, g, b) rawset(frame, "edge", { r = r, g = g, b = b }) end }
         end, THEME = { bg = {}, fg = {} },
         ThemeTint = function(key, literal) return key == "line" and opts.themeLine or literal end,
+        DialogSurface = function() end,
         Solid = function() return Recorder() end,
         Font = function()
             local fs = Recorder()

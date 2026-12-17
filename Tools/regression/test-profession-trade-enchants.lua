@@ -99,6 +99,7 @@ local ns = {
     Apply = Noop,
     GamepadStandDown = function() return false end,
     Font = function(parent) return Widget(parent) end,
+    DialogSurface = function() end,
     Solid = function(parent) return Widget(parent) end,
     Border = function(parent) return Widget(parent) end,
     Tooltip = Noop,

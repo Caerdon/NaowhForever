@@ -246,6 +246,11 @@ local function Text(text)
     for _, f in ipairs(frames) do if f.text == text and f:IsShown() then return f end end
 end
 local function Button(text)
+    if text == "Home" then
+        for _, frame in ipairs(frames) do
+            if frame.text == text and frame:IsShown() and frame.parent.marker then return frame.parent end
+        end
+    end
     local label = assert(Text(text), "missing visible label: " .. text)
     local f = label.parent
     while f and not f.scripts.OnClick do f = f.parent end
@@ -265,9 +270,69 @@ local function Head(name)
         if head and head.card then return head end
     end
 end
-Check(Text("Home") and Text("Open a Window") and Text("Dungeon Journal") and Text("Open"),
+Check(Text("Home") and Text("All windows") and Text("Dungeon Journal") and Text("Quick access"),
     "opens on Home, with a row for each module's window")
 Check(Text("CHARACTER") and Text("WORLD") and Text("COMBAT & GROUPS"), "the categories, grouped in bands")
+do
+    local row = Text("Dungeon Journal").parent
+    local home = row.parent
+    local before = home:GetHeight()
+    home.filter:SetText("JOURNAL")
+    Check(home.rows[1].mod.name == "Dungeon Journal" and not home.rows[2]:IsShown(), "filter matches the launcher")
+    Check(home:GetHeight() < before, "filter shrinks the list")
+    home.filter:SetText("qwerty123")
+    Check(home.empty:IsShown() and not home.rows[1]:IsShown(), "no match leaves no stale launcher")
+    home.filter.scripts.OnEscapePressed(home.filter)
+    Check(home:GetHeight() == before and not home.empty:IsShown(), "escape restores all launchers")
+    local oldRT, oldB, oldC = ns.RaidTools, ns.BiS, ns.Characters
+    local oldTime = env.time
+    env.time = function() return 100 end
+    local on, reads = true, 0
+    local function Enabled() return on end
+    ns.OpenRaidReady, ns.OpenUpgradePlanner, ns.OpenAltDashboard = function() end, function() end, function() end
+    ns.RaidTools = { On = Enabled, Settings = { Get = function() return false end },
+        RaidList = { On = Enabled, Entries = function() return {} end },
+        Ready = { Plan = function()
+            reads = reads + 1
+            return { packed = 3, count = 5, lines = { { buy = 4 }, { buy = 0 } } }
+        end } }
+    ns.BiS = { On = Enabled, Lists = { List = function() return {} end },
+        Upgrades = { Read = function() return { [1] = 5, [7] = 8 } end } }
+    ns.Characters = { On = Enabled, List = function() return { { cooldowns = { { ready = 50 } } }, {} } end }
+    UI:RefreshPage(true)
+    Flush()
+    Check(home.tiles[1].detail.text == "3/5 packed" and home.tiles[2].detail.text == "2 upgrades on your BiS list"
+        and home.tiles[3].detail.text == "Crafts ready 1    Characters 2", "three real summaries")
+    local start = reads
+    home.filter:SetText("smart")
+    Check(home.rows[1].mod.shop and reads == start, "filtering does not rescan gear or inventory")
+    home.filter:SetText("")
+    for _ = 1, 30 do home.scripts.OnEvent(home, "BAG_UPDATE_DELAYED") end
+    Flush()
+    Check(reads == start + 1, "bag changes share one summary refresh")
+    Click(home.rows[4].pin)
+    Flush()
+    Check(home.tiles[1].mod.shop and home.tiles[1].detail.text == "1 item to buy" and not home.rows[3].pin.pinned,
+        "a fourth favorite replaces the oldest one and counts purchases only")
+    Check(account.homeFavorites[1] == "Smart Shopping" and #account.homeFavorites == 3, "pins persist in account settings")
+    on = false
+    home.scripts.OnShow(home)
+    Check(home.tiles[1].detail.text == "Enable Raid Tools", "disabled feature directs the player to settings")
+    local navigate, destination = ns.OpenOptionsWindow
+    ns.OpenOptionsWindow = function(page) destination = page end
+    Click(home.tiles[1])
+    Check(destination == "Reminders > Reminder Options" and ns.Options.NavPage(destination) == destination,
+        "a disabled raid shortcut targets the page with the master switch")
+    ns.OpenOptionsWindow = navigate
+    for _, i in ipairs({ 4, 1, 2 }) do Click(home.rows[i].pin); Flush() end
+    Check(#account.homeFavorites == 0 and not home.tiles[1]:IsShown(), "can leave quick access empty")
+    account.homeFavorites = nil
+    ns.RaidTools, ns.BiS, ns.Characters = oldRT, oldB, oldC
+    ns.OpenRaidReady, ns.OpenUpgradePlanner, ns.OpenAltDashboard = nil, nil, nil
+    env.time = oldTime
+    UI:RefreshPage(true)
+    Flush()
+end
 do
     -- The game draws a scroll frame's rows only once it has measured them; the sidebar must measure on show.
     local navScroll
@@ -390,9 +455,12 @@ pageBar:SetValue(0)
 pageScroll:SetVerticalScroll(0)
 
 ns.OpenOptionsWindow("Interface > Top Bar"); Flush()
+Check(Text("Interface / Top Bar").parent.glyph.texture == ns.MEDIA .. "Navigation\\window.tga", "Interface header icon")
 Check(Head("Top Bar").card.uid == "QoL/Interface:topBar", "the Top Bar's card, declared on QoL Interface, is on Interface > Top Bar")
 ns.OpenOptionsWindow("Combat > Tank & Healer"); Flush()
 local S = ns.QoLSettings
+Check(Text("Combat / Tank & Healer").parent.glyph.texture == ns.MEDIA .. "Navigation\\swords.tga", "header icon follows navigation")
+Check(not Head("Co-Tank Frame").rail:IsShown(), "a folded card has no active stripe")
 Check(Head("Co-Tank Frame") and not Head("Stealth Reminder"),
     "each feature on the page is a card, and only the page's own")
 Check(not Text("Out of Stealth Color") and not Text("Max Icons"), "cards start closed: their settings do not show")
@@ -492,6 +560,7 @@ S.Set("coTankDebuffs", S.Get("coTankDebuffs")); Flush()
 Check(Setting("Width").label.alpha < 1 and Setting("Width").why.text == "Held by another setting",
     "its settings are greyed too, saying why, though its own switch is on")
 local coTankHead = Head("Co-Tank Frame")
+Check(coTankHead.rail:IsShown() and coTankHead.tint.alpha == 1, "expanded card has the active stripe and full tint")
 Check(coTankHead.summary.text == "Held by another setting" and coTankHead.switch.mouse == false and coTankHead.switch.alpha < 1,
     "a card switch held by another setting is greyed, saying why instead of Off")
 heldCard.switchWhy = nil
@@ -507,7 +576,7 @@ Click(Button("Map & Travel")); Flush()
 Check(Text("Map & Travel / Overview") and Text("Object Highlights") and not Text("Interface / Tooltips"),
     "a category opens on its Overview, with its own tabs only")
 Click(Button("Home")); Flush()
-Check(Text("Open a Window") and not Text("Overview"), "Home shows no tab row")
+Check(Text("All windows") and not Text("Overview"), "Home shows no tab row")
 Click(Button("Combat")); Flush()
 Check(Text("Combat / Tank & Healer") ~= nil, "returning to a category remembers its page")
 local count = #frames
@@ -755,7 +824,7 @@ do
     local journalRow = Text("Dungeon Journal").parent
     local opened
     ns.ToggleJournalWindow = function() opened = true end
-    Click(journalRow._control); Flush()
+    Click(journalRow); Flush()
     Check(opened and not root:IsShown(), "Home opens a module's window from its row")
     ns.ToggleJournalWindow = nil
     ns.BuildProfileSettings = nil
@@ -999,7 +1068,7 @@ missingAddOns.NaowhForever_QoL = true
 local built = #frames
 LoadWindow()
 ns.OpenOptionsWindow(); Flush()
-Check(Text("Open a Window") ~= nil, "with QoL not loaded, the window still opens on Home")
+Check(Text("All windows") ~= nil, "with QoL not loaded, the window still opens on Home")
 ns.OpenOptionsWindow("Interface > Top Bar"); Flush()
 Check(Head("Quality of Life") and ModuleSwitch("Quality of Life")._get() == false and not Head("Top Bar"),
     "and its card stands in for the Top Bar on Interface > Top Bar")

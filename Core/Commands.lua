@@ -55,10 +55,14 @@ local HELP_LINES = {
     "/nf profrank: your professions' next ranks",
     ns.L("/nf junk: the Junk List"),
     ns.L("/nf characters: every character on your account"),
+    ns.L("/nf alts: Alt Dashboard"),
+    ns.L("/nf upgrades: Upgrade Planner"),
     ns.L("/nf efficiency: Mana Efficiency, every rank of your mana spells"),
     ns.L("/nf shopping: the Professions Shopping List"),
     ns.L("/nf skillup <profession>: the Skill-up Plan to 300"),
     ns.L("/nf raidlist: the Raid List of raid consumables"),
+    ns.L("/nf ready and /nf raidshop: Raid Ready and Smart Shopping"),
+    ns.L("/nf perf: recent frame time and memory by addon"),
     ns.L("/nf sets: the Dungeon Journal's Item Sets"),
     ns.L("/nfdj <name>: opens that dungeon (short names such as brd work too), or searches the Dungeon Journal for it"),
     ns.L("/nf quiz: the WoW quiz"),
@@ -86,6 +90,39 @@ end
 
 function _G.NaowhForever_ToggleHudEditor()
     if ns.IsUnlockModeActive() then ns.HideUnlockMode() else ns.ShowUnlockMode() end
+end
+
+local function Performance()
+    if InCombatLockdown() then return ns.Print(ns.L("Check performance after combat.")) end
+    local p, m = _G.C_AddOnProfiler, Enum.AddOnProfilerMetric
+    if not (p and m and p.GetAddOnMetric and p.GetApplicationMetric and m.RecentAverageTime
+        and m.PeakTime and m.CountTimeOver5Ms) then
+        return ns.Print(ns.L("Profiler unavailable on this client."))
+    end
+    local frame = p.GetApplicationMetric(m.RecentAverageTime)
+    local rows, total, memory = {}, 0, 0
+    UpdateAddOnMemoryUsage()
+    for i = 1, C_AddOns.GetNumAddOns() do
+        local name = C_AddOns.GetAddOnInfo(i)
+        if name and (name == "NaowhForever" or name:match("^NaowhForever_")) and C_AddOns.IsAddOnLoaded(i) then
+            local avg = p.GetAddOnMetric(name, m.RecentAverageTime)
+            local kb = GetAddOnMemoryUsage(i)
+            if avg then
+                total, memory = total + avg, memory + kb
+                rows[#rows + 1] = { name = name, avg = avg, kb = kb }
+            end
+        end
+    end
+    if not (frame and frame > 0 and rows[1]) then return ns.Print(ns.L("No profiler samples yet.")) end
+    table.sort(rows, function(a, b) return a.avg > b.avg end)
+    ns.Print(ns.L("Recent average %.3f ms (%.2f%% of frame), %.1f MB"):format(total, 100 * total / frame, memory / 1024))
+    for i = 1, math.min(5, #rows) do
+        local row = rows[i]
+        local peak = p.GetAddOnMetric(row.name, m.PeakTime)
+        local spikes = p.GetAddOnMetric(row.name, m.CountTimeOver5Ms)
+        ns.Print(ns.L("%s  %.3f ms  %.1f MB  peak %.2f ms  over 5 ms x%d"):format(
+            row.name, row.avg, row.kb / 1024, peak or 0, spikes or 0))
+    end
 end
 
 local function PrintHelp()
@@ -279,6 +316,10 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.BadgesCommand(arg)
     elseif cmd == "disenchant" and ns.ToggleDisenchant then
         ns.ToggleDisenchant()
+    elseif cmd == "alts" and ns.OpenAltDashboard then
+        ns.OpenAltDashboard()
+    elseif cmd == "upgrades" and ns.OpenUpgradePlanner then
+        ns.OpenUpgradePlanner()
     elseif cmd == "characters" and ns.ToggleCharacters then
         ns.ToggleCharacters()
     elseif (cmd == "junk" or cmd == "scrap") and ns.ToggleScrapList then
@@ -289,6 +330,10 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.ToggleShoppingList()
     elseif cmd == "skillup" and ns.ToggleSkillUpPlan then
         ns.ToggleSkillUpPlan(arg)
+    elseif cmd == "perf" then
+        Performance()
+    elseif (cmd == "ready" or cmd == "raidshop") and ns.OpenRaidReady then
+        ns.OpenRaidReady(cmd == "raidshop")
     elseif cmd == "raidlist" and ns.ToggleRaidList then
         ns.ToggleRaidList()
     elseif cmd == "sets" and ns.OpenItemSets then

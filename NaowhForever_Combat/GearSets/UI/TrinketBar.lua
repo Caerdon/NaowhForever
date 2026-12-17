@@ -145,7 +145,7 @@ local function NewPicker()
     picker = CreateFrame("Frame", nil, UIParent)
     picker:SetFrameStrata("DIALOG")
     picker:SetClampedToScreen(true)
-    ns.Solid(picker, "BACKGROUND", T.bg, 1):SetAllPoints()
+    ns.DialogSurface(picker, T.bg, 1)
     ns.Border(picker)
     picker.buttons = {}
     picker.close = ns.Button(picker, TEXT_CLOSE, CLOSE_W, CLOSE_H, ClosePicker)

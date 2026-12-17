@@ -68,6 +68,7 @@ local ns = { FitPixels = function(_, fit) fit(1) end, L = dofile("Tools/regressi
     THEME = setmetatable({}, { __index = function() return WHITE end }),
     Color = function(_, text) return tostring(text) end,
     Font = function(parent) return Frame(parent) end,
+    DialogSurface = function() end,
     Solid = function(parent, _, color)
         local solid = Frame(parent)
         solid.color = color

@@ -100,6 +100,7 @@ local function World(known)
         PromptText = function(_, _, _, accept) accept(w.answer) end,
         Confirm = function(text, yes) w.confirmed = text; yes() end,
     }
+    function ns.OnApply(fn) w.apply = fn end
     w.ns = ns
     local env = {
         Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Spell = 1 } },
@@ -716,6 +717,20 @@ Case("the preview says what each slot becomes and changes nothing", function()
     assert(r.placed == 2 and r.actions == 3 and r.bound == 1, r.placed .. "/" .. r.actions)
     assert(r.macros[1].fate == "new", r.macros[1].fate)
     assert(Bars(alt) == "4=spell598 5=spell598" and #alt.macros == 0 and not alt.savedBindings, Bars(alt))
+end)
+Case("a profile switch suspends pending slots and resumes them on return", function()
+    local alt = Alt()
+    alt.opts.fillLater = true
+    alt.run("import P")
+    alt.opts.fillLater = false
+    alt.apply()
+    assert(not alt.events.registered.LEARNED_SPELL_IN_SKILL_LINE)
+    alt.learn(6064)
+    alt.events.handler(alt.events, "SPELLS_CHANGED")
+    assert(not alt.bars[2])
+    alt.opts.fillLater = true
+    alt.apply()
+    assert(alt.events.registered.LEARNED_SPELL_IN_SKILL_LINE)
 end)
 Case("a spell learned later goes into its slot when Fill In is on", function()
     local alt = Alt()

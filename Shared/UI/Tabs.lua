@@ -63,6 +63,7 @@ local function NewTab(bar)
         button.mark:Hide()
         button.fill:Hide()
         button.line:Hide()
+        Parts.HoverFade(button)
     end
     if ns.foreverSkin then Parts.ForeverTab(button, bar.asButtons) end
     button:SetScript("OnClick", TabClicked)
@@ -95,7 +96,7 @@ end
 
 local function SearchFocus(box) Edge(box, T.accent) end
 
-local function SearchBlur(box) Edge(box, BORDER_RGB) end
+local function SearchBlur(box) Edge(box, T.line) end
 
 function Parts.PaintTabs(bar, shown)
     bar.shown = shown
@@ -272,7 +273,7 @@ function Parts.SearchBox(parent, hint, onSearch, columns)
     box.hint:ClearAllPoints()
     box.hint:SetPoint("LEFT", textLeft, 0)
     box.hint:SetPoint("RIGHT", -SEARCH_TEXT_RIGHT, 0)
-    Edge(box, BORDER_RGB)
+    Edge(box, ns.foreverSkin and BORDER_RGB or T.line)
     if not ns.foreverSkin then
         box:HookScript("OnEditFocusGained", SearchFocus)
         box:HookScript("OnEditFocusLost", SearchBlur)

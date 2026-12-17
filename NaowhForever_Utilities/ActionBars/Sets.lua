@@ -271,12 +271,16 @@ local function AutoImport()
     ImportSet(A.AutoImportName())
 end
 
+local function Apply()
+    Pending.Watch()
+    WatchLogout()
+    A.AutoLoad.Watch()
+    A.Check.Watch()
+end
+
 local function OnEvent(_, event)
     if event == "PLAYER_LOGIN" then
-        Pending.Watch()
-        WatchLogout()
-        A.AutoLoad.Watch()
-        A.Check.Watch()
+        Apply()
         if AutoImportDue() then
             A.autoWaiting = true
             Pending.events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -364,6 +368,7 @@ ns.ActionBarSets = {
 Pending.events:RegisterEvent("PLAYER_LOGIN")
 Pending.events:RegisterEvent("PLAYER_LOGOUT")
 Pending.events:SetScript("OnEvent", OnEvent)
+ns.OnApply(Apply)
 
 S.OnChange(function(key)
     if key == "enabled" or key == "fillLater" then Pending.Watch() end

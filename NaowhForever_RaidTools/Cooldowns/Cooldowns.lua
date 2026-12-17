@@ -239,6 +239,7 @@ local function OnLogin(self)
     hooksecurefunc(RT.Settings, "Set", function(key)
         if key == "enabled" then Boot() end
     end)
+    ns.OnApply(Boot)
     Boot()
 end
 

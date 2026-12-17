@@ -27,6 +27,7 @@ end
 local modifier, clicked
 local ns = {
     THEME = { bg = {}, accent = {}, muted = {} },
+    DialogSurface = function() end,
     Solid = Widget,
     Border = Noop,
     Font = Widget,

@@ -925,7 +925,11 @@ function W:SectionHeader(parent, text, yOffset, inset, fold)
     sep:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     ns.Hairline(sep, "h")
     sep:Hide()
-    if ns.foreverSkin then
+    if not ns.foreverSkin then
+        local band = ns.Shared.Parts.Band(f, nil, T.accent, 0.1)
+        band:SetAlpha(fold and 0.5 or 1)
+        f.band = band
+    else
         ForeverHeader(f, text, fold)
         lbl:Hide()
         sep:Hide()
@@ -981,6 +985,7 @@ function W:FoldHeader(parent, text, yOffset, forceOpen, boxed)
     local open = forceOpen or openFolds[text]
     f.arrow:SetRotation(open and CHEVRON_DOWN or 0)
     f._open = open
+    if f.band then f.band:SetAlpha(open and 1 or 0.5) end
     if f.bar then
         f.arrow:Hide()
         ns.Shared.Parts.PaintForeverBar(f.bar, open, true)

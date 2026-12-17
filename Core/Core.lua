@@ -811,7 +811,9 @@ function ns.Button(parent, text, w, h, onClick, template, name)
     end
     btn:SetScript("OnEnter", function()
         local fill = btn._primary and T.accentSoft or T.panel
-        bg:SetColorTexture(fill.r, fill.g, fill.b, 1)
+        local mix = btn._primary and 0 or 0.18
+        bg:SetColorTexture(fill.r + (T.accent.r - fill.r) * mix, fill.g + (T.accent.g - fill.g) * mix,
+            fill.b + (T.accent.b - fill.b) * mix, 1)
         border:SetColor(T.accent.r, T.accent.g, T.accent.b, 1)
     end)
     btn:SetScript("OnLeave", function()
@@ -917,6 +919,25 @@ end
 local function StartMoving(self) self:StartMoving() end
 local function StopMoving(self) self:StopMovingOrSizing() end
 
+-- Paint once per shell. The textures follow the panel when a cached dialog resizes.
+function ns.DialogSurface(panel, base, alpha)
+    local fill = ns.Solid(panel, "BACKGROUND", base, alpha)
+    fill:SetAllPoints()
+    if ns.foreverSkin then return end
+    local c = ns.THEME.accent
+    if CreateColor then
+        local mix = 0.17
+        local top = CreateColor(base.r + (c.r - base.r) * mix, base.g + (c.g - base.g) * mix,
+            base.b + (c.b - base.b) * mix, alpha)
+        fill:SetColorTexture(1, 1, 1, 1)
+        fill:SetGradient("VERTICAL", CreateColor(base.r, base.g, base.b, alpha), top)
+    end
+    local rail = ns.Solid(panel, "ARTWORK", c, alpha)
+    rail:SetPoint("TOPLEFT")
+    rail:SetPoint("TOPRIGHT")
+    rail:SetHeight(2)
+end
+
 local function ModalPanel(dimmer, width, height)
     local panel = CreateFrame("Frame", nil, dimmer)
     panel:SetSize(width, height)
@@ -924,8 +945,7 @@ local function ModalPanel(dimmer, width, height)
     panel:SetScale(ns.UIScale())
     panel:SetFrameStrata("FULLSCREEN_DIALOG")
     panel:EnableMouse(true)
-    local bg = ns.Solid(panel, "BACKGROUND", ns.THEME.panel, 1)
-    bg:SetAllPoints()
+    ns.DialogSurface(panel, ns.THEME.panel, 1)
     ns.Border(panel)
 
     panel:SetMovable(true)
@@ -1503,13 +1523,18 @@ function ns.ForgetCharacter(char)
             if guid and not shared then store[guid] = nil end
         end
     end
+    local inventory = account.inventory
+    local records = type(inventory) == "table" and inventory.chars
+    if type(records) == "table" and guid and not shared then records[guid] = nil end
     local name, realm = char:match("^([^-]+)%-(.+)$")
-    if name and type(account.alts) == "table" then
+    if name then
         for _, faction in ipairs({ "Horde", "Alliance" }) do
-            local chars = account.alts[realm .. "-" .. faction]
+            local realmKey = realm .. "-" .. faction
+            if type(records) == "table" then records["legacy:" .. realmKey .. ":" .. name] = nil end
+            local chars = type(account.alts) == "table" and account.alts[realmKey]
             if type(chars) == "table" then
                 chars[name] = nil
-                if not next(chars) then account.alts[realm .. "-" .. faction] = nil end
+                if not next(chars) then account.alts[realmKey] = nil end
             end
         end
     end

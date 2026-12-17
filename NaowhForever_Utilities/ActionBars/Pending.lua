@@ -26,9 +26,14 @@ local function Pending()
     if pending and pending.class == A.Class() then return pending end
 end
 
-local function Watch()
+local function ActivePending()
+    if not S.Get("enabled") then return end
     local pending = Pending()
-    if S.Get("enabled") and pending and (pending.always or S.Get("fillLater")) then
+    if pending and (pending.always or S.Get("fillLater")) then return pending end
+end
+
+local function Watch()
+    if ActivePending() then
         events:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
         return
     end
@@ -77,8 +82,8 @@ local function PlaceLearned(pending)
 end
 
 local function FillPending()
-    local pending = Pending()
-    if not pending then return end
+    local pending = ActivePending()
+    if not pending then return Watch() end
     local set = A.Sets()[pending.set]
     local skip = set and set.choices and set.choices.skip or {}
     for _, spell in ipairs(PlaceLearned(pending)) do

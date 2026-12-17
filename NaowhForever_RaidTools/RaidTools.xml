@@ -11,6 +11,7 @@
     <Script file="SpeechMute.lua"/>
     <Script file="Markers.lua"/>
     <Script file="RaidList.lua"/>
+    <Script file="RaidReady.lua"/>
     <Script file="Cooldowns\Cooldowns.lua"/>
     <Script file="Cooldowns\Sensor.lua"/>
     <Script file="Cooldowns\Requests.lua"/>
@@ -24,6 +25,7 @@
     <Script file="UI\Editor.lua"/>
     <Script file="UI\RaidsPage.lua"/>
     <Script file="UI\RaidListWindow.lua"/>
+    <Script file="UI\RaidReady.lua"/>
     <Script file="UI\SettingsPage.lua"/>
     <Script file="UI\CooldownsPage.lua"/>
 </Ui>

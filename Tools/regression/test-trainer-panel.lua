@@ -54,6 +54,7 @@ local ns = { L = dofile("Tools/regression/locale_stub.lua").L, Upper = string.up
         Coins = function(copper) return tostring(copper) end,
     },
     Font = function() return Stub() end,
+    DialogSurface = function() end,
     Solid = function() return Stub() end,
     Border = function() return Stub() end,
     Hairline = NOTHING,

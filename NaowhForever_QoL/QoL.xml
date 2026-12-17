@@ -110,6 +110,7 @@
     <Script file="Loot\MailGroups.lua"/>
     <Script file="Loot\Characters.lua"/>
     <Script file="Loot\CharactersWindow.lua"/>
+    <Script file="Loot\AltDashboard.lua"/>
     <Script file="Loot\TaskList.lua"/>
     <Script file="Interface\TownMailboxes.lua"/>
     <Script file="Interface\TownSpiritHealers.lua"/>

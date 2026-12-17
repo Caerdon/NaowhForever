@@ -65,6 +65,7 @@ end
 
 local function NewSection(view)
     local row = CreateFrame("Frame", nil, view)
+    if not ns.foreverSkin then Parts.Band(row, nil, T.accent, 0.09) end
     row.text = ns.Font(row, TEXT_SIZE, nil, T.accentSoft)
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(false)
@@ -186,7 +187,7 @@ end
 
 local function NewItem(view)
     local row = CreateFrame("Button", nil, view)
-    row.hover = ns.Solid(row, "BACKGROUND", T.fg, HOVER)
+    row.hover = ns.Solid(row, "BACKGROUND", ns.foreverSkin and T.fg or T.accentSoft, HOVER)
     row.hover:SetAllPoints()
     row.hover:Hide()
     local icon = Parts.ItemIcon(row, ICON)

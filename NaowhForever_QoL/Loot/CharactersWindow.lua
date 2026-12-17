@@ -260,6 +260,7 @@ function Draw:Redraw()
     self:Clear()
     now, waiting = time(), false
     local list = Characters.List()
+    self:SectionLink("Account", "Alt Dashboard", ns.OpenAltDashboard)
     local realm, money, count = nil, 0, 0
     for _, c in ipairs(list) do
         if c.realm ~= realm then
