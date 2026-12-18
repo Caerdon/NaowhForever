@@ -128,7 +128,7 @@ class ReleaseTest(unittest.TestCase):
         self.tag("0.5.17-beta")
         text = release.notes(self.root, "0.5.17-beta")
         self.assertTrue(text.startswith(
-            "## What's new\n\n### Fixed\n- A fix.\n\n## Commits since 0.5.16-beta\n"))
+            "## What's new\n\n### Fixed\n- A fix.\n\n" + release.FAQ_LINE + "\n\n## Commits since 0.5.16-beta\n"))
         self.assertIn("### Features\n\n- **bag-space:** show the stack total (", text)
         self.assertIn("### Fixes\n\n- trinket bar error (", text)
         self.assertIn("### Performance\n\n- no garbage per scan (", text)
@@ -337,6 +337,7 @@ class ReleaseTest(unittest.TestCase):
         self.beta_off_main("1.0.0-prices.1")
         text = release.notes(self.root, "1.0.0-prices.1", self.fetch({}))
         self.assertIn("## What's new\n\n" + release.PRICES_NOTE, text)
+        self.assertNotIn(release.FAQ_LINE, text)
         self.assertIn("## Commits since 1.0.0", text)
 
     def test_body_entries(self):
@@ -363,24 +364,25 @@ class ReleaseTest(unittest.TestCase):
         embed = posts[0]["embeds"][0]
         self.assertEqual(embed["title"], "Naowh Forever 1.0.7")
         self.assertEqual(embed["description"],
-                         "**Added**\n- Healer Mana: a cup by anyone drinking.\n- Chat Zones.\n\n**Fixed**\n- Co-Tank.")
+                         "**Added**\n- Healer Mana: a cup by anyone drinking.\n- Chat Zones.\n\n**Fixed**\n- Co-Tank."
+                         "\n\n" + release.FAQ_LINE)
         self.assertEqual(embed["color"], 10181046)
         self.assertEqual(posts, [{"embeds": [embed], "content": "<@&1566588361194610938>",
                                   "allowed_mentions": {"roles": ["1566588361194610938"]}}])
 
         # Past the limit: split at a heading, numbered, nothing lost or reordered.
-        posts = release.discord_payloads(changelog, "1.0.7", limit=70)
+        posts = release.discord_payloads(changelog, "1.0.7", limit=70, footer=None)
         self.assertEqual([p["embeds"][0]["title"] for p in posts],
                          ["Naowh Forever 1.0.7 (1/2)", "Naowh Forever 1.0.7 (2/2)"])
         texts = [p["embeds"][0]["description"] for p in posts]
         self.assertTrue(all(len(text) <= 70 for text in texts))
         self.assertEqual(texts[1], "**Fixed**\n- Co-Tank.")
-        self.assertEqual("\n\n".join(texts), embed["description"])
+        self.assertEqual("\n\n".join(texts) + "\n\n" + release.FAQ_LINE, embed["description"])
         self.assertIn("content", posts[0])
         self.assertFalse(any("content" in p or "allowed_mentions" in p for p in posts[1:]))
 
         # One heading's list too long for a post: split between its lines, under its heading again.
-        posts = release.discord_payloads(changelog, "1.0.7", limit=55)
+        posts = release.discord_payloads(changelog, "1.0.7", limit=55, footer=None)
         texts = [p["embeds"][0]["description"] for p in posts]
         self.assertTrue(all(len(text) <= 55 for text in texts))
         self.assertEqual(texts, ["**Added**\n- Healer Mana: a cup by anyone drinking.",

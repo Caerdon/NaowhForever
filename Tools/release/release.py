@@ -75,6 +75,8 @@ NO_CHANGELOG = "no changelog"
 RELEASE_CHORES = ("chore(release)", "chore: start the next changelog")
 # A price release's notes, in place of a changelog section.
 PRICES_NOTE = "- Auction house prices, from Blizzard's auction data of this hour."
+# The last line of every release's notes and Discord post, a price release's aside.
+FAQ_LINE = "Questions? See the [Naowh Forever FAQ](https://naowh.gg/faq/forever)."
 # A Discord embed's description holds 4096 characters; the purple of the release posts.
 DISCORD_LIMIT, DISCORD_COLOR = 4096, 10181046
 # The server's "Naowh Forever Addon" role, pinged once per release.
@@ -375,12 +377,15 @@ def notes(root, tag, fetch_body=pr_body):
     if not player and "-beta." in tag:
         # A nightly beta has no section of its own: everything since the last release.
         player = pending(root, fetch_body).splitlines()[1:]
-    if not player and "-prices." in tag:
+    prices = not player and "-prices." in tag
+    if prices:
         player = [PRICES_NOTE]
     while player and not player[0].strip():
         player.pop(0)
     while player and not player[-1].strip():
         player.pop()
+    if not prices:
+        player += ["", FAQ_LINE]
 
     previous = git(root, "describe", "--tags", "--abbrev=0", f"{tag}^", check=False)
     previous = previous.stdout.strip() if previous.returncode == 0 else None
@@ -409,7 +414,7 @@ def notes(root, tag, fetch_body=pr_body):
     return "\n".join(out)
 
 
-def discord_payloads(changelog, tag, limit=DISCORD_LIMIT):
+def discord_payloads(changelog, tag, limit=DISCORD_LIMIT, footer=FAQ_LINE):
     """The Discord webhook messages for a release's CHANGELOG.md section: one embed each, its
     headings in bold and hard-wrapped items joined. Notes past an embed's limit are split at
     a heading, or a line when one heading's list is too long, as "(1/2)", "(2/2)" and on."""
@@ -433,6 +438,8 @@ def discord_payloads(changelog, tag, limit=DISCORD_LIMIT):
             block = []
     if not blocks:
         raise ReleaseError(f"the '## {tag}' section in {CHANGELOG} is empty")
+    if footer:
+        blocks.append([footer])
 
     posts, post = [], []
 
