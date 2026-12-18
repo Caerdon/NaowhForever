@@ -33,7 +33,7 @@ local TEXT_NO_FLIGHTS = ns.L("Journeys knows none of your flight points yet. Ope
 local Guide = {}
 Jy.Guide = Guide
 
-local journey, stopped, events, step, working, driver, dismissed, hinted
+local journey, stopped, events, loading, step, working, driver, dismissed, hinted
 local replanQueued = false
 local reachedAt
 local ticker, ticks
@@ -392,7 +392,7 @@ local function Cleared(at)
     Guide.Cancel()
 end
 
-local function Save(kept)
+local function Save(kept, running)
     local store = Jy.CharStore(STOPPED_STORE)
     if not kept then
         store.journey = nil
@@ -401,12 +401,12 @@ local function Save(kept)
     local stops = {}
     for i, stop in ipairs(kept.stops) do stops[i] = { unpack(stop, 1, 6) } end
     store.journey = { title = kept.title, stops = stops, quest = kept.quest, again = kept.again,
-        at = kept.at, done = kept.done, step = step and { map = step.map, x = step.x, y = step.y } }
+        at = kept.at, done = kept.done, step = step and { map = step.map, x = step.x, y = step.y }, running = running }
 end
 
 local function OnEvent(_, event, isWaypoint)
     if event == "PLAYER_LOGOUT" then
-        if not journey.details then Save(journey) end
+        if not journey.details then Save(journey, true) end
     elseif event == "USER_WAYPOINT_UPDATED" then
         local point = C_Map.GetUserWaypoint()
         if point and not OnStep(point) then return Guide.Cancel() end
@@ -597,9 +597,23 @@ ns.JourneyStep = Guide.Step
 ns.JourneyDestination = Guide.Destination
 ns.JourneyDetails = Guide.Details
 
+local function ResumeAfterLoad()
+    local kept = Guide.Stopped()
+    if not journey and kept and kept.running then Guide.Resume() end
+end
+
 local function Apply()
     World.Apply()
-    if not Jy.On() then Guide.Cancel() end
+    if not Jy.On() then
+        Guide.Cancel()
+        if loading then loading:UnregisterAllEvents() end
+        return
+    end
+    if not loading then
+        loading = CreateFrame("Frame")
+        loading:SetScript("OnEvent", ResumeAfterLoad)
+    end
+    loading:RegisterEvent("PLAYER_ENTERING_WORLD")
 end
 
 World.OnLearned(OnLearned)

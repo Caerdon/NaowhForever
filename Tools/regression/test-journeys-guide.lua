@@ -292,10 +292,13 @@ Fire("USER_WAYPOINT_UPDATED")
 RunTimers()
 Check(saved.step and not Jy.Guide.Current() and Jy.Guide.Stopped() == saved,
     "the step's waypoint the game keeps over a reload is not taken for a new map pin")
-Check(Jy.Guide.Resume() and Jy.Guide.Current().title == "Training run" and Jy.Guide.Current().at == 2,
-    "and resumes from the stop it was on")
+Fire("PLAYER_ENTERING_WORLD")
+Check(Jy.Guide.Current() and Jy.Guide.Current().title == "Training run" and Jy.Guide.Current().at == 2,
+    "after the loading screen it carries on by itself from the stop it was on")
 Check(account.journeyStopped["Glyadin-Forever"].journey == nil, "no longer kept once it is followed again")
 Jy.Guide.Cancel()
+Fire("PLAYER_ENTERING_WORLD")
+Check(not Jy.Guide.Current() and Jy.Guide.Stopped(), "a journey you stopped yourself waits for the resume button")
 Jy.Guide.Forget()
 
 here = { x = 9945.0, y = 2490.0, c = 1 }

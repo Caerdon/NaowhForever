@@ -149,8 +149,10 @@ NaowhForever_Utilities/Journeys/
 - A journey that ends before its last stop (the pin removed, another waypoint set) is kept, and the card
   stays as its header with a resume button, which follows it again from the stop it was on. The close
   button then forgets it, as does a new journey. It is saved per character, and a journey still on at a
-  logout or reload (`PLAYER_LOGOUT`) is saved as stopped, so the card offers it again after the loading
-  screen. Its step's spot is saved with it, so the waypoint the game keeps over the reload is not taken
+  logout or reload (`PLAYER_LOGOUT`) is saved marked running and followed again at the next
+  `PLAYER_ENTERING_WORLD` with a position (a login inside an instance waits for the next one): players
+  reload often, and coming back stopped left them without the arrow and boat times until they pressed
+  resume. Its step's spot is saved with it, so the waypoint the game keeps over the reload is not taken
   for a map pin of yours. A guide's journey is the guide's to place again, so it is not kept.
 - The card stays hidden while the steps left are all walking. A Farm loop is a walk to each stop, so the
   card showed only a title and 0:00 beside the waypoint tracker, which already has the stop, distance
