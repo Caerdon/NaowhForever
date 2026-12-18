@@ -2,7 +2,7 @@
 
 A bar of your equipment sets to swap with a click, saving new ones from what you wear, and
 automatic swaps to a set while mounted, drinking, in a form or stance, in a dungeon, raid or
-battleground, or resting, that put back what you wore afterwards.
+battleground, resting, or in the open world, that put back what you wore afterwards.
 Built on the client's own equipment manager, so the sets are the ones the character sheet
 shows. Also a movable bar of your two trinket slots, or your trinkets and weapons, or all your gear. Its settings are in the QoL store
 (`gearSets`, `gearBarVisible`, `trinketBar` and the `gear*`/`trinket*` keys), on the
@@ -70,7 +70,13 @@ NaowhForever_Combat/GearSets/
   over what you chose. Putting a set on or taking one off by hand drops it too.
 - Riding a flight path is not mounted for Wear While Mounted (`UnitOnTaxi`).
 - A set picked by hand is kept when the automatic swap ends. Mounted beats drinking, then a form, then a
-  dungeon, raid or battleground, then resting.
+  dungeon, raid or battleground, then resting, then the open world.
+- Wear in the Open World (`gearWorld`) is the set to go to when nothing else applies outside an instance,
+  so a dismount, or a fight that held the swap back, ends in a set you chose rather than in what you wore
+  before the last swap. It is your base set, not a swap to undo: nothing is kept to go back to when it
+  goes on, since that record could be weeks old by the time you enter an instance, so it stays on in an
+  instance without a set of its own; a swap that starts from it goes back to it. It covers most of your
+  time, so a set put on by hand in the open world lasts only until the next automatic swap ends.
 - When no set is worn as an automatic swap starts, every slot's item is kept instead (its link, or false
   for an empty slot) and put back slot by slot; an item in a slot that was empty goes into the bags.
 - Free bag slots are counted once per putting back and used up as items go in, since the bags' counts

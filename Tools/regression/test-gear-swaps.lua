@@ -15,7 +15,7 @@ local function Fixture()
         takenOff = {}, printed = {}, account = {}, timers = {}, asked = 0, now = 0, ids = {},
         bank = {}, bankOpen = false, used_bank = {}, helm = nil, cloak = nil,
         settings = { gearLooks = {}, gearSets = true, gearMounted = "", gearResting = "", gearDrinking = "", gearDungeon = "",
-            gearRaid = "", gearBattleground = "", gearForms = {}, gearCombatWeapons = false, gearClickOff = false },
+            gearRaid = "", gearBattleground = "", gearWorld = "", gearForms = {}, gearCombatWeapons = false, gearClickOff = false },
         setItems = {}, lost = {},
     }
     local S = { Get = function(k) return g.settings[k] end, Set = function(k, v) g.settings[k] = v end }
@@ -165,6 +165,47 @@ do
     g.mounted, g.taxi = true, true
     g.G.AutoSwap()
     check("a flight path is not riding", g.equipped == SETS.Main)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted, g.settings.gearResting, g.settings.gearWorld = "Mount", "Town", "Main"
+    g.equipped = SETS.Raid
+    g.G.AutoSwap()
+    check("the open world set goes on outside an instance, with nothing kept to go back to",
+        g.equipped == SETS.Main and Saved(g) == nil)
+    g.mounted = true
+    g.G.AutoSwap()
+    check("mounted beats the open world, and goes back to it", g.equipped == SETS.Mount and Saved(g) == SETS.Main)
+    g.mounted = false
+    g.G.AutoSwap()
+    check("dismounting goes to the open world set", g.equipped == SETS.Main)
+    g.resting = true
+    g.G.AutoSwap()
+    check("resting beats the open world", g.equipped == SETS.Town)
+    g.resting = false
+    g.G.AutoSwap()
+    g.mounted = true
+    g.G.AutoSwap()
+    g.combat, g.mounted = true, false
+    g.G.AutoSwap()
+    check("dismounted into a fight, the mount set stays on", g.equipped == SETS.Mount)
+    g.combat = false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("and the open world set goes on when it ends", g.equipped == SETS.Main)
+    g.instance = "party"
+    g.G.AutoSwap()
+    RunTimers(g)
+    check("a dungeon without its own set keeps the open world set on", g.equipped == SETS.Main)
+    g.instance, g.mounted = "none", false
+    g.G.AutoSwap()
+    g.mounted = true
+    g.G.AutoSwap()
+    g.instance, g.mounted = "party", false
+    g.G.AutoSwap()
+    RunTimers(g)
+    check("riding into a dungeon puts the open world set back, not older gear", g.equipped == SETS.Main)
 end
 
 do

@@ -231,7 +231,7 @@ local S = UI.ModuleSettings("qol", {
     mapQuestTint = F.mapQuestTint, mapQuestTintColor = "blue", mapQuestTintFill = 0.4,
     mapSizePercent = 100, mapSizePos = false, moveWindows = F.moveWindows,
     gearSets = F.gearSets, gearBarVisible = F.gearBarVisible, trinketBar = F.trinketBar, trinketSize = 36, trinketSpacing = 4, trinketGrow = "RIGHT", trinketCooldown = true, trinketCountdown = true, trinketSquare = false, trinketSlots = "trinkets", trinketPickerSide = "above", gearBarSize = 32, gearBarGrow = "RIGHT", gearMounted = "", gearResting = "",
-    gearDrinking = "", gearDungeon = "", gearRaid = "", gearBattleground = "", gearForms = {}, gearLooks = {}, gearSpecs = {},
+    gearDrinking = "", gearDungeon = "", gearRaid = "", gearBattleground = "", gearWorld = "", gearForms = {}, gearLooks = {}, gearSpecs = {},
     gearCombatWeapons = F.gearCombatWeapons, gearClickOff = F.gearClickOff, gearSetSpec = F.gearSetSpec,
     trinketQueue = F.trinketQueue, trinketReady = F.trinketReady, trinketReadySound = "none",
     gearBarSpacing = 4, gearBarShow = "always",

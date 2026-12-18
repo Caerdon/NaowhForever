@@ -8,7 +8,7 @@ local function fixture(kind)
         settings = { gearSets = true, gearBarVisible = false, trinketBar = true, trinketPickerSide = 'above',
             trinketSize = 36, trinketSpacing = 4, gearBarSize = 32, gearBarSpacing = 4, gearBarShow = 'always',
             gearMounted = '', gearResting = '', gearDrinking = '', gearDungeon = '', gearRaid = '', gearBattleground = '',
-            gearForms = {} },
+            gearWorld = '', gearForms = {} },
         frames = {}, named = {}, timers = {}, equips = {}, empty = {} }
     local function frame(name, parent, template)
         local f = { scripts = {}, events = {}, shown = true, parent = parent, attributes = {},

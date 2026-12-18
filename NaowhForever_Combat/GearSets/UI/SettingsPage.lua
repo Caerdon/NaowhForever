@@ -149,6 +149,8 @@ local SWAP_ROWS = {
     SwapRow("gearRaid", "Wear in Raids", "Put on in a raid, and taken off when you leave it."),
     SwapRow("gearBattleground", "Wear in Battlegrounds", "Put on in a battleground, and taken off when you leave it."),
     SwapRow("gearResting", "Wear While Resting", "Put on in cities and inns, and taken off again when you leave."),
+    SwapRow("gearWorld", "Wear in the Open World",
+        "Put on outside dungeons, raids and battlegrounds whenever no other swap applies, such as after you dismount."),
 }
 local FORMS_GROUP = Settings.Group("Forms and Stances")
 local formRows = {}
