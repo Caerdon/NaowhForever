@@ -46,6 +46,14 @@ function Results.More()
     C_AuctionHouse.RequestMoreBrowseResults()
 end
 
+function Results.Sync()
+    wipe(list)
+    Results.searching, Results.searched, moreAsked = false, false, false
+    if Scan() then return end
+    for i, result in ipairs(C_AuctionHouse.GetBrowseResults() or {}) do list[i] = result end
+    Results.searched = #list > 0
+end
+
 function Results.Start()
     if not events then
         events = CreateFrame("Frame")

@@ -12,6 +12,17 @@ local DOCK_W, PAD = St.DOCK_W, St.DOCK_PAD
 local DOCK_GAP, HEAD_H = 4, 34
 local NEXT_FRAME = 0
 local WATCH_H = 20
+local TOOL_H, TOOL_GAP = 24, 4
+local CART_SIZE, CART_GAP, CART_STROKE, WHEEL = 16, 6, 1.6, 3
+local BASKET = { { 1, 6, 4, 6 }, { 4, 6, 6, -2 }, { 5, 3, 15, 3 }, { 15, 3, 13, -2 }, { 13, -2, 6, -2 } }
+local tools, advanced, cart, add, browsing, compare
+local function Selected()
+    local house = _G.AuctionHouseFrame
+    if house:GetDisplayMode() == AuctionHouseFrameDisplayMode.CommoditiesBuy and house.CommoditiesBuyFrame then
+        local id = house.CommoditiesBuyFrame:GetItemID()
+        if id and id > 0 then return id end
+    end
+end
 local DRAG_BUTTON = "LeftButton"
 local AH_STRATA = "HIGH"
 local BACK_W, BACK_H, BACK_GAP = 120, 22, 4
@@ -48,7 +59,16 @@ local function Width(key)
     return room >= wide and wide or DOCK_W
 end
 
+local function StopBrowse()
+    if not browsing then return end
+    browsing = false
+    Market.Browse.Detach()
+    Market.Searches.Stop()
+    ns.SetButtonText(advanced, "Advanced Filters")
+end
+
 local function ShowPage(key)
+    StopBrowse()
     if shown ~= key then Market.Window.HidePage(shown) end
     shown = key
     dock:SetWidth(Width(key))
@@ -71,6 +91,7 @@ local function OnKeyDown(self, key)
 end
 
 local function OnHidden()
+    StopBrowse()
     Market.Window.HidePage(shown)
 end
 
@@ -79,11 +100,73 @@ local function OpenWatch()
     ShowPage("buy")
 end
 
+local function Filters()
+    if browsing then return ShowPage("buy") end
+    Market.Window.HidePage("buy")
+    browsing = true
+    ns.SetButtonText(advanced, "Back to Buy")
+    Market.Browse.Attach(body)
+    Market.Browse.OpenFilters()
+    Dock.PaintDeal()
+end
+
+local function OpenCart()
+    ShowPage("shop")
+    Market.Cart.Open()
+end
+
+function Dock.PaintDeal()
+    if not compare or shown ~= "buy" then return end
+    local id = Selected()
+    local buy = Market.Pages.buy
+    if buy.SetDeal and not browsing then
+        if id then
+            if buy.SetDeal(id, Market.Decisions.Live(id)) then id = nil end
+        else
+            buy.SetDeal(nil)
+        end
+    end
+    local hasCart = cart and cart:IsShown()
+    local above = hasCart and cart or advanced
+    compare:SetShown(id ~= nil)
+    tools:SetHeight(TOOL_H + ((hasCart and 1 or 0) + (id and 1 or 0)) * (TOOL_H + TOOL_GAP))
+    if not id then return end
+    compare:ClearAllPoints()
+    compare:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -TOOL_GAP)
+    ns.SetButtonText(compare, Market.Decisions.Label(id, Market.Decisions.Live(id)))
+end
+
+local function Summary()
+    if shown ~= "buy" or not dock:IsShown() then return end
+    if cart and add:IsShown() then
+        local label, empty = Market.Pages.shop.Summary()
+        cart:SetShown(not empty)
+        if not empty then ns.SetButtonText(cart, label) end
+    end
+    Dock.PaintDeal()
+end
+
 function PaintWatch()
     local n = shown ~= "buy" and Market.Watch.UnderCount() or 0
     watchLine:SetShown(n > 0)
     watchLine.text:SetText((n == 1 and TEXT_WATCH_ONE or TEXT_WATCH_MANY):format(n))
-    body:SetPoint("TOPLEFT", n > 0 and watchLine or tabs, "BOTTOMLEFT", 0, -PAD)
+    local above = n > 0 and watchLine or tabs
+    if tools then
+        tools:SetShown(shown == "buy")
+        if shown == "buy" then
+            above = tools
+            local shop = cart and Market.Window.Listed(PAGES[4])
+            local width = DOCK_W - PAD * 2
+            tools:SetHeight(shop and TOOL_H * 2 + TOOL_GAP or TOOL_H)
+            advanced:SetWidth(shop and (width - TOOL_GAP) / 2 or width)
+            if cart then
+                add:SetShown(shop)
+                cart:SetShown(shop)
+            end
+            Summary()
+        end
+    end
+    body:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -PAD)
 end
 
 local Activate
@@ -103,6 +186,66 @@ local function HasShopping()
     return P ~= nil and P.Shopping ~= nil
 end
 
+local function StyleCart(button)
+    ns.PrimaryButton(button)
+    local label = button.label
+    local offset = (CART_SIZE + CART_GAP) / 2
+    label:ClearAllPoints()
+    label:SetPoint("CENTER", button, "CENTER", offset, 0)
+    local left = -offset - label:GetStringWidth() / 2
+    local r, g, b = label:GetTextColor()
+    for _, edge in ipairs(BASKET) do
+        local line = button:CreateLine(nil, "OVERLAY")
+        line:SetThickness(CART_STROKE)
+        line:SetColorTexture(r, g, b, 1)
+        line:SetStartPoint("CENTER", button, left + edge[1], edge[2])
+        line:SetEndPoint("CENTER", button, left + edge[3], edge[4])
+    end
+    for _, x in ipairs({ 7, 12 }) do
+        local wheel = button:CreateTexture(nil, "OVERLAY")
+        wheel:SetTexture(St.ROUND)
+        wheel:SetVertexColor(r, g, b)
+        wheel:SetSize(WHEEL, WHEEL)
+        wheel:SetPoint("CENTER", button, "CENTER", left + x, -6)
+    end
+end
+
+local function BuildTools()
+    local width = DOCK_W - PAD * 2
+    local shop = HasShopping()
+    tools = CreateFrame("Frame", nil, dock)
+    tools:SetPoint("TOPLEFT", tabs, "BOTTOMLEFT", 0, -PAD)
+    tools:SetWidth(width)
+    local size = shop and (width - TOOL_GAP) / 2 or width
+    advanced = ns.Button(tools, "Advanced Filters", size, TOOL_H, Filters)
+    advanced:SetPoint("TOPLEFT")
+    if Market.Decisions then
+        compare = ns.Button(tools, "Compare", width, TOOL_H, function()
+            local id = Selected()
+            if not id then return end
+            local price, units, second, total = Market.Decisions.Live(id)
+            local _, _, warning = Market.Decisions.Assess(id, price, units, second, total)
+            Market.Decisions.Menu(compare, id, 1, price, warning, true)
+        end)
+        ns.Tooltip(compare, "Buy, craft or farm", "Compare one unit with known recipes and timed gathering runs.")
+        tools:SetScript("OnShow", function(self) self:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED") end)
+        tools:SetScript("OnHide", function(self) self:UnregisterAllEvents() end)
+        tools:SetScript("OnEvent", function(_, _, id) if id == Selected() then Dock.PaintDeal() end end)
+        tools:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
+    end
+    if shop then
+        add = ns.Button(tools, "Add to Cart", size, TOOL_H, Market.Browse.AddSelected)
+        add:SetPoint("TOPRIGHT")
+        StyleCart(add)
+        ns.Tooltip(add, "Add to Cart", "Open a commodity in Blizzard's Buy tab, then choose how many to add.")
+        cart = ns.Button(tools, "Shopping Cart", width, TOOL_H, OpenCart)
+        cart:SetPoint("TOPLEFT", advanced, "BOTTOMLEFT", 0, -TOOL_GAP)
+        ns.Tooltip(cart, "Shopping Cart", "Estimated from scans. Open for live quotes, saved carts and raid restocking.")
+        local p = ns.Professions
+        if p and p.Shopping then p.Shopping.OnChange(Summary) end
+    end
+end
+
 local function Build()
     dock = Parts.Panel(TEXT_TITLE, true)
     dock:SetWidth(DOCK_W)
@@ -119,6 +262,7 @@ local function Build()
     end
     tabs = Market.Tabs.Build(dock, DOCK_W - PAD * 2, pages, ShowPage)
     tabs:SetPoint("TOPLEFT", PAD, -HEAD_H)
+    if Market.Tools and Market.Tools() then BuildTools() end
     watchLine = CreateFrame("Button", nil, dock)
     watchLine:SetPoint("TOPLEFT", tabs, "BOTTOMLEFT", 0, -PAD)
     watchLine:SetPoint("RIGHT", -PAD, 0)
@@ -170,6 +314,7 @@ local function ShowRow()
                 if page.key == key then pages[i] = page end
             end
         end
+        if Market.Tools and Market.Tools() then pages = Market.Tabs.Grouped({}, pages) end
         row = Market.HouseTabs.New(ah, pages, TabClicked)
     end
     row:Show()
@@ -303,6 +448,7 @@ function Dock.Refresh()
     if not Dock.Shown() then return end
     PaintWatch()
     Market.Tabs.Paint(tabs, shown)
+    if browsing then return Market.Browse.Draw() end
     local page = Market.Pages[shown]
     if page.Refresh then page.Refresh() else page.Show() end
 end
@@ -333,7 +479,12 @@ end
 
 local function OnDisplayMode()
     local key = PageOf(ah:GetDisplayMode())
+    if Dock.Shown() then Dock.PaintDeal() end
     if not key or key == blizzardPage then return end
+    if browsing and key == "buy" then
+        blizzardPage = key
+        return
+    end
     blizzardPage = key
     if Dock.Shown() then
         ShowPage(key)

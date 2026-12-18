@@ -54,6 +54,25 @@ local function Data(create)
     return data
 end
 
+function Ledger.Frequent(out)
+    wipe(out)
+    local data = Data()
+    if not data then return out end
+    local counts = {}
+    for i = #data.at, 1, -1 do
+        local id = data.item[i]
+        if data.kind[i] == "auction" and data.amount[i] < 0 and type(id) == "number" and id > 0 then
+            counts[id] = (counts[id] or 0) + 1
+            if counts[id] == 2 then out[#out + 1] = id end
+        end
+    end
+    table.sort(out, function(a, b)
+        if counts[a] == counts[b] then return a < b end
+        return counts[a] > counts[b]
+    end)
+    return out
+end
+
 local function Drop(list, drop)
     local n = #list
     for i = 1, n - drop do list[i] = list[i + drop] end

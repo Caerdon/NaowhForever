@@ -191,6 +191,14 @@ rows[1].fn()
 t.Fire("MAIL_FAILED")
 Check("a failure with no item stops it", not Ticker().shown)
 
+Fill()
+S.Set("marketTools", true)
+rows = Menu()
+Check("market tools separate cancelled returns", rows[1].text == "Cancelled only (1)")
+local before = #taken
+rows[1].fn()
+Run()
+Check("only cancelled items collected for reposting", #taken == before + 1 and taken[#taken] == "Auction cancelled: Bolt item 2996")
 S.Set("mailCollect", false)
 ns.Apply()
 Check("turned off, the button hides and no event is listened to", button.shown == false

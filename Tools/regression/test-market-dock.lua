@@ -510,4 +510,88 @@ Load("NaowhForever_Market/UI/Dock.lua", {
 check("without Professions, the panel has Buy, Sell and My Auctions only", #panelPages == 3
     and panelPages[3].key == "mine")
 
+local toolButtons, attached, openedFilters, added, openedCart = {}, false, false, false, false
+local changed
+ns.Professions = { Shopping = { OnChange = function(fn) changed = fn end } }
+ns.Market.Tools = function() return true end
+ns.Market.Tabs.Grouped = function(_, pages) return pages end
+ns.Market.Browse = {
+    Attach = function(body, column) attached = body and not column end,
+    Detach = function() attached = false end,
+    Draw = function() end,
+    OpenFilters = function() openedFilters = true end,
+    AddSelected = function() added = true end,
+}
+ns.Market.Searches = { Stop = function() end }
+ns.Market.Cart = { Open = function() openedCart = true end }
+local estimate = "Cart empty"
+local edges, wheels = 0, 0
+local function Ignore() end
+function ns.PrimaryButton(button)
+    button.primary = true
+    button.label = Frame()
+    button.label.GetStringWidth = function() return 72 end
+    button.label.GetTextColor = function() return 0, 0, 0 end
+    function button:CreateLine()
+        edges = edges + 1
+        return { SetThickness = Ignore, SetColorTexture = Ignore, SetStartPoint = Ignore, SetEndPoint = Ignore }
+    end
+    function button:CreateTexture()
+        wheels = wheels + 1
+        return { SetTexture = Ignore, SetVertexColor = Ignore, SetSize = Ignore, SetPoint = Ignore }
+    end
+end
+Pages.shop.Summary = function() return estimate, estimate == "Cart empty" end
+ns.SetButtonText = function(button, label) button.label = label end
+ns.Button = function(_, text, _, _, click)
+    local button = Frame()
+    button.click, toolButtons[text] = click, button
+    return button
+end
+ah.scripts = {}
+local compared
+ah.displayMode = MODES.CommoditiesBuy
+ah.CommoditiesBuyFrame = { GetItemID = function() return 104 end }
+ns.Market.Decisions = {
+    Live = function() return 150 end,
+    Label = function() return "Good deal" end,
+    Assess = Ignore,
+    Menu = function(_, id, count, cost) compared = id == 104 and count == 1 and cost == 150 end,
+}
+Load("NaowhForever_Market/UI/Dock.lua", {
+    _G = { NaowhForever = ns, AuctionHouseFrame = ah },
+    UIParent = screen,
+    AuctionHouseFrameDisplayMode = MODES,
+    C_AddOns = { IsAddOnLoaded = function() return true end },
+    C_Timer = { After = function() end },
+    CreateFrame = function() return Frame() end,
+    InCombatLockdown = function() return false end,
+    hooksecurefunc = function() end,
+})
+local toggle = toolButtons["Advanced Filters"]
+local compare = toolButtons.Compare
+check("empty cart leaves room for the price card", not toolButtons["Shopping Cart"].shown)
+check("the selected commodity shows its price assessment", compare.shown and compare.label == "Good deal")
+compare.click()
+check("a click compares the selected unit at its live price", compared)
+ah.displayMode = MODES.Buy
+ns.Market.Dock.Refresh()
+check("leaving the commodity screen hides the stale verdict", not compare.shown)
+toggle.click()
+check("filters replace the Buy column, leaving Blizzard visible", attached and openedFilters and not Pages.buy.shown and ah.alpha == 1)
+ns.Market.Dock.Refresh()
+check("refresh keeps compact results open", attached and not Pages.buy.shown)
+check("Add to Cart stands out with the primary fill and cart icon", toolButtons["Add to Cart"].primary
+    and not toggle.primary and edges == 5 and wheels == 2)
+toolButtons["Add to Cart"].click()
+check("cart targets the Blizzard selection", added)
+estimate = "Cart 5"
+changed()
+check("list changes update the cart button", toolButtons["Shopping Cart"].shown and toolButtons["Shopping Cart"].label == estimate)
+toggle.click()
+check("back restores Buy", not attached and Pages.buy.shown)
+toggle.click()
+toolButtons["Shopping Cart"].click()
+check("cart opens under Shopping List and releases the results pane", openedCart and Pages.shop.shown and not attached)
+
 print(checks .. " market dock checks passed")

@@ -329,6 +329,7 @@ ns.FEATURES = {
         mailCollect = false,
         sniper = false,
         chartCost = false,
+        marketTools = false,
     },
     macros = {
         enabled = true,

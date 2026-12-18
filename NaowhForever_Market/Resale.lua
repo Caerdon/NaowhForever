@@ -70,6 +70,25 @@ function Resale.Items(picked, from, out, list)
     return Collect(from, out, list, listPool)
 end
 
+function Resale.Days(itemID, first, last, out)
+    wipe(out)
+    Ledger.Characters(chars)
+    for _, char in ipairs(chars) do
+        local data = char.data
+        for i = #data.at, 1, -1 do
+            local day = math.floor(data.at[i] / Market.C.SECONDS_PER_DAY)
+            if day < first then break end
+            if day <= last and data.kind[i] == "auction" and ItemOf(data.item[i]) == itemID then
+                local slot = day - first + 1
+                local row = out[slot] or { bought = 0, sold = 0 }
+                local key = data.amount[i] > 0 and "sold" or "bought"
+                row[key] = row[key] + data.qty[i]
+                out[slot] = row
+            end
+        end
+    end
+end
+
 function Resale.Of(itemID)
     if indexed ~= Ledger.version then
         Ledger.Characters(chars)

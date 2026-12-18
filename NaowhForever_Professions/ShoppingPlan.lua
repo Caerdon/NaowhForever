@@ -590,6 +590,19 @@ Shopping.VendorPrice = VendorPrice
 Shopping.BuyFromVendor = BuyFromVendor
 Shopping.Cheapest = Cheapest
 Shopping.MakeOwn = MakeOwn
+function Shopping.AddToQuantity(item, target)
+    if BuyFromVendor(item) then return 0 end
+    Materials()
+    local needed = target - (buy[item] or 0)
+    if needed <= 0 then return 0 end
+    local offset = had[item] or 0
+    local room = C.MAX_ITEMS - (Manual()[item] or 0) - offset
+    local count = math.min(needed, room)
+    if count <= 0 then return 0 end
+    AddItem(item, count + offset)
+    return count
+end
+
 Shopping.Materials = Materials
 Shopping.VendorMaterials = VendorMaterials
 Shopping.Drop = Drop

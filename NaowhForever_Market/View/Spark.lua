@@ -35,9 +35,10 @@ local function DrawPen(spark, pen, series, lo, span)
                 if not line then
                     line = spark:CreateLine(nil, "ARTWORK")
                     line:SetThickness(THICK)
-                    line:SetColorTexture(c.r, c.g, c.b, 1)
                     pen.lines[n] = line
                 end
+                local tint = spark.median and (price < spark.median and St.HAVE_RGB or price > spark.median and St.RED_RGB) or c
+                line:SetColorTexture(tint.r, tint.g, tint.b, 1)
                 line:SetStartPoint("BOTTOMLEFT", spark, prevX, prevY)
                 line:SetEndPoint("BOTTOMLEFT", spark, x, y)
                 line:Show()
@@ -49,12 +50,24 @@ local function DrawPen(spark, pen, series, lo, span)
 end
 
 local function Paint(spark, itemID, spell)
-    local series, found = History.Series(itemID, spark.series)
+    local series, found, today = History.Series(itemID, spark.series)
+    spark.today, spark.hoverDay = today, nil
     local costs, costFound = spark.costs, 0
     if costs then costs, costFound = Market.Crafts.CostSeries(itemID, costs, spell) end
     local lo, hi = Span(series)
     if costs then lo, hi = Span(costs, lo, hi) end
     local span = hi and hi > lo and hi - lo or 1
+    if spark.median and lo then
+        if not spark.reference then
+            spark.reference = spark:CreateLine(nil, "BACKGROUND")
+            spark.reference:SetThickness(1)
+            spark.reference:SetColorTexture(1, 1, 1, 0.55)
+        end
+        local y = (spark.median - lo) / span * spark:GetHeight()
+        spark.reference:SetStartPoint("BOTTOMLEFT", spark, 0, y)
+        spark.reference:SetEndPoint("BOTTOMRIGHT", spark, 0, y)
+        spark.reference:Show()
+    elseif spark.reference then spark.reference:Hide() end
     DrawPen(spark, spark.pen, series, lo, span)
     if costs then DrawPen(spark, spark.costPen, costs, lo, span) end
     if spark.label then spark.label:SetShown(found > 1) end

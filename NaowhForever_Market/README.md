@@ -89,6 +89,11 @@ NaowhForever_Market/
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Orders.lua         the Waylaid Crates and Craftsman's Writs, each with what it still costs to buy and fill from your scans, what you hold, and its gold per Favor or reputation (Market.Orders)
   Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, the writs left out of plans, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
+  Decisions.lua      scan medians, market warnings and buy, craft or farm comparisons
+  Restock.lua        saved shopping targets and raid shortages
+  Repost.lua         review cancelled auctions and prepare returned items for sale
+  UI/Cart.lua        grouped shopping needs, price limits and reviewed commodity quotes (Market.Cart)
+  UI/Insights.lua    selling advice and crafting profit comparisons (Market.Insights)
   Shopper.lua        buying a plan's shopping list: each item's live listings, the next buy within a step of the cheapest, a second press when its price looks wrong or rose after a buy failed, and the buy (Market.Shopper)
   Route.lua          the way round a plan's hand-ins, nearest first, followed as a waypoint route, and the flight paths worth learning on it (Market.Route)
   Handin.lua         accepting a writ when you open it, and handing writs and sealed crates in when you talk to who takes them (Market.Handin)
@@ -124,6 +129,7 @@ NaowhForever_Market/
     Sniper.lua       the Buy page's Sniper view: Start and Stop, the listings found with their share or vendor profit, and Buy for the picked one (Market.SniperView)
     Groups.lua       the Groups page: your groups, the picked one's rules and how old their Market Value is, its items, items to add from your bags, your scans or a link, and Post Group
     Searches.lua     the Buy page's Searches view: a saved list or Recent, run with a click, kept and edited from menus, or what Search All found (Market.SearchView)
+    View/PriceCard.lua  live commodity prices, history and inventory on Buy
     Buy.lua          the Buy page: your Watch List with any item in your scans to add to it, your saved searches, Cheap Upgrades' gear, or Crates & Writs' Orders with its plan and runs, and in the full window Browse beside them
     Shopping.lua     the Shopping List page: yours and your alts' materials still to buy, counted when bought, and the picked one's listings with Buy
     Move.lua         Shift + drag moving Blizzard's auction house, and keeping it there (Market.Move)

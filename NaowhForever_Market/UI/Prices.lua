@@ -201,7 +201,7 @@ local function FilterMenu(_, root)
 end
 
 local function OpenFilter()
-    ns.ContextMenu(filter, FilterMenu)
+    ns.ContextMenu(filter, FilterMenu, true)
 end
 
 local function ShowView(key)
@@ -226,7 +226,20 @@ local function BuildHead()
     head.icon:SetPoint("TOPLEFT", 0, -(HEAD_H - HEAD_ICON) / 2)
     head.name = ns.Font(head, NAME_SIZE, nil, T.fg, true)
     head.name:SetPoint("TOPLEFT", head.icon, "TOPRIGHT", NAME_GAP, 0)
-    head.name:SetPoint("RIGHT")
+    if Market.Tools and Market.Tools() then
+        local ranges, at = { 7, 14, 30, 90 }, 2
+        local range
+        range = ns.Button(head, "14 days", BUTTON_W, BUTTON_H, function()
+            at = at % #ranges + 1
+            chart.days = ranges[at]
+            ns.SetButtonText(range, chart.days .. " days")
+            Page.Draw()
+        end)
+        range:SetPoint("TOPRIGHT")
+        head.name:SetPoint("RIGHT", range, "LEFT", -NAME_GAP, 0)
+    else
+        head.name:SetPoint("RIGHT")
+    end
     head.name:SetJustifyH("LEFT")
     head.name:SetWordWrap(false)
     head.sub = ns.Font(head, St.SMALL_SIZE, nil, T.muted)

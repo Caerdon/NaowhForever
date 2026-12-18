@@ -40,7 +40,7 @@ local function Frame()
     function f:SetFrameStrata(s) self.strata = s end
     function f:Raise() self.raised = true end
     function f:GetFrameStrata() return self.strata end
-    function f:SetText() end
+    function f:SetText(text) self.text = text end
     function f:SetVertexColor() end
     function f:SetShown(on) if on then self:Show() else self:Hide() end end
     function f:SetTexture() end
@@ -267,6 +267,15 @@ check("Sell is the panel's page, moved here and not built again", Pages.sell.sho
     and Pages.sell.builds == 1 and Pages.sell.parent.parent ~= panelBody)
 bars["Scan Prices"].click()
 check("Scan Prices scans", scans == 1)
+ns.AuctionScanProgress = function(target)
+    check("the progress fill uses the full window scan button", target == bars["Scan Prices"])
+    return 50, "Scanning 50%", "1000 / 2000 listings"
+end
+ns.MarketScanProgress()
+check("live progress replaces the previous summary", window.status.text == "Scanning 50%   1000 / 2000 listings")
+ns.AuctionScanProgress = nil
+ns.MarketScanProgress()
+check("finished scans restore the summary", window.status.text == "")
 moves = {}
 window.scripts.OnDragStart(window)
 window.scripts.OnDragStop(window)

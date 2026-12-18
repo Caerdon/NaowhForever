@@ -146,6 +146,7 @@ end
 local function Filters(search)
     local filters = {}
     for i, q in ipairs(search.quality or ALL_QUALITIES) do filters[i] = QUALITY_FILTERS[q] end
+    if search.usable and FILTER.UsableOnly then filters[#filters + 1] = FILTER.UsableOnly end
     if search.exact then filters[#filters + 1] = FILTER.ExactMatch end
     return filters
 end
@@ -357,6 +358,57 @@ end
 function Searches.Export(index)
     local list = Searches.Lists()[index]
     return Encode.String(SHARE, { v = VERSION, name = list.name, searches = list.searches })
+end
+
+function Searches.Preview(text, favorites)
+    local lists, count, skipped = {}, 0, 0
+    if type(text) ~= "string" or #text > LIMITS.maxChars then return lists, 0, 1 end
+    local usedNames = {}
+    for _, list in ipairs(Searches.Lists()) do usedNames[ns.Lower(list.name)] = true end
+    local function Parse(name, terms)
+        name = Text(name, MAX_NAME)
+        local available = name and name ~= "" and not usedNames[ns.Lower(name)] and #Searches.Lists() + #lists < MAX_LISTS
+        local entries = {}
+        for term in terms:gmatch("[^^\r\n]+") do
+            term = term:match("^%s*(.-)%s*$"):gsub(";+$", "")
+            local exact = term:match('^"([^"]+)"$')
+            local value = exact or term
+            local valid = available and #entries < MAX_SEARCHES and #value <= MAX_TEXT and not value:find('[;"|%c]')
+            local search = valid and Clean({ text = value, exact = exact and true or nil })
+            if search and search.text == value and not Find(entries, search) then
+                entries[#entries + 1] = search
+                count = count + 1
+            else
+                skipped = skipped + 1
+            end
+        end
+        if #entries > 0 then
+            usedNames[ns.Lower(name)] = true
+            lists[#lists + 1] = { name = name, searches = entries }
+        end
+    end
+    if favorites then
+        Parse("Imported favorites", text)
+    else
+        for line in text:gmatch("[^\r\n]+") do
+            local name, terms = line:match("^([^^]+)%^(.+)$")
+            if name then Parse(name, terms) else skipped = skipped + 1 end
+        end
+    end
+    return lists, count, skipped
+end
+
+function Searches.ApplyPreview(lists)
+    local store = Store(true).lists
+    if #store + #lists > MAX_LISTS then return end
+    for _, added in ipairs(lists) do
+        for _, old in ipairs(store) do
+            if ns.Lower(old.name) == ns.Lower(added.name) then return end
+        end
+    end
+    for _, list in ipairs(lists) do store[#store + 1] = list end
+    Changed()
+    return #store
 end
 
 function Searches.Import(text)

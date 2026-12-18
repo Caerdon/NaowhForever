@@ -221,4 +221,28 @@ check("with its idle and picked label colours", farm.label.color[4] == 0.5 and g
 check("and its line under the picked tab only", graph.line.shown and not farm.line.shown)
 check("Blizzard's skinned tabs are only read too", writes == 0)
 
+local loadTabs = assert(loadfile("NaowhForever_Market/UI/Tabs.lua"))
+setfenv(loadTabs, getfenv(fn))
+loadTabs()
+local options = {}
+ns.ContextMenu = function(owner, build)
+    build(owner, { CreateButton = function(_, name, selectPage) options[name] = selectPage end })
+end
+local tools = ns.Market.Tabs.Grouped({}, {
+    { key = "reagents", label = "Reagents" }, { key = "prices", label = "Price Graph" },
+    { key = "ledger", label = "Ledger" }, { key = "writs", label = "Writs", orders = true },
+})
+local grouped = HouseTabs.New(ah, tools, function(key) clicked = key end)
+ordersOn = false
+HouseTabs.Style(grouped, tabs[3], tabs)
+check("empty groups disappear from the auction house", not grouped.buttons[3].shown)
+local analytics = grouped.buttons[2]
+analytics.scripts.OnClick(analytics)
+options.Ledger()
+HouseTabs.Paint(grouped, clicked)
+check("group stays highlighted for a chosen child", clicked == "ledger" and analytics.line.shown)
+ordersOn = true
+HouseTabs.Style(grouped, tabs[3], tabs)
+check("a group reappears when a child is enabled", grouped.buttons[3].shown)
+
 print(("test-market-house-tabs: %d checks passed"):format(checks))

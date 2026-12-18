@@ -32,8 +32,13 @@ local pane, search, picker, sorter, scroll, list, note, detail, nameText, pickNo
 local rows, results = {}, {}
 local labels = { [ALL] = TEXT_ALL_CATEGORIES }
 local picked = {}
+local compare
+local COMPARE_H = 24
+local FILTER_W, GOLD = 86, 10000
+local filter, averages, filterButton = {}, nil, nil
 local category = ALL
-local active, queued = false, false
+local active, queued, compact = false, false, false
+local COMPACT_CATEGORY = 134
 
 local Browse = {}
 Market.Browse = Browse
@@ -72,6 +77,9 @@ local function RowEnter(row)
     else
         GameTooltip:SetItemKey(key.itemID, key.itemLevel, key.itemSuffix, C_AuctionHouse.GetItemKeyRequiredLevel(key))
     end
+    if filterButton and ns.Professions and ns.Professions.Shopping then
+        GameTooltip:AddLine("Right-click a commodity to add it to Shopping List.")
+    end
     GameTooltip:Show()
 end
 
@@ -80,12 +88,38 @@ local function RowLeave(row)
     GameTooltip:Hide()
 end
 
-local function RowClicked(row)
+function Browse.AddToCart(key)
+    local shop = ns.Professions and ns.Professions.Shopping
+    if not shop then return ns.Print("Enable Professions for Shopping List.") end
+    local info = key and C_AuctionHouse.GetItemKeyInfo(key)
+    if not (info and info.isCommodity) then return ns.Print("Select a commodity in Blizzard's Buy tab first.") end
+    local id = key.itemID
+    local name = info.itemName or Items.Name(id) or tostring(id)
+    ns.PromptText("Add to cart - " .. name, "1", 5, function(text)
+        local count = tonumber(text)
+        if not count or count < 1 or count ~= math.floor(count) then return ns.Print("Enter a positive whole quantity.") end
+        shop.AddItem(id, count)
+    end)
+end
+
+function Browse.AddSelected()
+    local ah = _G.AuctionHouseFrame
+    local frame = ah.CommoditiesBuyFrame
+    local id = ah:GetDisplayMode() == AuctionHouseFrameDisplayMode.CommoditiesBuy and frame and frame:GetItemID()
+    Browse.AddToCart(id and id > 0 and C_AuctionHouse.MakeItemKey(id) or nil)
+end
+
+local function RowClicked(row, button)
     if IsModifiedClick() then
         local key = row.itemKey
         local link = C_AuctionHouse.GetItemKeySampleLink(key) or select(2, C_Item.GetItemInfo(key.itemID))
         if link then HandleModifiedItemClick(link) end
         return
+    end
+    if button == "RightButton" then return Browse.AddToCart(row.itemKey) end
+    if compact then
+        if not C_AuctionHouse.GetItemKeyInfo(row.itemKey) then return ns.Print("Item details are loading. Try again shortly.") end
+        return _G.AuctionHouseFrame:SelectBrowseResult(row.result)
     end
     Browse.Pick(row.itemKey)
 end
@@ -111,6 +145,7 @@ local function NewRow()
     row.name:SetPoint("RIGHT", row.lowest, "LEFT", -GAP, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
+    if filterButton then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     row:SetScript("OnClick", RowClicked)
     row:SetScript("OnEnter", RowEnter)
     row:SetScript("OnLeave", RowLeave)
@@ -121,9 +156,9 @@ local function PaintRow(row, i)
     local result = results[i]
     local name, color, icon = KeyLook(result.itemKey)
     local moved = row.itemKey ~= result.itemKey
-    row.itemKey = result.itemKey
+    row.itemKey, row.result = result.itemKey, result
     row.stripe:SetShown(i % 2 == 0)
-    row.picked:SetShown(SameKey(picked.itemKey, result.itemKey))
+    row.picked:SetShown(not compact and SameKey(picked.itemKey, result.itemKey))
     row.icon.texture:SetTexture(icon or C_Item.GetItemIconByID(result.itemKey.itemID))
     row.name:SetTextColor(color.r, color.g, color.b)
     row.name:SetText(name)
@@ -149,9 +184,26 @@ local function DrawRows()
     for i = used + 1, #rows do rows[i]:Hide() end
 end
 
+local function Matches(result)
+    local key, price = result.itemKey, result.minPrice or 0
+    local id = key.itemID
+    if filter.low and price < filter.low or filter.high and (price == 0 or price > filter.high) then return false end
+    if filter.average and (not averages[id] or price <= 0 or price >= averages[id]) then return false end
+    if filter.upgrade and (Market.Upgrades.gains[id] or 0) <= 0 then return false end
+    if filter.watched and not Market.Watch.Target(id) then return false end
+    if filter.slot and select(4, C_Item.GetItemInfoInstant(id)) ~= filter.slot then return false end
+    if filter.vendor then
+        local vendor = select(11, C_Item.GetItemInfo(C_AuctionHouse.GetItemKeySampleLink(key) or id))
+        if not vendor or price <= 0 or price >= vendor then return false end
+    end
+    return true
+end
+
 local function DrawResults()
     wipe(results)
-    for i, result in ipairs(Results.list) do results[i] = result end
+    for _, result in ipairs(Results.list) do
+        if not filterButton or Matches(result) then results[#results + 1] = result end
+    end
     Columns.Sort(sorter, results)
     list:SetHeight(math.max(1, #results * ROW_H))
     DrawRows()
@@ -159,12 +211,29 @@ local function DrawResults()
     note:SetText(Results.searching and TEXT_SEARCHING or Results.searched and TEXT_NOTHING or TEXT_HINT)
 end
 
+local showDeal
 local function DrawPicked()
+    if compact then return end
     local on = picked.itemID ~= nil
     pickNote:SetShown(not on)
     nameText:SetShown(on)
     listPane:SetShown(on)
     chart:SetShown(on)
+    if compare then
+        local show = on and picked.commodity
+        local verdict, base, _, price, units, second, listed
+        if show then
+            verdict, base, _, price, units, second, listed = Market.Decisions.Book(picked.itemID, Listings.rows, Listings.count)
+        end
+        if showDeal and showDeal(show and picked.itemID or nil, price, units, second, listed) then show = false end
+        compare:SetShown(show and true or false)
+        detail:SetHeight(DETAIL_H + (show and COMPARE_H + SUB_GAP or 0))
+        listPane:SetPoint("TOPLEFT", 0, -(NAME_H + SUB_GAP + (show and COMPARE_H + SUB_GAP or 0)))
+        if show then
+            local label = price and verdict or "Waiting for live prices"
+            ns.SetButtonText(compare, label .. (base and "   Median " .. Parts.Coins(base) or "") .. "   >")
+        end
+    end
     if not on then return end
     local name, color = KeyLook(picked.itemKey)
     nameText:SetTextColor(color.r, color.g, color.b)
@@ -188,7 +257,8 @@ local function Run()
         for index in category:gmatch("%d+") do path[#path + 1] = tonumber(index) end
     end
     Results.Sent()
-    Searches.Run({ text = text, cat = path })
+    Searches.Run({ text = text, cat = path, min = filter.min, max = filter.max, quality = filter.quality,
+        exact = filter.exact, usable = filter.usable })
     scroll:SetVerticalScroll(0)
     Browse.Draw()
 end
@@ -237,23 +307,93 @@ end
 local function Later()
     queued = false
     if not active then return end
-    if Columns.Current(sorter) == "item" then return Browse.Draw() end
+    if filter.vendor or Columns.Current(sorter) == "item" then return Browse.Draw() end
     DrawRows()
     DrawPicked()
 end
 
 local function OnEvent(_, _, itemID)
-    if picked.waiting and itemID == picked.itemID then Want() end
+    if not compact and picked.waiting and itemID == picked.itemID then Want() end
     if queued then return end
     queued = true
     C_Timer.After(NEXT_FRAME, Later)
+end
+
+local function Refilter()
+    ns.SetButtonText(filterButton, next(filter) and "Filters *" or "Filters")
+    if not active then return end
+    if (search:GetText() or "") == "" and category == ALL then return Browse.Draw() end
+    Run()
+end
+
+local function RefreshUpgrades()
+    if not filter.upgrade or not active then return end
+    local why = Market.Upgrades.Find(RefreshUpgrades)
+    if why then ns.Print("Upgrade filter needs a price scan and active stat weights.") end
+    Browse.Draw()
+end
+
+local function FilterMenu(_, root)
+    local function Toggle(key, label)
+        root:CreateCheckbox(label, function() return filter[key] end, function()
+            filter[key] = not filter[key] or nil
+            if key == "average" then averages = filter.average and Market.History.Averages(Market.C.HISTORY_DAYS) or nil end
+            if key == "upgrade" then RefreshUpgrades() end
+            Refilter()
+        end)
+    end
+    local function Number(key, label, multiplier, maximum)
+        local old = (filter[key] or 0) / multiplier
+        root:CreateButton(label .. (old > 0 and "   " .. old or ""), function()
+            ns.PromptText(label .. " (0 clears)", tostring(old), 12, function(text)
+                local n = tonumber(text)
+                if not n or n < 0 or n > maximum then return end
+                n = math.floor(n * multiplier + 0.5)
+                if n == 0 then n = nil end
+                local other = ({ low = "high", high = "low", min = "max", max = "min" })[key]
+                if n and filter[other] and ((key == "low" or key == "min") and n > filter[other]
+                    or (key == "high" or key == "max") and n < filter[other]) then return ns.Print("Minimum exceeds maximum.") end
+                filter[key] = n
+                Refilter()
+            end)
+        end)
+    end
+    Toggle("exact", "Exact match")
+    Toggle("usable", "Usable only")
+    Number("low", "Min gold", GOLD, 999999)
+    Number("high", "Max gold", GOLD, 999999)
+    Number("min", "Min level", 1, 999)
+    Number("max", "Max level", 1, 999)
+    local quality = root:CreateButton("Quality")
+    for q = 0, 5 do
+        quality:CreateRadio(_G["ITEM_QUALITY" .. q .. "_DESC"] or tostring(q),
+            function() return filter.quality and filter.quality[1] == q end, function() filter.quality = { q } Refilter() end)
+    end
+    local slot = root:CreateButton("Equipment slot")
+    for _, key in ipairs({ "HEAD", "NECK", "SHOULDER", "CLOAK", "CHEST", "ROBE", "WRIST", "HAND", "WAIST", "LEGS",
+        "FEET", "FINGER", "TRINKET", "WEAPON", "2HWEAPON", "WEAPONMAINHAND", "WEAPONOFFHAND", "SHIELD", "HOLDABLE", "RANGED" }) do
+        local equip = "INVTYPE_" .. key
+        slot:CreateRadio(_G[equip] or key, function() return filter.slot == equip end, function() filter.slot = equip Refilter() end)
+    end
+    Toggle("watched", "Watch list")
+    Toggle("upgrade", "Potential upgrades from scan")
+    Toggle("average", "Below 14 day average")
+    Toggle("vendor", "Below vendor value")
+    root:CreateButton("Load more results", Results.More)
+    root:CreateButton("Clear filters", function() wipe(filter) averages = nil Refilter() end)
+end
+
+function Browse.OpenFilters()
+    if active and filterButton then ns.ContextMenu(filterButton, FilterMenu, true) end
 end
 
 local function BuildResults()
     search = Parts.SearchBox(pane, TEXT_SEARCH)
     search:SetHeight(St.SEARCH_H)
     search:SetPoint("TOPLEFT")
-    search:SetPoint("TOPRIGHT", -(CATEGORY_W + GAP), 0)
+    if Market.Tools and Market.Tools() then
+        filterButton = ns.Button(pane, "Filters", FILTER_W, St.SEARCH_H, Browse.OpenFilters)
+    end
     search:HookScript("OnEnterPressed", Run)
     picker = ns.UI.BuildDropdownControl(pane, CATEGORY_W, nil, labels, nil, GetCategory)
     picker._menuFill = FillCategories
@@ -306,6 +446,16 @@ local function BuildDetail()
     pickNote = ns.Font(detail, St.TEXT_SIZE, nil, T.muted)
     pickNote:SetPoint("TOPLEFT")
     pickNote:SetText(TEXT_PICK)
+    if Market.Decisions and Market.Tools() then
+        compare = ns.Button(detail, "Compare", 1, COMPARE_H, function()
+            if not picked.itemID then return end
+            local _, _, warning, price = Market.Decisions.Book(picked.itemID, Listings.rows, Listings.count)
+            Market.Decisions.Menu(compare, picked.itemID, 1, price, warning, true)
+        end)
+        compare:SetPoint("TOPLEFT", 0, -(NAME_H + SUB_GAP))
+        compare:SetPoint("RIGHT", chart, "LEFT", -PANE_GAP, 0)
+        ns.Tooltip(compare, "Buy, craft or farm", "Compare one unit with known recipes and timed gathering runs.")
+    end
     listPane = Market.Listed.New(detail, Browse.Draw, Focus)
     listPane:SetPoint("TOPLEFT", 0, -(NAME_H + SUB_GAP))
     listPane:SetPoint("RIGHT", chart, "LEFT", -PANE_GAP, 0)
@@ -341,32 +491,63 @@ function Browse.PickItem(itemID, owner, who, variant)
     Browse.Pick(C_AuctionHouse.MakeItemKey(itemID), owner, who, variant)
 end
 
-function Browse.Attach(page, column, bought)
+local function Layout(column)
+    compact = not column
+    detail:SetShown(not compact)
+    detail:SetHeight(compact and 1 or DETAIL_H)
+    local width = compact and COMPACT_CATEGORY or CATEGORY_W
+    picker:SetWidth(width)
+    if filterButton then
+        filterButton:ClearAllPoints()
+        filterButton:SetPoint("TOPRIGHT", -(width + GAP), 0)
+        width = width + FILTER_W + GAP
+    end
+    search:SetPoint("TOPRIGHT", -(width + GAP), 0)
+    if compact then pane:SetPoint("TOPLEFT") else pane:SetPoint("TOPLEFT", column, "TOPRIGHT", PANE_GAP, 0) end
+    pane:SetPoint("BOTTOMRIGHT")
+end
+
+function Browse.Attach(page, column, bought, deal)
+    if active and compact ~= (not column) then Browse.Detach() end
     if not pane then Build() end
+    showDeal = deal
     pane:SetParent(page)
     pane:ClearAllPoints()
-    pane:SetPoint("TOPLEFT", column, "TOPRIGHT", PANE_GAP, 0)
-    pane:SetPoint("BOTTOMRIGHT")
+    Layout(column)
     pane:Show()
-    listPane.bought = bought
-    Market.Listed.Use(listPane)
+    if not compact then
+        listPane.bought = bought
+        Market.Listed.Use(listPane)
+    end
     if not active then
         active = true
         Results.Start()
-        Listings.Start()
+        if compact then
+            local current = Searches.Current()
+            search:SetText(current and current.text or "")
+            category = current and current.cat and table.concat(current.cat, PATH_JOIN) or ALL
+            if category ~= ALL then labels[category] = Searches.CategoryName(current) or TEXT_ALL_CATEGORIES end
+            picker._refreshLabel()
+            Results.Sync()
+        end
+        if not compact then Listings.Start() end
         events:RegisterEvent("ITEM_KEY_ITEM_INFO_RECEIVED")
-        if picked.itemID then Want() end
+        if filterButton then events:RegisterEvent("GET_ITEM_INFO_RECEIVED") end
+        if not compact and picked.itemID then Want() end
     end
-    Results.onChange, Listings.onChange = Browse.Draw, Browse.Draw
+    Results.onChange = Browse.Draw
+    if not compact then Listings.onChange = Browse.Draw end
     Browse.Draw()
 end
 
 function Browse.Detach()
     if not active then return end
-    active = false
+    active, showDeal = false, nil
     pane:Hide()
-    listPane:Close()
+    if not compact then
+        listPane:Close()
+        Listings.Stop()
+    end
     Results.Stop()
-    Listings.Stop()
     events:UnregisterAllEvents()
 end

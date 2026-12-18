@@ -217,6 +217,23 @@ list.scripts.OnEvent(list, "GLOBAL_MOUSE_DOWN")
 check("a menu owned by UIParent still closes on a click elsewhere", not list:IsShown())
 UIParent.over = false
 
+local other = Region("Button")
+other.parent = window
+function owner:GetBottom() return 400 end
+function other:GetBottom() return 1 end
+local toggle = ns.ContextMenu(owner, Fill, true)
+check("a toggle leaves its button clear", list.point[2] == owner and list.point[3] == "BOTTOMLEFT")
+owner.over = true
+list.scripts.OnEvent(list, "GLOBAL_MOUSE_DOWN")
+ns.ContextMenu(owner, function() error("second click must not rebuild") end, true)
+check("clicking the same button closes its own menu", not toggle:IsShown() and not ns.MenuOpen())
+owner.over = false
+ns.ContextMenu(owner, Fill, true)
+local replacement = ns.ContextMenu(other, Fill, true)
+check("a different button opens its own menu above the bottom edge", replacement:IsShown()
+    and list.point[2] == other and list.point[3] == "TOPLEFT")
+replacement:Close()
+
 local first = ns.DropdownMenu(owner, function(root)
     for i = 1, 30 do root:CreateRadio("Choice " .. i, function() return false end, NOTHING, i) end
 end, 200)

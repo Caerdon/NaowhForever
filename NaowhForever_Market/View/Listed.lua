@@ -98,7 +98,13 @@ local function Quoted(itemID, count, total)
         Purchase.Drop()
         return Note(entry, TEXT_NO_MONEY)
     end
-    local _, dimmer = ns.Confirm(TEXT_BUY_ASK:format(count, Name(entry), Coins(total)), BuyAsked, AskClosed, TEXT_BUY,
+    local question = TEXT_BUY_ASK:format(count, Name(entry), Coins(total))
+    if Market.Decisions and Market.Tools() then
+        local verdict, _, danger = Market.Decisions.Assess(itemID, total / count)
+        local _, _, book = Market.Decisions.Book(itemID, Listings.rows, Listings.count)
+        question = (danger or book or verdict) .. "   " .. question
+    end
+    local _, dimmer = ns.Confirm(question, BuyAsked, AskClosed, TEXT_BUY,
         TEXT_CANCEL)
     asking = dimmer
 end
@@ -192,9 +198,11 @@ local function Cancel(index)
     local row = Listings.rows[index]
     local auctionID, name = row.ownID, Name(entry, row.ownLink)
     local cost = C_AuctionHouse.GetCancelCost(auctionID)
+    if cost == nil then return ns.Print("Cancel fee unavailable. Refresh My Auctions.") end
     local text = cost and cost > 0 and TEXT_CANCEL_ASK:format(name, Coins(cost)) or TEXT_CANCEL_FREE:format(name)
     local _, dimmer = ns.Confirm(text, function()
         asking = nil
+        if C_AuctionHouse.GetCancelCost(auctionID) ~= cost then return ns.Print("Cancel fee changed. Check the listing again.") end
         Market.Auctions.Cancel(auctionID)
     end, AskClosed, nil, nil, true)
     asking = dimmer

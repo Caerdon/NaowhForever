@@ -32,7 +32,7 @@ local S = ns.UI.ModuleSettings("professions", {
     ownedAuctions = F.ownedAuctions,
     buyMaterials = F.buyMaterials, buyVendor = F.buyVendor,
     craftROI = F.craftROI, roiGreyBelow = 10, roiGreenFrom = 30, craftVendorPrices = false, craftHistory = F.craftHistory,
-    disenchant = F.disenchant, disenchantDeals = F.disenchantDeals, disenchantDealsTooltip = false,
+    disenchant = F.disenchant, disenchantDeals = F.disenchantDeals, disenchantDealsCollapsed = false, disenchantDealsTooltip = false,
     disenchantDealsTooltipAllCharacters = false, disenchantDealsTooltipAuctionOnly = false,
     disenchantDealsTooltipWorthOnly = false,
     tradeEnchants = F.tradeEnchants,

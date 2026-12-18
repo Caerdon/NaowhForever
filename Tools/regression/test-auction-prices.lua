@@ -44,8 +44,12 @@ local function Setup(buttonOn, captureOn, withFrame, cratesOn, tooltipOn, feed, 
         THEME = { accent = { r = 0, g = 0.57, b = 0.93 } },
         Tooltip = Noop,
         Font = function() return { SetPoint = Noop, SetText = Noop } end,
-        Button = function(_, _, _, _, click)
-            button = { click = click, label = { SetText = Noop },
+        Solid = function()
+            return { SetPoint = Noop, SetHeight = Noop, SetWidth = function(self, w) self.width = w end,
+                SetShown = function(self, show) self.shown = show end }
+        end,
+        Button = function(_, _, width, _, click)
+            button = { click = click, GetWidth = function() return width end, label = { SetText = function(self, text) self.text = text end },
                 ClearAllPoints = Noop, SetPoint = function(self, ...) self.at = { ... } end,
                 SetShown = function(self, on) self.shown = on end }
             return button
@@ -660,6 +664,48 @@ Check("and Blizzard's Auctions tab without them", t.Button().at[2] == t.frame.Au
 local function Row(id, each, quantity, suffix)
     return { itemKey = { itemID = id, itemLevel = 0, itemSuffix = suffix or 0 }, minPrice = each,
         totalQuantity = quantity, containsOwnerItem = false }
+end
+
+do
+    local p = Setup(true, false, true)
+    local progress = {}
+    p.ns.MarketScanProgress = function() progress[#progress + 1] = p.ns.AuctionScanProgress() end
+    p.Fire("AUCTION_HOUSE_SHOW")
+    p.Total(4000)
+    local b = p.Button()
+    b.click()
+    Check("fast scan begins at zero", b.label.text == "Scanning 0%" and progress[1] == 0)
+    p.Fire("REPLICATE_ITEM_LIST_UPDATE")
+    Check("first thousand of four thousand", b.label.text == "Scanning 25%" and b.scanFill.shown and b.scanFill.width == 30)
+    p.Run(0)
+    Check("both windows see halfway", progress[3] == 50 and b.scanFill.width == 60)
+    p.Run(0)
+    Check("not complete while listings remain", progress[4] == 75 and not p.ns.AuctionScanTime())
+    p.Run(0)
+    Check("one hundred only after saving", b.label.text == "Scanning 100%" and b.scanFill.width == 120 and p.ns.AuctionScanTime())
+    b.click()
+    p.Run(2)
+    Check("old completion timer leaves restart alone", p.ns.AuctionScanProgress() == 0 and not b.scanFill.shown)
+    p.Page({ Row(10, 99, 1) }, false)
+    local estimate, label, detail = p.ns.AuctionScanProgress()
+    Check("page estimates are marked and show received count", estimate > 0 and estimate < 100
+        and label:find("~") and detail == "1 item")
+    p.Page({ Row(20, 20, 3) }, true, true)
+    Check("last page completes", p.ns.AuctionScanProgress() == 100)
+    p.Run(2)
+    Check("idle scan button returns", not p.ns.AuctionScanProgress() and b.label.text == "Scan Prices" and not b.scanFill.shown)
+    b.click()
+    p.Page({ Row(10, 15, 3) }, false)
+    p.Fire("AUCTION_HOUSE_CLOSED")
+    Check("closing clears partial progress", not p.ns.AuctionScanProgress() and not b.scanFill.shown)
+    p = Setup(true, false, true)
+    p.Profile("ahPagedOnly", true)
+    p.Fire("AUCTION_HOUSE_SHOW")
+    p.Button().click()
+    p.Page({ Row(10, 100, 1), Row(20, 50, 2) }, false)
+    Check("first scan without baseline shows actual count", select(3, p.ns.AuctionScanProgress()) == "2 items")
+    p.Run(30)
+    Check("a timeout never displays success", not p.ns.AuctionScanProgress() and p.Button().label.text == "Scan Prices")
 end
 
 local function Paged()

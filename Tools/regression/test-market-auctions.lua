@@ -195,6 +195,15 @@ t.results.item[9999] = { { auctionID = 10, buyoutAmount = 5000, quantity = 1, co
 t.Fire("ITEM_SEARCH_RESULTS_UPDATED", Key(9999, 30, 7))
 Check("of two of yours at that price, the one before theirs is matched and the one after is last",
     A.Status(A.list[1]) == "matched" and A.Status(A.list[2]) == "last" and A.NextUndercut() == A.list[1])
+local before = t.queries
+A.Recheck()
+Check("monitor invalidates stale cancel candidates", t.queries == before + 1 and A.NextUndercut() == nil)
+t.Fire("OWNED_AUCTIONS_UPDATED")
+A.Recheck()
+Check("a check in progress cannot be interrupted", t.queries == before + 1)
+t.results.item[9999][2].buyoutAmount = 4999
+t.Fire("ITEM_SEARCH_RESULTS_UPDATED", Key(9999, 30, 7))
+Check("monitor finds a newly lower price without cancelling", A.Status(A.list[2]) == "undercut" and #t.cancels == 0)
 A.Stop()
 
 print("market auctions: " .. checks .. " checks passed")

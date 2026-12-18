@@ -43,7 +43,11 @@ local GUILD_ADDON = "GoonbergTerminal"
 local GUILD_NEUTRAL = "neutral"
 local function Tag() return ns.Color("accent", "Naowh AH") end
 local TEXT_SCAN = ns.L("Scan Prices")
-local TEXT_SCANNING = ns.L("Scanning...")
+local meter = {
+    waiting = ns.L("Waiting for listings"), estimate = ns.L("Scanning ~%d%%"),
+    read = ns.L("%d / %d listings"), done = ns.L("Scan complete"), one = ns.L("1 item"),
+    delay = 2, height = 3, pageShare = 90,
+}
 local TEXT_PROGRESS = ns.L("Scanning %d%%")
 local TEXT_ITEMS = ns.L("%d items")
 local TEXT_NO_SCAN = ns.L("No scan yet for this realm and faction")
@@ -545,10 +549,6 @@ function ns.AuctionScanSummary()
     return ScanLine() .. "."
 end
 
-local function Label(text)
-    if button then button.label:SetText(text) end
-end
-
 local function Wait()
     local house = House()
     local last = house and house.requested
@@ -558,9 +558,39 @@ ns.AuctionScanWait = Wait
 
 local function ShowAge()
     if not (button and button.age) then return end
+    if meter.detail then return button.age:SetText(meter.detail) end
     local house = House()
     if not (house and house.time) then return button.age:SetText(TEXT_NO_SCAN_SHORT) end
     button.age:SetText(TEXT_AGE:format(Age(GetServerTime() - house.time), ""))
+end
+
+function ns.AuctionScanProgress(target)
+    if target then
+        if meter.value and not target.scanFill then
+            target.scanFill = ns.Solid(target, "OVERLAY", ns.THEME.accent)
+            target.scanFill:SetPoint("BOTTOMLEFT")
+            target.scanFill:SetHeight(meter.height)
+        end
+        if target.scanFill then
+            target.scanFill:SetShown(meter.value ~= nil and meter.value > 0)
+            if meter.value and meter.value > 0 then target.scanFill:SetWidth(target:GetWidth() * meter.value / PERCENT) end
+        end
+    end
+    return meter.value, meter.label, meter.detail
+end
+
+function meter.Paint()
+    if not button then return end
+    button.label:SetText(meter.label or TEXT_SCAN)
+    ns.AuctionScanProgress(button)
+    ShowAge()
+end
+
+function meter.Set(value, detail, estimate)
+    meter.value, meter.detail = value, detail
+    meter.label = value and (estimate and meter.estimate or TEXT_PROGRESS):format(value) or nil
+    meter.Paint()
+    if ns.MarketScanProgress then ns.MarketScanProgress() end
 end
 
 local events = CreateFrame("Frame")
@@ -570,12 +600,20 @@ local function EndBrowse()
     for _, event in ipairs(BROWSE_EVENTS) do events:UnregisterEvent(event) end
 end
 
-local function Stop(message)
+local function Stop(message, complete)
     scanning = nil
     scanGen = scanGen + 1
     events:UnregisterEvent("REPLICATE_ITEM_LIST_UPDATE")
     EndBrowse()
-    Label(TEXT_SCAN)
+    if complete then
+        local gen = scanGen
+        meter.Set(PERCENT, meter.done)
+        C_Timer.After(meter.delay, function()
+            if gen == scanGen then meter.Set(nil) end
+        end)
+    else
+        meter.Set(nil)
+    end
     if message and ownScan then ns.Print(Tag() .. ": " .. message) end
     ownScan = nil
 end
@@ -623,15 +661,15 @@ local function Medians(amounts)
     return medians
 end
 
-local function Finish(prices, listed, suffixes, amounts)
+local function Finish(prices, listed, suffixes, amounts, pageRows)
     local house = House(true)
+    if pageRows then meter.lastHouse, meter.lastSize = house, pageRows end
     house.prices, house.listed, house.time, house.seen = prices, listed, GetServerTime(), nil
     if next(amounts) then house.medians, house.medianTime = Medians(amounts), house.time end
     house.suffixes, house.suffixSeen = next(suffixes) and suffixes or nil, nil
     local feed = feeds[Side()]
     if feed then feed.matched = nil end
-    Stop()
-    ShowAge()
+    Stop(nil, true)
     ns.Print(Tag() .. ": " .. ns.AuctionScanSummary())
     if ns.ProfWindowRefresh then ns.ProfWindowRefresh() end
     if next(amounts) and ns.MarketMediansChanged then ns.MarketMediansChanged() end
@@ -658,6 +696,7 @@ local function ReadAll(total, ReadOne, rows)
     scanning = true
     scanGen = scanGen + 1
     if total == 0 then return Stop(TEXT_EMPTY) end
+    local start = rows and meter.value or 0
     local prices, listed, suffixes, amounts, index, gen = {}, {}, {}, {}, 0, scanGen
     local function Step()
         if gen ~= scanGen then return end
@@ -665,11 +704,12 @@ local function ReadAll(total, ReadOne, rows)
         for i = index, last do ReadOne(prices, listed, suffixes, amounts, i, rows) end
         index = last + 1
         if index < total then
-            Label(TEXT_PROGRESS:format(math.floor(index * PERCENT / total)))
+            local percent = start + math.floor(index * (PERCENT - start) / total)
+            meter.Set(percent, meter.read:format(index, total))
             C_Timer.After(0, Step)
             return
         end
-        Finish(prices, listed, suffixes, amounts)
+        Finish(prices, listed, suffixes, amounts, rows and total)
     end
     Step()
 end
@@ -705,7 +745,10 @@ local function OnBrowsed(added)
         return ReadAll(#rows, ReadRow, rows)
     end
     browseCount = added and browseCount + #added or #C_AuctionHouse.GetBrowseResults()
-    Label(TEXT_ITEMS:format(browseCount))
+    local estimate = meter.previous and meter.previous > 0
+    local percent = estimate and math.min(meter.pageShare, math.floor(browseCount * meter.pageShare / meter.previous)) or 0
+    local detail = browseCount == 1 and meter.one or TEXT_ITEMS:format(browseCount)
+    meter.Set(math.max(meter.value or 0, percent), detail, estimate)
     Ask()
 end
 
@@ -728,7 +771,16 @@ local function Browse(message)
     end
     scanning, ownScan, browsing = true, true, true
     browseSent, browseCount = nil, 0
-    Label(TEXT_SCANNING)
+    local house = House()
+    meter.previous = house and house == meter.lastHouse and meter.lastSize or house and house.time and Priced(house)
+    if not meter.previous then
+        local prices = ns.AuctionPriceList()
+        if prices then
+            meter.previous = 0
+            for _ in pairs(prices) do meter.previous = meter.previous + 1 end
+        end
+    end
+    meter.Set(0, meter.waiting)
     ns.Print(Tag() .. ": " .. message)
     for _, event in ipairs(BROWSE_EVENTS) do events:RegisterEvent(event) end
     Ask()
@@ -751,7 +803,7 @@ local function Scan()
     scanGen = scanGen + 1
     local gen = scanGen
     House(true).requested = GetServerTime()
-    Label(TEXT_SCANNING)
+    meter.Set(0, meter.waiting)
     ns.Print(Tag() .. ": " .. TEXT_STARTED)
     events:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
     C_AuctionHouse.ReplicateItems()
@@ -771,6 +823,7 @@ local function OnReplicate()
     if browsing then return end
     scanning = true
     scanGen = scanGen + 1
+    meter.Set(0, meter.waiting)
     local gen = scanGen
     C_Timer.After(TIMEOUT, function() OnTimeout(gen) end)
 end
@@ -836,7 +889,7 @@ local function ShowButton()
     Anchor()
     C_Timer.After(0, Anchor)
     button:SetShown(true)
-    ShowAge()
+    meter.Paint()
     if not ageTicker then ageTicker = C_Timer.NewTicker(AGE_TICK, ShowAge) end
 end
 

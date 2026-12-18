@@ -36,7 +36,7 @@ local function Axis(copper)
 end
 
 local function DayText(chart, i)
-    local ago = math.floor(GetServerTime() / C.SECONDS_PER_DAY) - (chart.today - C.HISTORY_DAYS + i)
+    local ago = math.floor(GetServerTime() / C.SECONDS_PER_DAY) - (chart.today - chart.count + i)
     if ago <= 0 then return TEXT_TODAY end
     if ago == 1 then return TEXT_YESTERDAY end
     return TEXT_AGO:format(ago)
@@ -123,6 +123,14 @@ end
 local function DrawLine(chart)
     DrawPen(chart, chart.pen, chart.series)
     DrawPen(chart, chart.costPen, chart.cost)
+    local n = 0
+    for i in pairs(chart.trades) do
+        n = n + 1
+        local mark = Dot(chart, chart.tradePen, n)
+        mark:ClearAllPoints()
+        mark:SetPoint("CENTER", chart.plot, "BOTTOMLEFT", X(chart, i), DOT)
+    end
+    for i = n + 1, #chart.tradePen.dots do chart.tradePen.dots[i]:Hide() end
 end
 
 local function Span(series, lo, hi)
@@ -156,14 +164,24 @@ local function PaintCost(chart, itemID)
         wipe(chart.cost)
         return 0
     end
-    local _, found = Market.Crafts.CostSeries(itemID, chart.cost)
+    local _, found = Market.Crafts.CostSeries(itemID, chart.cost, nil, chart.days)
     return found
 end
 
 local function Paint(chart, itemID)
-    chart.item, chart.count, chart.label = itemID, C.HISTORY_DAYS, DayText
-    local _, found, today = History.Series(itemID, chart.series, chart.listed)
+    chart.item, chart.count, chart.label = itemID, chart.days or C.HISTORY_DAYS, DayText
+    local _, found, today = History.Series(itemID, chart.series, chart.listed, chart.days)
     chart.today = today
+    if today and Market.Tools and Market.Tools() and Market.Ledger and Market.Ledger.On() then
+        if chart.tradeItem ~= itemID or chart.tradeDay ~= today or chart.tradeDays ~= chart.count
+            or chart.tradeVersion ~= Market.Ledger.version then
+            Market.Resale.Days(itemID, today - chart.count + 1, today, chart.trades)
+            chart.tradeItem, chart.tradeDay, chart.tradeDays, chart.tradeVersion = itemID, today, chart.count, Market.Ledger.version
+        end
+    else
+        wipe(chart.trades)
+        chart.tradeItem = nil
+    end
     if not Draw(chart, found, PaintCost(chart, itemID)) then return end
     local change, days = History.Change(itemID, C.CHANGE_DAYS)
     if not change then return end
@@ -174,6 +192,8 @@ end
 
 function Chart.PaintSeries(chart, series, label, status, tint)
     chart.item, chart.count, chart.label = nil, #series, label
+    wipe(chart.trades)
+    chart.tradeItem = nil
     wipe(chart.listed)
     wipe(chart.series)
     wipe(chart.cost)
@@ -193,7 +213,7 @@ local function Nearest(chart, x)
     local pick, gap
     for i = 1, chart.count do
         local off = math.abs(i - want)
-        if (chart.series[i] or chart.cost[i]) and (not gap or off < gap) then pick, gap = i, off end
+        if (chart.series[i] or chart.cost[i] or chart.trades[i]) and (not gap or off < gap) then pick, gap = i, off end
     end
     return pick
 end
@@ -222,8 +242,14 @@ local function PlotUpdate(plot)
     GameTooltip:SetOwner(plot, "ANCHOR_CURSOR")
     GameTooltip:SetText(chart.label(chart, i), 1, 1, 1)
     if chart.series[i] then GameTooltip:AddLine(Parts.Coins(chart.series[i]), 1, 1, 1) end
+    if chart.item and chart.today and History.Range then
+        local span = History.Range(chart.item, chart.today - chart.count + i)
+        if span then GameTooltip:AddLine("Scan range  " .. Parts.Coins(span[1]) .. " - " .. Parts.Coins(span[2])) end
+    end
     local listed = chart.listed[i]
     if listed then GameTooltip:AddLine(TEXT_LISTED:format(BreakUpLargeNumbers(listed)), T.muted.r, T.muted.g, T.muted.b) end
+    local trade = chart.trades[i]
+    if trade then GameTooltip:AddLine(("Ledger   Bought %d   Sold %d"):format(trade.bought, trade.sold)) end
     AddCost(chart, i)
     GameTooltip:Show()
 end
@@ -263,8 +289,10 @@ function Chart.New(parent, title, none)
     chart.series, chart.cost, chart.grid, chart.prices = {}, {}, {}, {}
     chart.pen = { lines = {}, dots = {}, color = St.GOLD_RGB }
     chart.costPen = { lines = {}, dots = {}, color = St.COST_RGB }
+    chart.days = C.HISTORY_DAYS
     chart.count, chart.label = C.HISTORY_DAYS, DayText
-    chart.listed = {}
+    chart.listed, chart.trades = {}, {}
+    chart.tradePen = { dots = {}, color = T.accent }
     for i = 0, GRID_LINES do
         local line = plot:CreateLine(nil, "BACKGROUND")
         line:SetThickness(1)

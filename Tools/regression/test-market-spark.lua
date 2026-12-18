@@ -15,6 +15,8 @@ local function Frame(parent)
         if key == "SetShown" then return function(self, on) self.shown = on and true or false end end
         if key == "SetText" then return function(self, text) self.text = text end end
         if key == "SetSize" then return function(self, w, h) self.w, self.h = w, h end end
+        if key == "SetColorTexture" then return function(self, r, g) self.red, self.green = r, g end end
+        if key == "GetHeight" then return function(self) return self.h end end
         if key == "GetSize" then return function(self) return self.w, self.h end end
         if key == "SetStartPoint" then return function(self, _, _, x, y) self.from = { x, y } end end
         if key == "CreateLine" then return function(self) return Frame(self) end end
@@ -64,6 +66,15 @@ ns.Market.Crafts = { CostSeries = function(itemID, out, spell)
 end }
 series = { false, false, false, false, false, false, false, false, false, false, false, 100, 150, 120 }
 Check("a bare line without cost asks for none", bare:Paint(1, 99) == 3 and askedFor == nil)
+ns.Market.Style.HAVE_RGB = { r = 0, g = 1, b = 0 }
+ns.Market.Style.RED_RGB = { r = 1, g = 0, b = 0 }
+bare.median = 125
+bare:Paint(1)
+Check("reference line uses the same scale", bare.reference.from[2] == 6)
+Check("high and low endpoints get different colors", bare.lines[1].red == 1 and bare.lines[2].green == 1)
+bare.median = nil
+bare:Paint(1)
+Check("reference disappears without a median", not bare.reference.shown)
 local recipe2 = Frame()
 local both = Spark.New(recipe2, 130, 12, true, true)
 local found, costFound = both:Paint(7, 99)

@@ -137,4 +137,14 @@ Q.Record()
 Check("a price past what a 32-bit number holds is kept whole once its day is put away",
     Q.Series(1, {})[C.HISTORY_DAYS - 1] == BIG)
 
+local deal = World.Setup()
+deal.M.Decisions = { Target = function(n) return n * 0.9 end, Reset = function() end }
+for day = 1, 3 do
+    deal.medians, deal.scanAt = { [1] = 100, [2] = 200, [3] = 300, [4] = 100 }, START + day * DAY
+    deal.scan, deal.listed = { [1] = 90, [2] = 150, [3] = 40, [4] = 91 }, { [3] = 1 }
+    deal.M.History.Record()
+end
+local deals = deal.M.History.Opportunities()
+Check("discounts ranked against three days of medians exclude thin and marginal stock",
+    #deals == 2 and deals[1].id == 2 and deals[2].id == 1)
 print("market movers: " .. checks .. " checks passed")

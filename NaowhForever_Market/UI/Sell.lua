@@ -272,6 +272,10 @@ local function DrawFocus()
     head.name:SetTextColor(color.r, color.g, color.b)
     head.name:SetText(TEXT_COUNT:format(ItemName(entry), entry.count))
     head.sub:SetText(entry.scan and TEXT_SCAN_SUB:format(Coins(entry.scan)) or TEXT_NO_SCAN_SUB)
+    if head.advice then
+        local timing = Market.Insights.Timing(entry)
+        ns.SetButtonText(head.advice, timing)
+    end
     head.listed:SetText(entry.vendorBetter and "" or ListedText())
     reason.text:SetText(Reason(entry, price, why, ref, passed))
     DrawForm(entry, price)
@@ -496,8 +500,15 @@ local function DrawQueue()
 end
 
 local function DrawBar()
+    if bar.repost then ns.SetButtonText(bar.repost, "Repost (" .. Market.Repost.Count() .. ")") end
     local postedTotal, total = Sell.Totals()
-    bar.total:SetText(TEXT_TOTAL:format(Parts.Coins(postedTotal), Parts.Coins(total)))
+    if bar.repost then
+        bar.total:SetWidth(0)
+        bar.total:SetText(TEXT_TOTAL:format(Parts.Coins(postedTotal, true), Parts.Coins(total, true)))
+        bar.total:SetWidth(math.max(1, math.min(bar.total:GetStringWidth() + GAP, bar:GetWidth() - bar.repost:GetWidth() - PROGRESS_GAP * 3)))
+    else
+        bar.total:SetText(TEXT_TOTAL:format(Parts.Coins(postedTotal), Parts.Coins(total)))
+    end
     bar.progress:SetProgress(total > 0 and postedTotal / total or 0)
 end
 
@@ -568,9 +579,21 @@ local function DoPost()
     if asking or listPane:Asking() or not CanPost(entry) then return end
     local count, price, startBid = Sell.Quantity(entry), (Sell.Price(entry)), Sell.Bid(entry)
     local risk, ref = Sell.Risk(entry, price)
-    if not risk then return Send(entry, count, price, startBid) end
+    local warning
+    if not risk and Market.Decisions and Market.Tools() and S.Get("askBadPost") and entry.commodity then
+        local base = Market.Decisions.Baseline(entry.itemID)
+        local _, _, danger = Market.Decisions.Book(entry.itemID, Listings.rows, Listings.count)
+        if base and price < base / 2 then
+            warning = "Below half the 14-day median of " .. Coins(base) .. "."
+        elseif danger and danger:find("Possible bait", 1, true) then
+            warning = danger .. "."
+        end
+    end
+    if not risk and not warning then return Send(entry, count, price, startBid) end
     ask.key, ask.count, ask.price, ask.bid = entry.key, count, price, startBid
-    local _, dimmer = ns.Confirm(ASKS[risk]:format(ItemName(entry), Coins(price), Coins(ref)), PostAsked, AskClosed,
+    local question = warning and (warning .. " Post " .. ItemName(entry) .. " at " .. Coins(price) .. " each?")
+        or ASKS[risk]:format(ItemName(entry), Coins(price), Coins(ref))
+    local _, dimmer = ns.Confirm(question, PostAsked, AskClosed,
         TEXT_POST_ANYWAY, TEXT_CANCEL, true)
     asking = dimmer
 end
@@ -597,6 +620,7 @@ local function Posted(key, count, price, ok, itemID, duration)
         return Page.Draw()
     end
     Sell.Posted(key, count, price, itemID, duration)
+    if Market.Repost and Market.Tools() then Market.Repost.Posted(key, count) end
     local focus = Sell.Focus()
     if focus and focus.key == key then Sell.Next() end
     Page.Draw()
@@ -636,7 +660,7 @@ local function PastMenu(_, root)
 end
 
 local function ShowPast(link)
-    ns.ContextMenu(link, PastMenu)
+    ns.ContextMenu(link, PastMenu, true)
 end
 
 local function BidTyped(_, amount)
@@ -681,7 +705,16 @@ local function BuildHead()
     head.listed:SetPoint("TOPRIGHT", 0, -SUB_GAP)
     head.name = ns.Font(head, NAME_SIZE, nil, T.fg, true)
     head.name:SetPoint("TOPLEFT", head.icon, "TOPRIGHT", NAME_GAP, 0)
-    head.name:SetPoint("RIGHT", head.listed, "LEFT", -GAP, 0)
+    local right = head.listed
+    if Market.Tools and Market.Tools() then
+        local advice
+        advice = ns.Button(head, "Advice", 74, BUTTON_H, function() Market.Insights.Advice(advice, Page.Draw) end)
+        advice:SetPoint("RIGHT", head.listed, "LEFT", -GAP, 0)
+        ns.Tooltip(advice, "Selling advice", "Compare the suggested price to the 14-day median. Click for costs and sales history.")
+        head.advice = advice
+        right = advice
+    end
+    head.name:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
     head.name:SetJustifyH("LEFT")
     head.name:SetWordWrap(false)
     head.sub = ns.Font(head, SMALL_SIZE, nil, T.muted)
@@ -811,7 +844,15 @@ local function BuildBar()
     bar.total:SetPoint("LEFT")
     bar.progress = Parts.ProgressLine(bar, PROGRESS_H)
     bar.progress:SetPoint("LEFT", bar.total, "RIGHT", PROGRESS_GAP, 0)
-    bar.progress:SetPoint("RIGHT")
+    if Market.Repost and Market.Tools() then
+        bar.repost = ns.Button(bar, "Repost", 100, BAR_H, function() Market.Repost.Menu(bar.repost, Page.Draw) end)
+        bar.repost:SetPoint("RIGHT")
+        bar.progress:SetPoint("RIGHT", bar.repost, "LEFT", -PROGRESS_GAP, 0)
+        bar.total:SetWordWrap(false)
+        bar.total:SetJustifyH("LEFT")
+    else
+        bar.progress:SetPoint("RIGHT")
+    end
     bar.progress:Paint(St.GOLD_RGB)
 end
 

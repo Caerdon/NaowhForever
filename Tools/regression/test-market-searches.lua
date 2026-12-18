@@ -355,4 +355,13 @@ S.RunAll(mats)
 S.DeleteList(mats)
 Check("deleting the list forgets it too", S.All() == nil and not t.Listening("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"))
 
+local preview, imported, skipped = S.Preview('Shopping^"Iron Bar"^Iron Bar^Iron Bar^Ore;1\nCloth^Linen')
+Check("preview skips duplicates and unsupported filters", #preview == 2 and imported == 3 and skipped == 2
+    and preview[1].searches[1].exact and not preview[1].searches[2].exact)
+local before = #S.Lists()
+Check("explicit apply adds lists without replacing old ones", S.ApplyPreview(preview) == before + 2)
+Check("a repeated import cannot overwrite", not S.ApplyPreview(preview) and #S.Lists() == before + 2)
+local favorites = S.Preview("One\nTwo", true)
+Check("favorites import as searches", #favorites == 1 and #favorites[1].searches == 2)
+
 print("market searches: " .. checks .. " checks passed")

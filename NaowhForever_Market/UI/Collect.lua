@@ -9,7 +9,7 @@ local BUTTON_W, BUTTON_H = 64, 22
 local BUTTON_X, BUTTON_Y = 4, -30
 local TAKE_DELAY = 0.15
 local KINDS = { "all", "sold", "bought", "expired" }
-local MATCHES = { sold = { sold = true }, bought = { bought = true }, expired = { expired = true, cancelled = true } }
+local MATCHES = { cancelled = { cancelled = true }, sold = { sold = true }, bought = { bought = true }, expired = { expired = true, cancelled = true } }
 local TEXT_COLLECT = ns.L("Collect")
 local TEXT_STOP = ns.L("Stop")
 local TEXT_TIP = ns.L("Collect Mail")
@@ -96,10 +96,13 @@ end
 local function OpenMenu()
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle(TEXT_TIP)
+        if Market.Tools and Market.Tools() then
+            root:CreateButton(TEXT_ROW:format("Cancelled only", Count("cancelled")), function() Start("cancelled") end)
+        end
         for _, kind in ipairs(KINDS) do
             root:CreateButton(TEXT_ROW:format(LABELS[kind], Count(kind)), function() Start(kind) end)
         end
-    end)
+    end, true)
 end
 
 local function OnClick()
