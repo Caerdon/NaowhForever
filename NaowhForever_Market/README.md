@@ -1,5 +1,12 @@
 # The Market
 
+With Market Tools enabled, open Smart Restock from Buy > Watch List or Shopping List.
+Choose Raid Ready supplies or a saved profile to preview missing quantities. Check the
+last recorded stock on alts and turn off alt counts if those supplies are unavailable.
+Compare Crafting estimates whole recipe batches. Set aside items you plan to craft,
+then choose Restock Missing for live quotes. Each purchase needs confirmation.
+Collecting stored supplies and crafting are manual.
+
 At the auction house The Market is a panel docked to the right of Blizzard's own window, which stays
 exactly as the game draws it. The panel has four tabs, and follows Blizzard's own. Buy is your Watch List:
 search your scans for an item, give it a price, and each scan tells you in chat when it is at or under it; a click on
@@ -91,6 +98,7 @@ NaowhForever_Market/
   Plan.lua           a plan to earn an amount of reputation or Favor, what it still needs bought, the writs left out of plans, and each run's log with what it cost and what the Coin Pouches paid (Market.Plan)
   Decisions.lua      scan medians, market warnings and buy, craft or farm comparisons
   Restock.lua        saved shopping targets and raid shortages
+  SmartRestock.lua   supply coverage, alt stock and whole-batch crafting comparisons for the cart
   Repost.lua         review cancelled auctions and prepare returned items for sale
   UI/Cart.lua        grouped shopping needs, price limits and reviewed commodity quotes (Market.Cart)
   UI/Insights.lua    selling advice and crafting profit comparisons (Market.Insights)

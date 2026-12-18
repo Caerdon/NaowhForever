@@ -35,6 +35,7 @@
     <Script file="Farm.lua"/>
     <Script file="Decisions.lua"/>
     <Script file="Restock.lua"/>
+    <Script file="SmartRestock.lua"/>
     <Script file="Repost.lua"/>
     <Script file="UI\Cart.lua"/>
     <Script file="UI\Insights.lua"/>

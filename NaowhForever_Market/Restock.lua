@@ -24,14 +24,16 @@ local function Stock(id)
     return count + (receipt and receipt.left or 0)
 end
 
-local function Raid()
+local function Raid(includeSupplies)
     local rt = ns.RaidTools
     if not (rt and rt.Ready and rt.RaidList and rt.RaidList.On()) then return end
     local mail = rt.Settings.Get("raidListStored") and rt.RaidList.Mail()
-    return rt.Ready.Plan(rt.RaidList.Entries(), mail), rt, mail
+    return rt.Ready.Plan(rt.RaidList.Entries(), mail, nil, nil, nil, includeSupplies), rt, mail
 end
 
 function Restock.Reset()
+    if Restock.smart then Market.SmartRestock.Reset() end
+    Restock.smart, Restock.plan = nil, nil
     active, raid, missing, repeatCart = nil, nil, nil, nil
 end
 
@@ -44,6 +46,11 @@ function Restock.Separate()
 end
 
 function Restock.Note()
+    if Restock.smart and Restock.plan then
+        local plan = Restock.plan
+        return ("Smart Restock: %d to collect or in transit, %d rows need review. Only missing items are included."):format(
+            plan.collect, plan.review)
+    end
     if raid then
         if missing and missing > 0 then return missing .. " raid choices need review in Raid Ready." end
         return "Raid Ready shortages after available stock. Review choices before buying."
@@ -52,7 +59,44 @@ function Restock.Note()
     if active then return "Targets count bags, bank and last known mail. Verify stored counts before buying." end
 end
 
+local function Supplies()
+    local rows = {}
+    if raid then
+        local plan = Raid(true)
+        return plan and plan.supplies or rows
+    end
+    if not active then return rows end
+    local inv = ns.Shared.Inventory
+    for id, need in pairs(active.targets) do
+        local held = Stock(id)
+        local bags = C_Item.GetItemCount(id)
+        local bank = math.max(0, C_Item.GetItemCount(id, true) - bags)
+        local mail = inv.Count(inv.Mine(), "mail", id)
+        rows[#rows + 1] = { id = id, need = need, buy = math.max(0, need - held),
+            bags = bags, bank = bank, mail = mail, transit = math.max(0, held - bags - bank - mail) }
+    end
+    table.sort(rows, function(a, b) return a.id < b.id end)
+    return rows
+end
+
+function Restock.StartSmart()
+    repeatCart = nil
+    if not active and not raid then
+        local rt = ns.RaidTools
+        if rt and rt.Ready and rt.RaidList and rt.RaidList.On() and #rt.RaidList.Entries() > 0 then
+            raid = true
+        else
+            active = Profiles()[1]
+        end
+    end
+    Restock.smart = true
+end
+
 function Restock.Entries()
+    if Restock.smart then
+        Restock.plan = Market.SmartRestock.Build(Supplies())
+        return Restock.plan.entries
+    end
     local entries = {}
     if raid then
         local plan = Raid()
@@ -147,19 +191,33 @@ local function Edit(profile, refresh, locked)
     end)
 end
 
-function Restock.Menu(button, targets, refresh, locked)
+function Restock.Edit(refresh, locked)
+    if active then return Edit(active, refresh, locked) end
+    if ns.OpenRaidReady then return ns.OpenRaidReady(true) end
+    ns.Print("Choose a saved profile or enable Raid Ready first.")
+end
+
+function Restock.Menu(button, targets, refresh, locked, preview)
     ns.ContextMenu(button, function(_, root)
         root:CreateTitle("Restock profiles")
-        root:CreateButton("Shopping List", function()
-            if locked() then return end
-            Restock.Reset()
-            refresh()
-        end)
-        root:CreateButton("Save cart as profile", function()
+        if not preview then
+            root:CreateButton("Shopping List", function()
+                if locked() then return end
+                Restock.Reset()
+                refresh()
+            end)
+        end
+        root:CreateButton(preview and "Save Shopping List as profile" or "Save cart as profile", function()
             ns.PromptText("Name your restock profile", "", MAX_NAME, function(name)
                 if locked() then return end
                 if not Restock.Save(name, targets) then return ns.Print("Use a unique name and a non-empty cart. Limit 20 profiles.") end
-                ns.Print("Saved. Choose a profile to restock shortages or repeat the cart.")
+                if preview then
+                    Restock.Reset()
+                    active = Profiles()[#Profiles()]
+                    refresh()
+                else
+                    ns.Print("Saved. Choose a profile to restock shortages or repeat the cart.")
+                end
             end)
         end)
         for _, profile in ipairs(Profiles()) do
@@ -170,13 +228,15 @@ function Restock.Menu(button, targets, refresh, locked)
                 active = profile
                 refresh()
             end)
-            sub:CreateButton("Repeat exact cart", function()
-                if locked() then return end
-                Restock.Reset()
-                active, repeatCart = profile, {}
-                for id, qty in pairs(profile.targets) do repeatCart[id] = qty end
-                refresh()
-            end)
+            if not preview then
+                sub:CreateButton("Repeat exact cart", function()
+                    if locked() then return end
+                    Restock.Reset()
+                    active, repeatCart = profile, {}
+                    for id, qty in pairs(profile.targets) do repeatCart[id] = qty end
+                    refresh()
+                end)
+            end
             sub:CreateButton("Edit targets", function() Edit(profile, refresh, locked) end)
         end
         if ns.OpenRaidReady then root:CreateButton("Edit raid supplies", function() ns.OpenRaidReady(true) end) end

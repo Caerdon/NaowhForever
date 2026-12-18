@@ -111,7 +111,8 @@ for _, file in ipairs({ "Data/Raids", "RaidReady", "UI/RaidReady" }) do
     setfenv(assert(loadfile("NaowhForever_RaidTools/" .. file .. ".lua")), env)()
 end
 local ready = rt.Ready
-local plan = ready.Plan(entries, list.Mail())
+local plan = ready.Plan(entries, list.Mail(), nil, nil, nil, true)
+assert(#plan.supplies == #entries and plan.supplies[1] == plan.lines[1])
 assert(runs == 6 and plan.packed == 1 and plan.total == 36 and plan.unknown == 1)
 local line = plan.lines[1]
 assert(line.bags == 1 and line.bank == 1 and line.mail == 1 and line.buy == 3 and line.id == 2)

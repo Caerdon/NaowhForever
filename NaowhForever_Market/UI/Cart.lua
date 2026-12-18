@@ -11,6 +11,9 @@ local window, pending, budget, message, snapshot, items
 local Restock, Decisions = Market.Restock, Market.Decisions
 local limits, removed = {}, {}
 local saved = 0
+local Smart = Market.SmartRestock
+local preview, actions
+local REPORT_W, REPORT_H = 876, 510
 local caps, spent, automatic = {}, 0, {}
 local empty = {}
 
@@ -43,7 +46,11 @@ end
 local function Refresh(changed, force)
     if pending or not window:IsShown() then return end
     items, snapshot = Needs()
-    if #items > 0 then Shopper.CheckItems(items, changed, force) end
+    if preview then
+        Smart.Estimate(Restock.plan)
+    elseif #items > 0 then
+        Shopper.CheckItems(items, changed, force)
+    end
     window:Update()
 end
 
@@ -62,12 +69,15 @@ local function Limit(id)
     end)
 end
 
-local function Release(order, reason)
+local function Release(order, reason, recheck)
     if pending ~= order or order.sent then return end
     pending, message = nil, reason
-    Purchase.Drop(Cart)
+    -- On Forever, cancelling a live quote can trigger an internal auction error.
+    -- Let declined and timed-out cart quotes expire without another request.
+    Purchase.Drop(Cart, not recheck)
     if order.dialog then order.dialog:Hide() end
-    Refresh(order.id)
+    -- A dismissal leaves the listings intact. Only requery when the quote or needs changed.
+    if recheck then Refresh(order.id) elseif window:IsShown() then window:Update() end
 end
 
 local function Valid(order)
@@ -84,7 +94,7 @@ function Cart.onQuote(id, count, total)
     local order = pending
     if not order or order.sent then return end
     if order.quoted or order.id ~= id or count ~= order.count or not total or total > order.cost or not Valid(order) then
-        return Release(order, "Price, budget or list changed. Review updated listings.")
+        return Release(order, "Price, budget or list changed. Review updated listings.", true)
     end
     order.quoted, order.cost = true, total
     local name = ns.Shared.Items.Name(id) or tostring(id)
@@ -92,7 +102,7 @@ function Cart.onQuote(id, count, total)
     local warning = danger and danger .. ". " or Shopper.Risk(id, count) and "Above the usual price. " or ""
     local _, dialog = ns.Confirm(warning .. "Buy " .. count .. " x " .. name .. " for " .. Coins(total) .. "?", function()
         if order ~= pending or order.sent then return end
-        if not Valid(order) then return Release(order, "Review the changed list or budget.") end
+        if not Valid(order) then return Release(order, "Review the changed list or budget.", true) end
         order.sent = true
         Purchase.Confirm(Cart)
     end, function() Release(order, "Quote cancelled.") end)
@@ -143,12 +153,16 @@ function Cart.onDone(ok, count, uncertain)
 end
 
 local function Quote(id)
-    if pending or Purchase.Busy() or not window:IsShown() then return end
+    if preview or pending or Purchase.Busy() or not window:IsShown() then return end
     local row = snapshot and snapshot[id]
     if not row then return Refresh() end
     local state, count, cost, _, _, _, lot = Shopper.State(id, row.need, caps[id])
     if state ~= "ready" or lot then return ns.Print("No eligible commodity quote. Check available stock and your cap.") end
     local order = { id = id, row = row, count = count, cost = cost, warning = Shopper.Warning(id) }
+    if Restock.smart and not order.warning then
+        local verdict, _, danger, _, tone = Decisions.Assess(id, cost / count)
+        if danger or tone == "high" then order.warning = verdict end
+    end
     if not Valid(order) then
         message = "Check your updated list, budget and available gold."
         return Refresh()
@@ -165,6 +179,10 @@ end
 
 local function Restore()
     if Locked() then return end
+    if preview then
+        Restock.StartSmart()
+        ns.SetButtonText(actions[6].button, Smart.compare and "Hide comparison" or "Compare Crafting")
+    end
     wipe(limits)
     wipe(removed)
     message = nil
@@ -182,7 +200,8 @@ local function Options(id)
     if Locked() then return end
     local row = snapshot[id]
     if not row then return end
-    ns.ContextMenu(window, function(_, root)
+    local menu
+    menu = ns.ContextMenu(row.optionsButton, function(_, root)
         root:CreateTitle(ns.Shared.Items.Name(id) or tostring(id))
         root:CreateButton("Quote this item", function() Quote(id) end)
         root:CreateButton("Edit quantity", function()
@@ -199,17 +218,24 @@ local function Options(id)
         root:CreateButton("Buy, craft or farm", function()
             local state, count, cost, _, _, _, lot = Shopper.State(id, row.need, caps[id])
             local priced = state == "ready" and not lot
-            Decisions.Menu(window, id, priced and count or row.need, priced and cost or nil, Shopper.Warning(id))
+            menu:Close()
+            Decisions.Menu(row.optionsButton, id, priced and count or row.need, priced and cost or nil, Shopper.Warning(id), true)
         end)
         root:CreateButton("Remove from cart", function() Remove(id) end)
-    end)
+    end, true)
 end
 
 local function Profiles(button)
     if Locked() then return end
     local targets = {}
-    for id, row in pairs(snapshot) do targets[id] = row.need end
-    Restock.Menu(button, targets, Restore, Locked)
+    if preview then
+        for _, entry in ipairs(Market.Pages.shop.Entries()) do
+            targets[entry.item] = (targets[entry.item] or 0) + entry.qty
+        end
+    else
+        for id, row in pairs(snapshot) do targets[id] = row.need end
+    end
+    Restock.Menu(button, targets, Restore, Locked, preview)
 end
 
 local function AddTarget(id, price, quantity)
@@ -274,6 +300,7 @@ function Cart.StockText(id)
 end
 
 local function Draw(view)
+    if preview then return Smart.Draw(view, Restock.plan) end
     view:Clear()
     local ids, rows = items or empty, snapshot or empty
     local total, ready, first, savings, compared = 0, 0, nil, 0, 0
@@ -322,11 +349,14 @@ local function Draw(view)
         row.stock = row.stock or Cart.StockText(id)
         meta = meta .. "   " .. row.stock
         local line = view:Add("item", id, meta, row.status, Remove, "Remove from this cart", "Options", Options, "Quote, edit or compare")
+        row.optionsButton = line.tag
         line.value:SetWidth(172)
         if id == first then line.name:SetText("> " .. (line.name:GetText() or "")) end
     end
     if #ids > 0 then view:Note("Bank, mail and alt counts are last seen. Verify stock before buying.") end
-    if #ids == 0 then
+    if #ids == 0 and Restock.smart then
+        view:Note("No eligible purchases. Review your targets and items set aside in Smart Restock.")
+    elseif #ids == 0 then
         view:Note(next(removed) and "All items removed. Use Restore to undo." or Restock.Separate()
             and "No remaining purchases for this list." or "Right-click a commodity in Buy or choose a restock profile.")
     end
@@ -334,14 +364,67 @@ local function Draw(view)
     view:Fit(empty)
 end
 
-function Cart.Open()
+local function Mode(on)
+    preview = on
+    window.nextItem = nil
+    for _, action in ipairs(actions) do
+        if action.button then
+            local label = on and action.preview or action[1]
+            if on and action == actions[6] and Smart.compare then label = "Hide comparison" end
+            ns.SetButtonText(action.button, label)
+        end
+    end
+end
+
+local function ToggleSmart()
+    if Locked() then return end
+    if preview then
+        Mode(false)
+        Restock.Reset()
+    else
+        Mode(true)
+    end
+    Restore()
+end
+
+local function Prepare()
+    if Locked() then return end
+    if not preview then
+        if window.nextItem then Quote(window.nextItem) else ns.Print("No affordable commodity ready.") end
+        return
+    end
+    if not Restock.Separate() then return ns.Print("Choose a profile or set up raid supplies first.") end
+    Mode(false)
+    Restore()
+end
+
+local function Edit()
+    if Locked() then return end
+    if preview then Restock.Edit(Restore, Locked) else Limit() end
+end
+
+local function Compare()
+    if Locked() then return end
+    if not preview then return Restore() end
+    Smart.compare = not Smart.compare
+    ns.SetButtonText(actions[6].button, Smart.compare and "Hide comparison" or "Compare Crafting")
+    Refresh()
+end
+
+local function Open(smart)
+    if pending then return end
     if not window then
-        window = ns.Shared.View.Report("marketCart", "Shopping Cart", "Current character and alts", "The Market", Draw, {
-            { "Refresh", function() Refresh(nil, true) end }, { "Budget", function() Limit() end },
-            { "Quote next", function() if window.nextItem then Quote(window.nextItem) else ns.Print("No affordable commodity ready.") end end, 120 },
-            { "Restock raid", function() if not Locked() then Restock.Raid(Restore) end end, 115 },
-            { "Profiles", Profiles }, { "Restore", Restore },
-        }, nil, { width = 830, height = 470 })
+        actions = {
+            { "Refresh", function() Refresh(nil, true) end, 78 },
+            { "Budget", Edit, 102, preview = "Edit Targets", selected = false },
+            { "Quote next", Prepare, 140, preview = "Restock Missing", selected = false },
+            { "Restock raid", function() if not Locked() then Restock.Raid(Restore) end end, 110, preview = "Raid Ready", selected = false },
+            { "Profiles", Profiles, 84 },
+            { "Restore", Compare, 146, preview = "Compare Crafting", selected = false },
+            { "Smart Restock", ToggleSmart, 120, preview = "Shopping Cart", selected = false },
+        }
+        window = ns.Shared.View.Report("marketCart", "Shopping Cart", "Current character and alts", "The Market", Draw, actions,
+            nil, { width = REPORT_W, height = REPORT_H })
         Shopper.OnChange(function() window:Update() end)
         window:HookScript("OnHide", function()
             if pending then Release(pending) end
@@ -356,8 +439,28 @@ function Cart.Open()
         spent, saved = 0, 0
         message = nil
     end
+    if smart then
+        Restock.StartSmart()
+        wipe(removed)
+        wipe(limits)
+    elseif preview then
+        Restock.Reset()
+    end
+    Mode(smart)
+    if smart then
+        items, snapshot = Needs()
+        Smart.Estimate(Restock.plan)
+    end
     window:Present()
-    Refresh()
+    if not smart then Refresh() end
+end
+
+function Cart.Open()
+    Open(false)
+end
+
+function Cart.Smart()
+    Open(true)
 end
 
 function Cart.Changed()

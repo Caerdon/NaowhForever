@@ -132,7 +132,7 @@ local function Review(rows, profile)
     end
 end
 
-function Ready.Plan(entries, mail, picks, skipPrices, request)
+function Ready.Plan(entries, mail, picks, skipPrices, request, includeSupplies)
     local plan = { packed = 0, total = 0, unknown = 0, lines = {}, count = #entries }
     local profile = not skipPrices and List.Profile()
     plan.profile = profile
@@ -161,6 +161,7 @@ function Ready.Plan(entries, mail, picks, skipPrices, request)
         end
     end
     if not skipPrices then Review(rows, profile) end
+    if includeSupplies then plan.supplies = rows end
     return plan
 end
 
