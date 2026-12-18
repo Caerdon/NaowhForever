@@ -346,7 +346,8 @@ ns.Professions = { Shopping = {
     BoughtFor = function(guid, _, _, unitsBought) receipt[guid] = unitsBought end,
     Redraw = function() end,
 } }
-ns.Confirm = function(_, accept) confirm = accept end
+local dismiss
+ns.Confirm = function(_, accept, cancel) confirm, dismiss = accept, cancel end
 ns.Print = function() end
 local idle = function() end
 ns.Market.History = { Series = function() return { 100, 100, 100 } end }
@@ -381,6 +382,26 @@ Answer()
 buy()
 Fire("COMMODITY_PRICE_UPDATED", 106, 530)
 check("a valid cart quote still needs a click", Last()[1] == "start" and confirm)
+local beforeCancel, beforeSearch = #calls, #sent
+env.C_AuctionHouse.GetQuoteDurationRemaining = function() return 5 end
+local expiredTimer = timers[#timers]
+dismiss()
+dismiss()
+confirm()
+check("No dismisses a live quote without sending cancel, confirm or search", #calls == beforeCancel
+    and #sent == beforeSearch and not Purchase.Busy() and not receipt.me)
+Fire("COMMODITY_PRICE_UPDATED", 106, 530)
+check("late prices cannot reopen a declined quote", not Purchase.Busy() and #calls == beforeCancel)
+buy()
+Fire("COMMODITY_PRICE_UPDATED", 106, 530)
+expiredTimer()
+check("the old timer leaves the retry intact", Purchase.Busy() and #calls == beforeCancel + 1 and Last()[1] == "start")
+env.C_AuctionHouse.GetQuoteDurationRemaining = function() return 0 end
+dismiss()
+check("expired quotes close locally without a server cancel", Last()[1] == "start" and not Purchase.Busy() and #sent == beforeSearch)
+env.C_AuctionHouse.GetQuoteDurationRemaining = nil
+buy()
+Fire("COMMODITY_PRICE_UPDATED", 106, 530)
 needs[1].qty = 1
 confirm()
 check("changed needs block confirmation", Last()[1] == "cancel")
@@ -398,15 +419,23 @@ check("a sent purchase is credited once across characters after close", receipt.
 
 needs = { { item = 104, qty = 10 }, { item = 602, qty = 3 } }
 local choices, options, labels = {}, {}, {}
-ns.ContextMenu = function(_, build)
+ns.Market.Crafts = { Made = idle }
+ns.Market.Runs = { List = function() return {} end }
+ns.Market.HouseData = idle
+local links, menuOwner, toggles = {}
+ns.ContextMenu = function(owner, build, toggle)
+    if toggle and menuOwner == owner then menuOwner = nil; return end
+    menuOwner, toggles = owner, toggle
     build(nil, { CreateTitle = idle, CreateButton = function(_, label, callback) choices[label] = callback end })
+    return { Close = function() menuOwner = nil end }
 end
 local notes = {}
 local view = { Clear = function() notes = {} end, Note = function(_, text) notes[#notes + 1] = text end, Fit = idle }
 function view:Add(kind, id, _, status, _, _, _, open)
     if kind ~= "item" then return end
     options[id], labels[id] = open, status
-    return { value = { SetWidth = idle }, name = { GetText = idle, SetText = idle } }
+    links[id] = {}
+    return { tag = links[id], value = { SetWidth = idle }, name = { GetText = idle, SetText = idle } }
 end
 ns.Market.Cart.Open()
 Answer()
@@ -415,6 +444,12 @@ Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 602)
 draw(view)
 check("cart prices two separate rows", labels[104] == "7/10 for 750" and labels[602] == "3/3 for 210")
 local searchesBefore = #sent
+options[602](602)
+check("only the clicked Options link owns the menu and toggles it", menuOwner == links[602] and toggles)
+choices["Buy, craft or farm"]()
+check("comparison also dismisses on clicks elsewhere in the cart", menuOwner == links[602] and toggles)
+options[602](602)
+check("clicking Options again closes the comparison", not menuOwner)
 options[602](602)
 entered = "2"
 choices["Edit quantity"]()

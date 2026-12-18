@@ -807,9 +807,14 @@ function Page.Build(parent)
     finder = Finder.New(column, WIDTH, FromList, Page.Draw, true)
     if card then
         local deals
-        deals = ns.Button(finder.frame, "Opportunities", 112, St.SEARCH_H, function() ns.ContextMenu(deals, Opportunities, true) end)
-        deals:SetPoint("TOPRIGHT")
-        finder.search:SetWidth(WIDTH - 112 - GAP)
+        local half = (WIDTH - GAP) / 2
+        deals = ns.Button(finder.frame, "Opportunities", half, St.SEARCH_H, function() ns.ContextMenu(deals, Opportunities, true) end)
+        deals:SetPoint("TOPLEFT")
+        local smart = ns.Button(finder.frame, "Smart Restock", half, St.SEARCH_H, Market.Cart.Smart)
+        smart:SetPoint("TOPRIGHT")
+        ns.Tooltip(smart, "Smart Restock", "Review raid supplies or saved stock targets before buying missing items.")
+        finder.search:ClearAllPoints()
+        finder.search:SetPoint("TOPLEFT", deals, "BOTTOMLEFT", 0, -GAP)
     end
     finder.onPick = Picked
     finder.frame:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -GAP)
@@ -849,6 +854,7 @@ function Page.ShowList()
 end
 
 function Page.Hide()
+    if Market.Cart then Market.Cart.Close() end
     if card then card.id, card.editing, card.expanded, inspecting = nil, false, false, false end
     page:Hide()
     Shopper.Stop()

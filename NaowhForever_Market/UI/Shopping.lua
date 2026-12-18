@@ -11,6 +11,7 @@ local Finder, Listings = Market.Finder, Market.Listings
 local HEAD_H, HEAD_ICON, NAME_SIZE, NAME_GAP, SUB_GAP, GAP = 40, 32, 15, 8, 3, 10
 local BUTTON_W, BUTTON_H = 86, 24
 local WIDTH = St.DOCK_W - St.DOCK_PAD * 2
+local SMART_W = 132
 local ROSTER = "marketCharacters"
 local BUY_EVENTS = { "COMMODITY_PURCHASE_SUCCEEDED", "COMMODITY_PURCHASE_FAILED" }
 local TEXT_LIST = ns.L("From Professions, what you still need")
@@ -76,7 +77,7 @@ function Page.Entries()
     return entries
 end
 
-function Page.Summary(current)
+function Page.Summary(current, compact)
     local quantity, total, unknown = 0, 0, 0
     for _, entry in ipairs(current or Page.Entries()) do
         local price = ns.AuctionPrice and ns.AuctionPrice(entry.item)
@@ -85,6 +86,10 @@ function Page.Summary(current)
     end
     if quantity == 0 then return "Cart empty", true end
     local estimate = unknown == quantity and "No prices" or "~" .. Parts.Coins(total, true)
+    if compact then
+        local partial = unknown > 0 and unknown < quantity
+        return "Cart   " .. quantity .. "   " .. estimate .. (partial and " + ?" or "")
+    end
     if unknown > 0 and unknown < quantity then estimate = estimate .. " + " .. unknown .. " unpriced" end
     return "Cart   " .. quantity .. " needed   " .. estimate
 end
@@ -154,7 +159,7 @@ end
 
 function Page.Draw()
     Finder.Draw(finder)
-    if cartButton then ns.SetButtonText(cartButton, Page.Summary(entries)) end
+    if cartButton then ns.SetButtonText(cartButton, Page.Summary(entries, true)) end
     DrawHead(finder.picked)
     DrawListings()
 end
@@ -267,7 +272,10 @@ function Page.Build(parent)
     finder.onPick = Picked
     local above = watch
     if Market.Tools and Market.Tools() then
-        cartButton = ns.Button(column, "Shopping Cart", WIDTH, BUTTON_H, Market.Cart.Open)
+        cartButton = ns.Button(column, "Shopping Cart", WIDTH - SMART_W - GAP, BUTTON_H, Market.Cart.Open)
+        local smart = ns.Button(column, "Smart Restock", SMART_W, BUTTON_H, Market.Cart.Smart)
+        smart:SetPoint("LEFT", cartButton, "RIGHT", GAP, 0)
+        ns.Tooltip(smart, "Smart Restock", "Review raid supplies or saved stock targets before buying missing items.")
         above = cartButton
         ns.Tooltip(cartButton, "Shopping Cart", "Open live quotes, saved profiles or Restock raid.")
         above:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -GAP)

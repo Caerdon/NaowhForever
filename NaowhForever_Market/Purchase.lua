@@ -19,10 +19,14 @@ Market.Purchase = Purchase
 -- A quote still open is let go, as Blizzard's dialog does. A purchase that went through, or one confirmed and still
 -- on its way, is not: cancelling it makes the server answer "Internal auction error".
 local function End(keep)
-    if buy.itemID and not keep then C_AuctionHouse.CancelCommoditiesPurchase() end
+    local cancel = buy.itemID and not keep
+    if cancel and buy.state == "quoted" and C_AuctionHouse.GetQuoteDurationRemaining then
+        cancel = C_AuctionHouse.GetQuoteDurationRemaining() > 0
+    end
     buy.state = nil
     gen = gen + 1
     events:UnregisterAllEvents()
+    if cancel then C_AuctionHouse.CancelCommoditiesPurchase() end
 end
 
 local function Done(ok, keep)
@@ -102,7 +106,7 @@ function Purchase.Item(auctionID, price, item, owner, quantity)
     return true
 end
 
-function Purchase.Drop(owner)
+function Purchase.Drop(owner, letExpire)
     if owner ~= buy.owner and (owner or buy.owner and buy.owner == Market.Cart) then return end
-    if buy.state then End() end
+    if buy.state then End(letExpire and buy.state == "quoted") end
 end
