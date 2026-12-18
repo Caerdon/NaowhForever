@@ -110,9 +110,9 @@ end }
 env.C_Item = { GetItemInfo = function() return nil, nil, 1, nil, nil, nil, nil, nil, nil, "icon", 100 end,
     GetItemQualityColor = function() return 1, 1, 1, "ffffffff" end,
     GetItemCount = function() return 0 end, GetItemInfoInstant = function() end }
-env.UnitGUID = function(unit) return unit == "target" and "Creature-1" or unit == "nameplate1" and "Creature-2" or nil end
+env.UnitGUID = function(unit) assert(unit, "Usage: UnitGUID(unit)"); return unit == "target" and "Creature-1" or unit == "nameplate1" and "Creature-2" or nil end
 env.UnitName = function(unit) return unit == "target" and "Defias Thug" or "Kobold Miner" end
-env.C_NamePlate = { GetNamePlates = function() return { { namePlateUnitToken = "nameplate1" } } end }
+env.C_NamePlate = { GetNamePlates = function() return { {}, { unitToken = "nameplate1" } } end }
 env._G = env
 local early = {}
 ns.AccountSettings = function() return early end

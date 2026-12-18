@@ -472,8 +472,8 @@ local function KillName(guid)
         if UnitGUID(unit) == guid then return UnitName(unit) end
     end
     for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
-        local unit = plate.namePlateUnitToken
-        if UnitGUID(unit) == guid then return UnitName(unit) end
+        local unit = plate.unitToken
+        if unit and UnitGUID(unit) == guid then return UnitName(unit) end
     end
 end
 
