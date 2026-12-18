@@ -169,7 +169,8 @@ function ns.OnApply(fn) local was = ns.Apply ns.Apply = function(...) was(...) f
 local made, boot, button, panel = 0, nil, nil, nil
 local mapLeft, maximized, mapHeight = 500, false, 700
 local canvasLeft = 350
-local canvas = { GetLeft = function() return canvasLeft end, GetHeight = function() return canvasHeight end }
+local canvas = { GetLeft = function() return canvasLeft end, GetHeight = function() return canvasHeight end,
+    GetTop = function() return 650 end }
 -- One of the map's own buttons in its top right corner, x from the corner.
 local function MapButton(x)
     return { IsShown = function() return true end, GetNumPoints = function() return 1 end,
@@ -180,7 +181,9 @@ local function NewFrame()
     function f:RegisterEvent(e) self.events[e] = true end
     function f:UnregisterAllEvents() self.events = {} end
     function f:SetScript(name, fn) self.scripts[name] = fn end
-    function f:SetFrameStrata() end
+    function f:SetFrameStrata(strata) self.strata = strata end
+    function f:GetTop() return 1100 end
+    function f:GetScale() return 0.5 end
     function f:CreateTexture() return { SetTexture = function() end, SetPoint = function() end } end
     function f:ClearAllPoints() end
     function f:SetSize() end
@@ -259,8 +262,8 @@ local env = setmetatable({
 }, { __index = _G })
 -- The button is the shared logo button (Shared/UI/Parts.lua): a Button that runs its click.
 ns.Shared.Parts = ns.Shared.Parts or {}
-function ns.Shared.Parts.LogoButton(parent, onClick)
-    local logoButton = env.CreateFrame("Button", nil, parent)
+function ns.Shared.Parts.LogoButton(parent, onClick, frame)
+    local logoButton = frame or env.CreateFrame("Button", nil, parent)
     logoButton:SetScript("OnClick", onClick)
     return logoButton
 end
@@ -338,5 +341,54 @@ map.Maximize()
 Check(panel.point[1] == "TOPRIGHT" and panel.point[2] == button and panel.point[3] == "BOTTOMRIGHT",
     "no bar wide enough: under the button in the top right")
 Check(panel.height == 600 - 30 - 4 - 2, "and stops at the picture's foot")
+Check(button.strata == "DIALOG" and panel.strata == nil, "without UnrealWorld: the layers as they were")
+
+-- UnrealWorld: its Search box is in the top right corner, other addons' buttons go in the left column.
+local function Reload()
+    made, boot, button, panel = 0, nil, nil, nil
+    local again = assert(loadstring(Read("NaowhForever_QoL/Interface/MapPinsPanel.lua")))
+    setfenv(again, env)
+    again()
+    boot.scripts.OnEvent(boot)
+end
+env.UnrealWorldAPI = {}
+map.WorldMapTrackingPinButton = { IsShown = function() return true end }
+Reload()
+Check(button.point[1] == "TOPLEFT" and button.point[2] == map.WorldMapTrackingPinButton and button.point[3] == "BOTTOMLEFT",
+    "UnrealWorld, no column library: under the game's map pin button")
+Check(button.strata == "HIGH", "on the layer of the map's own buttons")
+map.WorldMapTrackingPinButton = nil
+Reload()
+Check(button.point[1] == "TOPLEFT" and button.point[2] == canvas and button.point[5] == -64,
+    "no map pin button: further down the same column")
+
+local added, laid = {}, 0
+local lib = { SetPoints = function() laid = laid + 1 end }
+function lib:Add(template, kind)
+    Check(self == lib and template == nil and kind == "Button", "a plain button is asked of the library")
+    local frame = env.CreateFrame(kind)
+    added[#added + 1] = frame
+    return frame
+end
+env.LibStub = function(name, silent)
+    Check(name == "Krowi_WorldMapButtons-1.4" and silent, "the library is asked for silently")
+    return lib
+end
+Reload()
+Check(#added == 1 and button == added[1] and made == 1, "the library's button is the one dressed, no second one")
+Check(type(button.Refresh) == "function" and button.point == nil and laid > 0, "the library places it")
+laid = 0
+S.Set("enabled", false)
+Check(not button.shown and laid > 0, "QoL off: the column closes up")
+S.Set("enabled", true)
+Check(button.shown, "and back")
+button.scripts.OnClick()
+Check(panel.shown and panel.point[1] == "TOPLEFT" and panel.point[2] == button and panel.point[3] == "TOPRIGHT",
+    "maximized with no bar: the drawer opens to the right, onto the map")
+Check(panel.height == 600 - (650 - 1100 * 0.5) and panel.strata == "DIALOG",
+    "down to the picture's foot, a scaled button counted, above the map's pins")
+canvasLeft = 350
+map.Maximize()
+Check(panel.point[2] == canvas and panel.point[3] == "TOPLEFT", "a wide enough bar is still used first")
 
 print(("test-map-pins-panel: %d checks passed"):format(checks))

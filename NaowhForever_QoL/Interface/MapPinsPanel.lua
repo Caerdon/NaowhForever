@@ -20,6 +20,9 @@ local BAR_MARGIN, BAR_MIN_W = 8, 200
 local UNDER_BUTTON = 4
 local CLOSE_SIZE, CLOSE_IN = 22, 9
 local BUTTON_SIZE, BUTTON_GAP, BUTTON_RIGHT, BUTTON_TOP = 32, 2, 4, 2
+local BUTTON_STRATA, COLUMN_STRATA, OVER_MAP_STRATA = "DIALOG", "HIGH", "DIALOG"
+local COLUMN_LIB = "Krowi_WorldMapButtons-1.4"
+local COLUMN_LEFT, COLUMN_TOP, BESIDE_BUTTON = 3, 64, 4
 local SCROLL_W, SCROLL_IN = 4, 2
 local TRACK_W, BOX_W, BOX_H, BOX_ALPHA, SLIDER_GAP = 70, 30, 14, 1, 6
 
@@ -31,7 +34,7 @@ local TEXT_SIZE, TEXT_SIZE_TIP = ns.L("Town Pin Size"), ns.L("How big the town p
 
 local ROWS = ns.TownPinRows
 
-local button, panel, content
+local button, panel, content, column
 local rows, strips = {}, {}
 
 local function TownOn()
@@ -40,6 +43,10 @@ end
 
 local function On()
     return S.Get("enabled") and not ns.GamepadStandDown()
+end
+
+local function OnUnrealWorld()
+    return UnrealWorldAPI ~= nil
 end
 
 local function PanelWidth()
@@ -159,6 +166,10 @@ local function PlaceMaximized(map)
     if bar >= BAR_MIN_W then
         panel:SetWidth(math.min(PanelWidth(), bar))
         panel:SetPoint("TOPRIGHT", canvas, "TOPLEFT", -BAR_MARGIN, 0)
+    elseif OnUnrealWorld() then
+        panel:SetWidth(PanelWidth())
+        panel:SetPoint("TOPLEFT", button, "TOPRIGHT", BESIDE_BUTTON, 0)
+        room = room - math.max(0, (canvas:GetTop() or 0) - (button:GetTop() or 0) * button:GetScale())
     else
         panel:SetWidth(PanelWidth())
         panel:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -UNDER_BUTTON)
@@ -198,6 +209,7 @@ end
 local function BuildPanel()
     panel = CreateFrame("Frame", nil, WorldMapFrame)
     panel:SetWidth(PanelWidth())
+    if OnUnrealWorld() then panel:SetFrameStrata(OVER_MAP_STRATA) end
     panel:SetFrameLevel(WorldMapFrame:GetFrameLevel() + PANEL_LEVEL)
     panel:EnableMouse(true)
     panel:Hide()
@@ -251,7 +263,22 @@ local function MapEdgeButton(canvas)
     return edge
 end
 
+local function PlaceInColumn()
+    if column then
+        column.SetPoints()
+        return
+    end
+    local pin = WorldMapFrame.WorldMapTrackingPinButton
+    button:ClearAllPoints()
+    if pin and pin:IsShown() then
+        button:SetPoint("TOPLEFT", pin, "BOTTOMLEFT")
+    else
+        button:SetPoint("TOPLEFT", WorldMapFrame:GetCanvasContainer(), "TOPLEFT", COLUMN_LEFT, -COLUMN_TOP)
+    end
+end
+
 local function PlaceButton()
+    if OnUnrealWorld() then return PlaceInColumn() end
     local canvas = WorldMapFrame:GetCanvasContainer()
     local edge = MapEdgeButton(canvas)
     button:ClearAllPoints()
@@ -276,9 +303,21 @@ local function OnMapShow()
     PlacePanel()
 end
 
+local function Refresh() end
+
+local function ColumnFrame()
+    column = LibStub and LibStub(COLUMN_LIB, true)
+    if not column then return nil end
+    local frame = column:Add(nil, "Button")
+    frame.Refresh = Refresh
+    return frame
+end
+
 local function BuildButton()
-    button = ns.Shared.Parts.LogoButton(WorldMapFrame:GetCanvasContainer(), OnButtonClick)
-    button:SetFrameStrata("DIALOG")
+    local inColumn = OnUnrealWorld()
+    button = ns.Shared.Parts.LogoButton(WorldMapFrame:GetCanvasContainer(), OnButtonClick, inColumn and ColumnFrame())
+    button:SetFrameStrata(inColumn and COLUMN_STRATA or BUTTON_STRATA)
+    if inColumn then button:SetSize(BUTTON_SIZE, BUTTON_SIZE) end
     ns.Tooltip(button, TEXT_TITLE, TEXT_TIP)
     PlaceButton()
     WorldMapFrame:HookScript("OnShow", OnMapShow)
@@ -293,6 +332,7 @@ local function Apply()
         button:Hide()
         if panel then panel:Hide() end
     end
+    if column then column.SetPoints() end
 end
 
 local function OnSettingSet(key)

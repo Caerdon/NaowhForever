@@ -250,8 +250,8 @@ function Parts.IconButton(parent, onClick, texture, margin, tip)
     return button
 end
 
-function Parts.LogoButton(parent, onClick)
-    local button = CreateFrame("Button", nil, parent)
+function Parts.LogoButton(parent, onClick, frame)
+    local button = frame or CreateFrame("Button", nil, parent)
     ns.Solid(button, "BACKGROUND", T.bg, LOGO_FILL):SetAllPoints()
     button.border = ns.Border(button, St.BORDER_RGB)
     local logo = button:CreateTexture(nil, "ARTWORK")
