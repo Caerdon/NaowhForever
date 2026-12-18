@@ -692,7 +692,8 @@ local function Sections(W, parent, y)
     y = WindowSection(W, parent, y)
     y = FontSection(W, parent, y)
     y = ColorsSection(W, parent, y)
-    return RestedXPSection(W, parent, y)
+    y = RestedXPSection(W, parent, y)
+    return ns.EUIPaletteSection(W, parent, y)
 end
 
 local function OffNotes(W, parent, y)

@@ -68,6 +68,7 @@ edits it**: a file is added to its area's XML.
 | `Core\Core.xml` | the namespace and DB (`Core.lua`), the feature switches, presets, message senders, waypoints |
 | `Core\Integrations\RestedXP\RestedXP.xml` | the Naowh themes in RestedXP Guides; needs the core's theme palettes |
 | `Core\Integrations\Polestar\Polestar.xml` | the Waypoint Pin's feed from Polestar's guide target, and the Naowh skin for Polestar's windows |
+| `Core\Integrations\EllesmereUI\EllesmereUI.xml` | the EllesmereUI Palette: EllesmereUI's colors from a Naowh theme |
 | `Core\Options.xml` | the widget kit (`ns.UI`), Unlock Mode, the options window, the Game Menu button, the settings search |
 | `Shared\Shared.xml` | what every module shares (see `Shared/README.md`) |
 | `Core\Profiles.xml` | the profile strings, their dialogs and the Profiles page |

@@ -1,0 +1,8 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- EllesmereUI.xml: the EllesmereUI Palette, which colors EllesmereUI with a Naowh theme. -->
+    <Script file="Palettes.lua"/>
+    <Script file="Data.lua"/>
+    <Script file="Engine.lua"/>
+    <Script file="Follow.lua"/>
+    <Script file="Commands.lua"/>
+</Ui>

@@ -50,6 +50,7 @@ local HELP_LINES = {
     ns.L("/nf run: shows or hides the Run Panel in a dungeon"),
     ns.L("/nf ranks: higher ranks to put on your bars"),
     ns.L("/nf trainer: a waypoint to your nearest class trainer"),
+    ns.L("/nf palette <name>, scope, gradient, windows, list, on, off, apply or restore: colors EllesmereUI with your Naowh theme"),
     ns.L("/nf find <name>: find a town service, quest or rare, for a waypoint"),
     TEXT_WAY_USAGE,
     "/nf profrank: your professions' next ranks",
@@ -294,6 +295,8 @@ SlashCmdList["NAOWHFOREVER"] = function(msg)
         ns.LiftsCommand(arg)
     elseif cmd == "windows" and ns.MoveWindowsCommand then
         ns.MoveWindowsCommand(arg)
+    elseif cmd == "palette" and ns.EUI and ns.EUI.Command then
+        ns.EUI.Command(arg)
     elseif cmd == "lockouts" and ns.LockoutsCommand then
         ns.LockoutsCommand()
     elseif cmd == "ranks" and ns.TrainerRankCheck then

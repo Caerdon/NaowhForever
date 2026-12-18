@@ -181,9 +181,10 @@ for _, path in ipairs(dofile("Tools/regression/toc_files.lua")("^Core/Unlock/.-%
 -- The options window is several files now: its modules and categories, the window, its Home and Settings pages,
 -- commands and launchers.
 local function LoadWindow()
+    for _, path in ipairs(dofile("Tools/regression/toc_files.lua")("^Core/Integrations/EllesmereUI/.-%.lua$")) do Load(path) end
     for _, name in ipairs({ "Options/Modules", "Options/Categories", "Options/Window", "Options/Planning",
         "Options/PlanningReports", "Options/Progression", "Options/Activities", "Options/UniversalSearch", "Options/HomePage",
-        "Options/SettingsPage", "Commands", "Options/Launchers" }) do
+        "Options/PaletteSection", "Options/SettingsPage", "Commands", "Options/Launchers" }) do
         Load("Core/" .. name .. ".lua")
     end
 end

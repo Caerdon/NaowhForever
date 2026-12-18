@@ -469,6 +469,7 @@ ns.FEATURES = {
         rxpWindow = false,
         rxpSetup = false,
         rxpArrowOn = false,
+        euiPalette = false,
     },
 }
 

@@ -21,6 +21,7 @@
     <Script file="Options\Activities.lua"/>
     <Script file="Options\UniversalSearch.lua"/>
     <Script file="Options\HomePage.lua"/>
+    <Script file="Options\PaletteSection.lua"/>
     <Script file="Options\SettingsPage.lua"/>
     <Script file="Commands.lua"/>
     <Script file="Options\Launchers.lua"/>

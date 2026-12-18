@@ -22,6 +22,7 @@ Core\Locales\enUS.lua
 Core\Core.xml
 Core\Integrations\RestedXP\RestedXP.xml
 Core\Integrations\Polestar\Polestar.xml
+Core\Integrations\EllesmereUI\EllesmereUI.xml
 Core\Options.xml
 Shared\Shared.xml
 Core\Profiles.xml

@@ -42,6 +42,7 @@ Core/
                                     module's own card, and where an old page key or card lands
   Options/Window.lua   the options window, a module's own window, ns.OpenOptionsWindow
   Options/HomePage.lua the Home page: a button for every module window, then this class's cards
+  Options/PaletteSection.lua the EllesmereUI Palette fold of the Settings page
   Options/SettingsPage.lua the Settings page: modules, minimap icons, scale, fonts, colors, RestedXP
   Commands.lua         /nf and the module commands, binding names, the compartment entry
   Options/Launchers.lua the broker launchers and minimap icons; a feature with its own window adds a button with ns.RegisterMinimapFeature
@@ -82,6 +83,7 @@ Core/
   Integrations/RestedXP/ the Naowh themes in RestedXP Guides, with their own README
   Integrations/Polestar/ the Waypoint Pin's feed from Polestar's guide target and the Naowh skin for Polestar's windows, with its own README
   Integrations/Zygor/ the Waypoint Pin's feed from Zygor Forever's active arrow
+  Integrations/EllesmereUI/ the EllesmereUI Palette: EllesmereUI's colors from a Naowh theme, with its own README
   Badges/              the supporter badges, with their own README
 ```
 
