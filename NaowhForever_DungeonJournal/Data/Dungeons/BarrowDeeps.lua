@@ -19,6 +19,7 @@ ns.Journal.AddDungeon("BarrowDeeps", {
             { npc = 259911, name = "Del'lynar Songwood", model = 142070, encounters = { 3487 } },
             { npc = 259905, name = "Ravus and Darlissa", model = 105317, encounters = { 3485 } },
             { npc = 259912, name = "Sonya Darkhallow", model = 142071, encounters = { 3490 } },
+            { npc = 259913, name = "Umbrinoth", model = 144614, encounters = { 3488 } },
         } },
     },
 })

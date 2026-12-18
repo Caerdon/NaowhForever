@@ -25,7 +25,8 @@ ns.RaidTools.Raids = {
         { name = "Amethrax", npc = 259907, model = nil, portrait = "Amethrax", encounter = 3484, abilities = { 1305867, 1304518, 1322304, 1305127 } },
         { name = "Del'lynar Songwood", npc = 259911, model = nil, portrait = "DellynarSongwood", encounter = 3487, abilities = { 1295752, 1296873, 1297898 } },
         { name = "Ravus and Darlissa", npc = 259905, model = nil, portrait = "RavusAndDarlissa", encounter = 3485, abilities = { 1293180, 1292397, 1292375 }, npcs = { 259905, 259906 } },
-        { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = { 1292753, 1292396, 1292989, 1305053, 1308908, 1292836 }, messageOnly = { 1292989 } },
+        { name = "Sonya Darkhallow", npc = 259912, model = nil, portrait = "SonyaDarkhallow", encounter = 3490, abilities = { 1292753, 1292396, 1292989, 1305053, 1308908, 1292836, 1292832 }, messageOnly = { 1292989 } },
+        { name = "Umbrinoth", npc = 259913, model = nil, portrait = nil, encounter = 3488, abilities = { 1295903, 1296016, 1295719, 1295984, 1295983 }, messageOnly = { 1295984, 1295983 } },
     } },
     { key = "OnyxiasLair", name = "Onyxia's Lair", bosses = {
         { name = "Onyxia", npc = 10184, model = 8570, encounter = 1084, abilities = { 18435, 18500, 1297517, 22686, 1298428, 1298437 }, messageOnly = { 18500, 1297517, 22686 } },
