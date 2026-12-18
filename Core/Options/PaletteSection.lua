@@ -24,7 +24,11 @@ local function Chips()
 end
 
 local function SetEnabled(on)
-    E.SetEnabled(on)
+    if on then
+        E.SetEnabled(true)
+    else
+        E.RestoreOriginal()
+    end
     UI:RefreshPage(true)
 end
 

@@ -509,7 +509,7 @@ end
 
 function E.Restore()
     local store = ns.AccountSettings().euiPaletteState
-    if type(store) ~= "table" then return 0 end
+    if type(store) ~= "table" or type(_G.EllesmereUIDB) ~= "table" then return 0 end
     local count = 0
     if type(store.profiles) == "table" then
         for prof, rec in pairs(store.profiles) do

@@ -701,6 +701,14 @@ do
     Check(count > 20 and not s.E.Enabled(), "restore gives the colors back and turns the palette off")
     Check(Equal(s.env.EllesmereUIDB, original), "all of them")
     Check(s.eui.refreshed == 2, "and redraws")
+
+    local off = Load({ db = Database() })
+    local db = off.env.EllesmereUIDB
+    off.E.SetEnabled(true)
+    off.env.EllesmereUIDB = nil
+    Check(off.E.RestoreOriginal() == 0 and not off.E.Enabled(), "EllesmereUI disabled: restore writes nothing")
+    off.env.EllesmereUIDB = db
+    Check(off.E.Restore() > 20 and Equal(db, Database()), "and keeps what was there for the next restore")
 end
 
 -- Login ----------------------------------------------------------------------------------------------------------------
@@ -871,6 +879,7 @@ do
     Check(apply.type == "button" and restore.type == "button", "the buttons")
     calls[1][3].set(false)
     Check(not s.E.Enabled() and refreshed() == 3, "the fold's switch turns it off")
+    Check(Equal(s.env.EllesmereUIDB, Database()), "and gives EllesmereUI's own colors back")
     restore.onClick()
     Check(refreshed() == 4, "restore redraws the page")
     gradient.setValue(true)

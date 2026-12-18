@@ -2,7 +2,8 @@
 
 Colors EllesmereUI with a Naowh theme and puts the colors back after a profile change, an installer or a
 profile import. Off unless Settings > EllesmereUI Palette turns it on (`ns.FEATURES.account.euiPalette`),
-and only with EllesmereUI installed. `/nf palette` does the same by hand. Loads through
+and only with EllesmereUI installed. Turning that switch off puts EllesmereUI's own colors back, as Restore
+does; `/nf palette off` stops the palette and keeps the colors. `/nf palette` does the same by hand. Loads through
 `EllesmereUI.xml`, after `Core/Core.xml`.
 
 The palette is your current Naowh theme (`Current Naowh Theme`), Naowh's default, one of the presets or
@@ -118,7 +119,8 @@ Core/Options/PaletteSection.lua   the fold on the Settings page
 - What was there is kept once for each profile: a color in `backup` (`false` says it did not exist, so it
   is removed again), a switch in `switched` (the text `"unset"` for one that was missing, as `false` is a
   value). `Restore` puts them back in every profile that has a record, drops the records and turns the palette
-  off, as the palette is off for all of them after it. A switch is not written as
+  off, as the palette is off for all of them after it. With EllesmereUI disabled its saved data is not loaded, so
+  Restore writes nothing and keeps the records for the next time. A switch is not written as
   `x and old or nil`: it loses `false`.
 - `applied` is the text of each color as it was written. When a login or a profile change finds more than
   half of them different, the profile was replaced (an installer), what was kept belongs to the old data
