@@ -307,7 +307,10 @@ local function Refresh() end
 
 local function ColumnFrame()
     column = LibStub and LibStub(COLUMN_LIB, true)
-    if not column then return nil end
+    if not (column and column.IsForever) then
+        column = nil
+        return nil
+    end
     local frame = column:Add(nil, "Button")
     frame.Refresh = Refresh
     return frame

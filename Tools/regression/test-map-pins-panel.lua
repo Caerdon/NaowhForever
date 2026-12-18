@@ -364,6 +364,12 @@ Check(button.point[1] == "TOPLEFT" and button.point[2] == canvas and button.poin
 
 local added, laid = {}, 0
 local lib = { SetPoints = function() laid = laid + 1 end }
+function lib.Add() error("an old copy of the library is not used") end
+env.LibStub = function() return lib end
+Reload()
+Check(#added == 0 and button.point[2] == canvas,
+    "an old copy of the library, which lines its buttons up from the top right, is left alone")
+lib.IsForever = true
 function lib:Add(template, kind)
     Check(self == lib and template == nil and kind == "Button", "a plain button is asked of the library")
     local frame = env.CreateFrame(kind)
