@@ -98,12 +98,16 @@ Each layer uses only the ones above it. The bar hands its buttons the function t
   can register one): `id`, `name`, `icon`, `events`, `text()` and optionally `lines(tooltip)`, `every`
   (seconds between refreshes), `idle()` (true stops that ticker), `start()` (when it is switched on) and `help`. Its switch is `text<id>` in
   the Top Bar's settings, with its default in `Core/Features.lua` and `TopBar.lua`; the card lists a
-  toggle for each. A data text is a LibDataBroker data source named `NaowhForever<id>`, made the first
+  toggle for each. A data text is a LibDataBroker data source named `NaowhForeverText<id>`, made the first
   time it is switched on, so other broker displays can show it too. It reads and listens only while its
   switch and the Top Bar are on. Switching it on adds it to the right side of the bar, off takes it away.
 - Broker objects cannot be removed, so a data text switched off keeps its broker until a reload, its
   text blanked so other broker displays show no stale value; the bar and the preview's + leave it out
   while it is off (`Texts.Off`).
+- The data texts were once named `NaowhForever<id>`, the name our module launchers use, so Bag Slots
+  clashed with the Bags launcher: LibDataBroker refuses a name that is taken. Once per profile, after
+  login (`textKeysMoved`), a text that is switched on takes its old key's place in the layout; where a
+  launcher owns the old name, the key is left to it and the text joins the right side.
 - Only our own data texts show their text on the bar; another addon's broker stays an icon, as before.
 - A data text whose width changes moves the buttons beside it, which are secure, so in combat the text
   changes at once and the bar is laid out again when combat ends.

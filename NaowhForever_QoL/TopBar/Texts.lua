@@ -7,8 +7,10 @@ local C = TB.C
 local Layout = TB.Layout
 
 local LDB_PREFIX = C.LDB_PREFIX
-local BROKER = "NaowhForever"
+local BROKER = "NaowhForeverText"
+local OLD_BROKER = "NaowhForever"
 local SWITCH = "text"
+local MOVED = "textKeysMoved"
 
 local objects, watchers, tickers = {}, {}, {}
 local byKey, bySwitch = {}, {}
@@ -91,7 +93,29 @@ local function Stop(text)
     objects[text.id].text = ""
 end
 
+local function MoveOldKey(text)
+    local key, oldName = KeyOf(text), OLD_BROKER .. text.id
+    local old, layout = LDB_PREFIX .. oldName, Layout.Saved()
+    if Layout.InLayoutOf(layout, key) then return end
+    if TB.LDB():GetDataObjectByName(oldName) then
+        Layout.Add("right", key)
+    elseif Layout.InLayoutOf(layout, old) then
+        Layout.Move(key, Layout.IndexOf(layout.left, old) and "left" or "right", old)
+        Layout.Remove(old)
+    end
+end
+
+local function MoveOldKeys()
+    local db = S.DB()
+    if db[MOVED] then return end
+    db[MOVED] = true
+    for _, text in ipairs(ns.DataTexts) do
+        if S.Get(Switch(text)) == true then MoveOldKey(text) end
+    end
+end
+
 local function Apply()
+    if IsLoggedIn() then MoveOldKeys() end
     for _, text in ipairs(ns.DataTexts) do
         byKey[KeyOf(text)], bySwitch[Switch(text)] = text, text
         if Active(text) and IsLoggedIn() then Start(text) else Stop(text) end
