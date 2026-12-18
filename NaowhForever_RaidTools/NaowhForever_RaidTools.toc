@@ -2,7 +2,7 @@
 ## Title: |cff0091edNaowh|r Forever: Raid Tools
 ## Notes: Boss reminders on screen and spoken, a marker bar, and a raid shopping list.
 ## Author: Naowh
-## Version: 2.3.0
+## Version: 2.4.0
 ## Dependencies: NaowhForever
 ## Group: NaowhForever
 ## IconTexture: Interface\AddOns\NaowhForever\Core\Media\LogoAddon.tga

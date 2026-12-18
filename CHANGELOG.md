@@ -1,6 +1,43 @@
 # Changelog
 
-## Unreleased
+## 2.4.0
+
+### Added
+- Raid Tools and Dungeon Journal: Umbrinoth, The Barrow Deeps' last boss, with his abilities for
+  reminders (/nf raid, Raids).
+- Gear & Trinkets: Wear in the Open World puts a set on outside dungeons, raids and battlegrounds
+  whenever no other automatic swap applies, such as after you dismount or a fight ends. /nf > Gear &
+  Trinkets > Settings > Wear in the Open World
+- The Market has optional Market Tools under Settings at the Auctioneer for price history, watch
+  targets, shopping carts, quantity planning and selling advice.
+- My Auctions can recheck undercuts every minute while open and keep a list of items to repost.
+- EllesmereUI: Settings > EllesmereUI Palette colors EllesmereUI from your Naowh theme (or Naowh's
+  default, a preset or Forever) and puts the colors back after a profile change or an installer,
+  with an Apply To choice (including "For NaowhUI users", which colors only the windows, tooltips,
+  menus and bags), Gradient Backgrounds, Richer Window Color and a Restore button; `/nf palette`
+  does it by hand (off to start, needs EllesmereUI).
+- The Market now offers Smart Restock under Buy > Watch List and Shopping List with Market Tools
+  enabled.
+
+### Changed
+- Dungeon Journal: drop chances updated from Wowhead's latest kill counts.
+- Scan Prices shows progress and the listing count. A tilde marks estimates during paged scans.
+- Disenchant Deals remembers its collapsed state. Clicking an open Market menu button again closes
+  it.
+
+### Fixed
+- Loot Feed: killing a mob you weren't targeting no longer causes a Lua error, and farm history
+  names it from its nameplate.
+- Raid List: hovering the list picker no longer raises a Lua error.
+- Top Bar: turning on Bag Slots with the Bags module enabled no longer throws a Lua error, and the
+  free slot count shows.
+- Raid Tools: Sonya Darkhallow lists every ability the boss mod warns for.
+- Journeys: a journey you were following carries on by itself after a reload or logout, with its
+  arrow and boat times, instead of waiting on the Journey card for the resume button.
+- Polestar: the Naowh Colors for Polestar switch and its skin's description now show in your
+  language.
+- Declining a cart quote now lets it expire locally to avoid an internal auction error.
+- Cart Options and its comparison menu close when you click elsewhere in the cart.
 
 ## 2.3.0
 
