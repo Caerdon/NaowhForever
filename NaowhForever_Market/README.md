@@ -165,6 +165,16 @@ NaowhForever_Market/
 - With the panel beside it, Blizzard's window is lifted to `HIGH` (`AH_STRATA`), the strata of The Market's
   and the Shopping List's free windows, so Shift + drag over unit frames and action bars keeps it on top. It
   gets its own strata back when The Market lets go of it, and under Full Window, which covers it one up.
+- Blizzard's own windows (the character pane, the spellbook) stay `MEDIUM`, so while the panel manager has one
+  shown in the slot beside the auction house (`GetUIPanel("right")`), Blizzard's window, the panel and the docked
+  window go back to Blizzard's strata and whichever is clicked comes to the front. Our other `HIGH` windows (Bags,
+  the profession window) stay above them until it closes. They are lifted again when it hides: the slot is not
+  cleared when a window is hidden without the panel manager, so its `OnHide` is hooked too. The manager puts that
+  window where the panel is docked, so it is moved past Blizzard's window, the panel or docked window and the
+  Professions panels at the auction house's edge (`ns.AuctionSideRight`), if it fits on the screen (`Dock.Place`,
+  after each placing). One the player moved, anchored elsewhere, is left where it is, and so is a protected one in
+  combat. The panel-layout attributes (`extraWidth`) would make the manager leave the room itself, but writing
+  them from an addon taints the panel manager.
 - Our other windows (the profession window, the Bags) share that strata, so Blizzard's window, the panel and
   The Market's docked window come to the front together: the panel is toplevel like Blizzard's window, and a
   press or release on any of the three (`GLOBAL_MOUSE_DOWN`, `GLOBAL_MOUSE_UP`, listened for only while the

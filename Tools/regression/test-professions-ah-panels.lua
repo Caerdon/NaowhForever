@@ -39,4 +39,23 @@ check("and back beside Blizzard's when The Market steps aside", edge.points[1][2
 ns.MarketAuctionWindow = nil
 check("without The Market, Blizzard's window", AH.Edge().points[1][2] == ah)
 
+local function Side(right, shown)
+    local f = Frame()
+    f.shown, f.right = shown, right
+    function f:IsShown() return self.shown end
+    function f:GetRight() return self.right end
+    function f:GetEffectiveScale() return 1 end
+    function f:GetPoint() local p = self.points[1]; return p[1], p[2], p[3] end
+    return f
+end
+check("with no panel beside the auction house, nothing reaches past it", ns.AuctionSideRight() == nil)
+local list, deals, away = Side(1500, true), Side(1700, false), Side(1900, true)
+list:SetPoint("TOPLEFT", AH.Edge(list), "TOPLEFT")
+deals:SetPoint("TOPLEFT", AH.Edge(deals), "TOPLEFT")
+away:SetPoint("TOPLEFT", AH.Edge(away), "TOPLEFT")
+away:ClearAllPoints()
+away:SetPoint("CENTER", env.UIParent, "CENTER")
+check("the shown panels at the edge say how far right they reach, so a game window can open past them",
+    ns.AuctionSideRight() == 1500)
+
 print(("test-professions-ah-panels: %d checks passed"):format(checks))

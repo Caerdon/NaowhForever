@@ -6,6 +6,7 @@ local S = P.Settings
 local ItemName = P.Recipes.ItemName
 
 local edge
+local sides = {}
 
 local function PointEdge()
     local window = ns.MarketAuctionWindow and ns.MarketAuctionWindow() or _G.AuctionHouseFrame
@@ -13,17 +14,30 @@ local function PointEdge()
     edge:SetPoint("TOPLEFT", window, "TOPRIGHT")
 end
 
-local function Edge()
+local function Edge(panel)
     if not edge then
         edge = CreateFrame("Frame", nil, UIParent)
         edge:SetSize(1, 1)
     end
     PointEdge()
+    if panel then sides[panel] = true end
     return edge
 end
 
 function ns.AuctionWindowChanged()
     if edge then PointEdge() end
+end
+
+function ns.AuctionSideRight()
+    local right
+    for panel in pairs(sides) do
+        local _, relativeTo = panel:GetPoint()
+        if panel:IsShown() and relativeTo == edge then
+            local x = panel:GetRight() * panel:GetEffectiveScale()
+            if not right or x > right then right = x end
+        end
+    end
+    return right
 end
 
 local function AuctionHouseOpen()

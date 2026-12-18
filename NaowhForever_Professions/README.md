@@ -664,7 +664,9 @@ Each layer uses only the ones above it, or reads a later one's table at call tim
 - Search Favorites AH, Disenchant Deals and the Shopping List stack beside the auction house from one
   edge (`P.AH.Edge`): Blizzard's window, or The Market's panel or window docked to its right while one
   shows (`ns.MarketAuctionWindow`), so panels on Blizzard's edge do not sit on top of it. The Market calls
-  `ns.AuctionWindowChanged` when either shows or hides.
+  `ns.AuctionWindowChanged` when either shows or hides. Each panel passes itself to `P.AH.Edge`, so
+  `ns.AuctionSideRight` can tell The Market how far right the shown ones reach, and a game window opened
+  beside the auction house goes past them.
 - Shift- and Ctrl-click on an item row of a `Popup` window (Disenchant Deals, Search Favorites AH) go to
   `P.AH.ModifiedClick`, as in the Professions window. The rows are Frames, so `OnMouseUp` checks the mouse
   is still over the row. A plain click on a Disenchant Deals row searches for the item, through The Market's

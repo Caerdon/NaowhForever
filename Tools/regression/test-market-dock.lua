@@ -220,10 +220,11 @@ local Pages = ns.Market.Pages
 Pages.sell.DOCK_W = 668
 function Pages.buy.ShowList() listAsked = true end
 
-local lib
+local lib, beside
 Load("NaowhForever_Market/UI/Dock.lua", {
     _G = { NaowhForever = ns, AuctionHouseFrame = ah },
     UIParent = screen,
+    GetUIPanel = function(area) if area == "right" then return beside end end,
     AuctionHouseFrameDisplayMode = MODES,
     C_AddOns = { IsAddOnLoaded = function() return true end },
     C_AuctionHouse = { CloseAuctionHouse = function() closes = closes + 1 end },
@@ -282,6 +283,62 @@ Click(panel)
 check("and a click on the panel brings Blizzard's window up with it", ah.raised and panel.raised)
 Click(Frame())
 check("a click on another window leaves them", not ah.raised and not panel.raised)
+
+-- A Blizzard window the panel manager opens beside the auction house: the character pane, the spellbook.
+panel.left, panel.right, panel.top, panel.bottom = 804, 1184, 700, 100
+function panel:GetLeft() return self.left end
+function panel:GetTop() return self.top end
+function panel:GetBottom() return self.bottom end
+function ah:GetLeft() return 20 end
+function ah:GetTop() return 700 end
+function ah:GetBottom() return 100 end
+local function Beside(width, relativePoint)
+    local f = { left = 820, top = 680, bottom = 200, width = width, shown = true }
+    function f:IsShown() return self.shown end
+    function f:HookScript(name, fn) self.onHide = name == "OnHide" and fn end
+    f.point = { "TOPLEFT", screen, relativePoint, 820, -104 }
+    function f:GetLeft() return self.left end
+    function f:GetRight() return self.left + self.width end
+    function f:GetTop() return self.top end
+    function f:GetBottom() return self.bottom end
+    function f:GetWidth() return self.width end
+    function f:GetEffectiveScale() return 1 end
+    function f:IsProtected() return false end
+    function f:GetPoint() return unpack(self.point) end
+    function f:SetPoint(...) self.point = { ... } end
+    return f
+end
+function screen:GetEffectiveScale() return 1 end
+beside = Beside(384, "TOPLEFT")
+Dock.Place()
+check("with a Blizzard window beside it, the auction house and the panel go back to Blizzard's strata, so "
+    .. "whichever is clicked comes to the front", ah.strata == "MEDIUM" and panel.strata == "MEDIUM")
+check("and the window Blizzard put over the panel moves to its right, at the same height", beside.point[4] == 1188
+    and beside.point[5] == -104 and beside.point[1] == "TOPLEFT" and beside.point[3] == "TOPLEFT")
+ns.AuctionSideRight = function() return 1500 end
+beside = Beside(384, "TOPLEFT")
+Dock.Place()
+check("past a Professions panel at the auction house's edge, too", beside.point[4] == 1504)
+ns.AuctionSideRight = nil
+beside.shown = false
+beside.onHide()
+check("a window hidden without the panel manager hears of it lifts them again", ah.strata == "HIGH"
+    and panel.strata == "HIGH")
+ah.right = 1300
+beside = Beside(384, "TOPLEFT")
+Dock.Place()
+check("with the auction house moved over the window's slot, the window goes past it", beside.point[4] == 1304)
+ah.right = 800
+beside = Beside(384, "BOTTOMLEFT")
+Dock.Place()
+check("one placed by the player is left where it is", beside.point[4] == 820)
+beside = Beside(800, "TOPLEFT")
+Dock.Place()
+check("and one with no room past the panel stays, to be clicked to the front", beside.point[4] == 820)
+beside = nil
+Dock.Place()
+check("once it closes, the auction house and the panel are lifted again", ah.strata == "HIGH"
+    and panel.strata == "HIGH")
 check("with Buy first, as Blizzard's window opens on Buy", Pages.buy.shown and not Pages.sell.shown
     and not Pages.mine.shown)
 check("its tabs are Buy, Sell, My Auctions and, with Professions loaded, Shopping List", #panelPages == 4
@@ -523,6 +580,7 @@ ah.shown = true
 Load("NaowhForever_Market/UI/Dock.lua", {
     _G = { NaowhForever = ns, AuctionHouseFrame = ah },
     UIParent = screen,
+    GetUIPanel = function() end,
     AuctionHouseFrameDisplayMode = MODES,
     C_AddOns = { IsAddOnLoaded = function() return true end },
     C_Item = { UnlockItem = function() end },
@@ -585,6 +643,7 @@ ns.Market.Decisions = {
 Load("NaowhForever_Market/UI/Dock.lua", {
     _G = { NaowhForever = ns, AuctionHouseFrame = ah },
     UIParent = screen,
+    GetUIPanel = function() end,
     AuctionHouseFrameDisplayMode = MODES,
     C_AddOns = { IsAddOnLoaded = function() return true end },
     C_Timer = { After = function() end },

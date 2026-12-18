@@ -20,6 +20,7 @@ function Move.Place()
     end
     Market.Window.FitDock()
     Market.Dock.Fit()
+    Market.Dock.Place()
 end
 
 function Move.Start()
