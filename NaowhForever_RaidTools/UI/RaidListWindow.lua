@@ -314,7 +314,7 @@ end
 
 local function PickerEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(TEXT_LIST_HELP, T.fg.r, T.fg.g, T.fg.b, true)
+    GameTooltip:SetText(TEXT_LIST_HELP, T.fg.r, T.fg.g, T.fg.b, 1, true)
     GameTooltip:Show()
 end
 
