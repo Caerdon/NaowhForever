@@ -25,6 +25,7 @@ local function Selected()
 end
 local DRAG_BUTTON = "LeftButton"
 local AH_STRATA = "HIGH"
+local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }
 local BACK_W, BACK_H, BACK_GAP = 120, 22, 4
 local TEXT_TITLE = "The Market"
 local TEXT_BACK_TIP = ns.L("The Market's full window, in place of Blizzard's.")
@@ -41,7 +42,7 @@ local WINDOW_PAGES = { "farm", "prices", "reagents", "ledger", "writs", "groups"
 local BLIZZARD_PAGES = { Buy = "buy", ItemBuy = "buy", CommoditiesBuy = "buy", WoWTokenBuy = "buy",
     ItemSell = "sell", CommoditiesSell = "sell", WoWTokenSell = "sell", Auctions = "mine" }
 
-local dock, body, tabs, events, ah, blizzardStrata, watchLine, row, back
+local dock, body, tabs, events, ah, blizzardStrata, watchLine, row, back, clicks
 local shown = "buy"
 local blizzardPage, docked
 local closed, stepped = false, false
@@ -248,6 +249,7 @@ end
 
 local function Build()
     dock = Parts.Panel(TEXT_TITLE, true)
+    dock:SetToplevel(true)
     dock:SetWidth(DOCK_W)
     dock.backdrop:Paint(1)
     dock.close:SetScript("OnClick", Close)
@@ -362,8 +364,41 @@ local function ShowBack()
     back:Show()
 end
 
+local function Lift()
+    if not ah:IsShown() then return end
+    ah:Raise()
+    if dock and dock:IsShown() then dock:Raise() end
+    local window = Market.Window.Docked()
+    if window then window:Raise() end
+end
+
+local function Ours(frame)
+    local window = Market.Window.Docked()
+    while frame do
+        if frame == ah or frame == dock or frame == window then return true end
+        frame = frame:GetParent()
+    end
+    return false
+end
+
+local function OnClick()
+    if Ours(GetMouseFoci()[1]) then C_Timer.After(NEXT_FRAME, Lift) end
+end
+
+local function Listen(on)
+    if not (clicks or on) then return end
+    if not clicks then
+        clicks = CreateFrame("Frame")
+        clicks:SetScript("OnEvent", OnClick)
+    end
+    for _, event in ipairs(CLICKS) do
+        if on then clicks:RegisterEvent(event) else clicks:UnregisterEvent(event) end
+    end
+end
+
 function Activate()
     if not (Market.PanelsOn() and ah and ns.AuctionHouseShown()) then return end
+    Listen(true)
     if S.Get("fullWindow") and not stepped then
         ah:SetFrameStrata(blizzardStrata)
         return Cover()
@@ -390,6 +425,7 @@ function Activate()
 end
 
 local function Deactivate()
+    Listen(false)
     Uncover()
     if dock then dock:Hide() end
     docked = nil

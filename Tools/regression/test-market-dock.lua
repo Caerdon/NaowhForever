@@ -76,8 +76,10 @@ local function Frame()
     function f:SetPropagateKeyboardInput() end
     function f:RegisterForDrag(button) self.drag = button end
     function f:UnregisterAllEvents() end
-    function f:RegisterEvent() end
-    function f:UnregisterEvent() end
+    function f:RegisterEvent(event) self.events = self.events or {}; self.events[event] = true end
+    function f:UnregisterEvent(event) if self.events then self.events[event] = nil end end
+    function f:SetToplevel(on) self.toplevel = on end
+    function f:GetParent() return self.parent end
     return f
 end
 
@@ -113,6 +115,7 @@ local buttons, under = 0, 0
 local made, timers = {}, {}
 local window = Frame()
 local docking, covering, lastButton
+local mouseFocus
 local ns
 local onMoved
 local Window = {
@@ -229,6 +232,7 @@ Load("NaowhForever_Market/UI/Dock.lua", {
         DoesItemExist = function(location) return not location.empty end,
     },
     C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end },
+    GetMouseFoci = function() return { mouseFocus } end,
     LibStub = function() return lib end,
     CreateFrame = function()
         local f = Frame()
@@ -259,6 +263,25 @@ check("The Market's panel shows beside it", Dock.Shown() and panel.points.TOPLEF
 check("Blizzard's window is lifted to HIGH, over unit frames and action bars", ah.strata == "HIGH")
 check("and the panel goes on its strata", panel.strata == "HIGH")
 check("raised over other frames on it", panel.raised)
+check("and it comes to the front when clicked, as the auction house does", panel.toplevel)
+local clicks
+for _, f in ipairs(made) do if f.events and f.events.GLOBAL_MOUSE_DOWN then clicks = f end end
+check("clicks are listened for while the auction house is open", clicks and clicks.events.GLOBAL_MOUSE_UP)
+local function Click(focus)
+    local pending = timers
+    ah.raised, panel.raised, mouseFocus, timers = nil, nil, focus, {}
+    clicks.scripts.OnEvent(clicks, "GLOBAL_MOUSE_DOWN")
+    RunTimers()
+    timers = pending
+end
+local ahPart = Frame()
+ahPart.parent = ah
+Click(ahPart)
+check("a click on Blizzard's window brings the panel up with it, the next frame", ah.raised and panel.raised)
+Click(panel)
+check("and a click on the panel brings Blizzard's window up with it", ah.raised and panel.raised)
+Click(Frame())
+check("a click on another window leaves them", not ah.raised and not panel.raised)
 check("with Buy first, as Blizzard's window opens on Buy", Pages.buy.shown and not Pages.sell.shown
     and not Pages.mine.shown)
 check("its tabs are Buy, Sell, My Auctions and, with Professions loaded, Shopping List", #panelPages == 4
@@ -282,7 +305,7 @@ check("and drawn again a frame later, once a skin has had its turn", row.styled 
 check("QoL's Scan Prices follows the last one shown", ns.MarketAuctionTabs() == row.buttons[#row.buttons - 1]
     and row.pages[#row.pages].key == "writs")
 
-local watchLine = made[1]
+local watchLine = made[1] == clicks and made[2] or made[1]
 check("with nothing on your watch list under your price, no watch line", watchLine.text and not watchLine.shown)
 under = 2
 Dock.Refresh()
@@ -375,6 +398,7 @@ check("and closing it brings the panel back", Dock.Shown())
 row.click("farm")
 ah:Close()
 check("leaving the auctioneer puts the window away", not window.shown and docking == nil)
+check("and stops listening for clicks", not clicks.events.GLOBAL_MOUSE_DOWN and not clicks.events.GLOBAL_MOUSE_UP)
 check("and the tabs and panel with it", not row.shown and not Dock.Shown())
 check("and forgets what you posted", resets == 1)
 

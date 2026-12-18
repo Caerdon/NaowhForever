@@ -22,6 +22,8 @@ local TAB_OUTLINE_ATLAS, TAB_OUTLINE_SUBLEVEL = "common-sidetab-hover", 7
 local CARD_LEVEL, UNLEARN_LEVEL, TAB_LEVEL = 3, 10, 20
 local RANK_INSET = 2
 local BURST = 0.1
+local NEXT_FRAME = 0
+local CLICKS = { "GLOBAL_MOUSE_DOWN", "GLOBAL_MOUSE_UP" }
 local CARD_ART = { "Background", "ProfessionName", "specialization", "missingHeader", "missingText", "StatusBar" }
 local QUIET = { ITEM_DATA_LOAD_RESULT = true, BAG_UPDATE_DELAYED = true, PLAYERBANKSLOTS_CHANGED = true,
     AUCTION_HOUSE_SHOW = true, AUCTION_HOUSE_CLOSED = true, TRACKED_RECIPE_UPDATE = true,
@@ -93,10 +95,12 @@ end
 local function LiftTab(tab, on)
     local saved = tabLayers[tab]
     if on then
-        if not saved then tabLayers[tab] = { tab:GetFrameStrata(), tab:GetFrameLevel() } end
+        if not saved then tabLayers[tab] = { tab:GetFrameStrata(), tab:GetFrameLevel(), tab:GetParent() } end
+        tab:SetParent(win)
         tab:SetFrameStrata(win:GetFrameStrata())
         tab:SetFrameLevel(win:GetFrameLevel() + TAB_LEVEL)
     elseif saved then
+        tab:SetParent(saved[3])
         tab:SetFrameStrata(saved[1])
         tab:SetFrameLevel(saved[2])
         tabLayers[tab] = nil
@@ -432,7 +436,7 @@ end
 -- The auction house shares this strata and the docked tabs, cards and Shopping List are not children of
 -- the window, so they are levelled again after every raise.
 local function Lift()
-    if InCombatLockdown() and win:IsProtected() then return end
+    if not win:IsShown() or (InCombatLockdown() and win:IsProtected()) then return end
     win:Raise()
     local list = ns.DockedShoppingList()
     if list then list:Raise() end
@@ -440,8 +444,21 @@ local function Lift()
     if bookDocked then DockCards(ProfessionsFrame.BookPage.ProfessionsContentFrame) end
 end
 
-local function OnMouseDown(self)
-    if self:IsMouseOver() then Lift() end
+local function Owns(frame)
+    local list = ns.DockedShoppingList()
+    while frame do
+        if frame == win or frame == list or tabLayers[frame] or docked[frame] then return true end
+        frame = frame:GetParent()
+    end
+    return false
+end
+
+local function LiftSoon()
+    C_Timer.After(NEXT_FRAME, Lift)
+end
+
+local function OnClick()
+    if Owns(GetMouseFoci()[1]) then LiftSoon() end
 end
 
 local function FirstBuild(strata)
@@ -449,6 +466,7 @@ local function FirstBuild(strata)
     win = P.Window.Build()
     if ns.ShoppingListAttach then ns.ShoppingListAttach(win) end
     win:SetFrameStrata(NextStrata(strata))
+    win:SetToplevel(true)
     win:SetMovable(true)
     win:SetClampedToScreen(true)
     ns.AllowOffscreen(win)
@@ -456,9 +474,13 @@ local function FirstBuild(strata)
     win:SetScript("OnDragStart", OnDragStart)
     win:SetScript("OnDragStop", OnDragStop)
     win:HookScript("OnHide", OnDragStop)
-    win:HookScript("OnShow", function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
-    win:HookScript("OnHide", function(self) self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end)
-    win:SetScript("OnEvent", OnMouseDown)
+    win:HookScript("OnShow", function(self)
+        for _, event in ipairs(CLICKS) do self:RegisterEvent(event) end
+    end)
+    win:HookScript("OnHide", function(self)
+        for _, event in ipairs(CLICKS) do self:UnregisterEvent(event) end
+    end)
+    win:SetScript("OnEvent", OnClick)
     Drag.Place()
 end
 
@@ -489,6 +511,7 @@ local function Activate(mode)
     if opening then
         win:Show()
         Lift()
+        LiftSoon()
         Drag.Follow()
     end
     W.linked, W.orders = linked, orders
