@@ -9,12 +9,12 @@ ns.Journal.AddDungeon("SunkenTemple", {
     wings = {
         { bosses = {
             { npc = 8580, name = "Atal'alarion", model = 7873, encounters = { 3582, 2814 }, loot = { 10800, 10798, 10799 }, chance = { 38, 37, 18 } },
-            { npc = 5721, name = "Dreamscythe", model = 7553, encounters = { 3588, 486 }, loot = { 12464, 12465, 10797, 12243, 10796, 12466, 10795, 12463 }, chance = { 5, 5, 5, 5, 4, 4, 4, 4 } },
-            { npc = 5720, name = "Weaver", model = 6375, encounters = { 3587, 487 }, loot = { 10795, 12243, 10796, 12463, 12465, 10797, 12464, 12466 }, chance = { 8, 8, 7, 7, 7, 7, 7, 6 } },
+            { npc = 5721, name = "Dreamscythe", model = 7553, encounters = { 3588, 486 }, loot = { 10797, 12463, 12465, 12464, 12243, 10796, 12466, 10795 }, chance = { 5, 4, 4, 4, 4, 4, 4, 4 } },
+            { npc = 5720, name = "Weaver", model = 6375, encounters = { 3587, 487 }, loot = { 10797, 10795, 12464, 12465, 10796, 12243, 12463, 12466 }, chance = { 8, 8, 8, 8, 7, 7, 7, 7 } },
             { npc = 5710, name = "Jammal'an the Prophet", model = 6708, encounters = { 3589, 488 }, loot = { 10808, 10806, 10807, 10110, 273119 }, chance = { 30, 27, 27, 0, 0 } },
             { npc = 5711, name = "Ogom the Wretched", model = 6709, loot = { 10804, 10803, 10805 }, chance = { 31, 30, 30 } },
-            { npc = 5719, name = "Morphaz", model = 7975, encounters = { 3586, 490 }, loot = { 12466, 10795, 12465, 12243, 10796, 12463, 10797, 12464 }, chance = { 6, 5, 5, 5, 4, 4, 4, 3 } },
-            { npc = 5722, name = "Hazzas", model = 9584, encounters = { 3585, 491 }, loot = { 12466, 12243, 12464, 10797, 12465, 10795, 12463, 10796 }, chance = { 8, 8, 7, 7, 7, 7, 6, 5 } },
+            { npc = 5719, name = "Morphaz", model = 7975, encounters = { 3586, 490 }, loot = { 10795, 12464, 10796, 12466, 12243, 12463, 10797, 12465 }, chance = { 5, 5, 5, 5, 4, 4, 4, 4 } },
+            { npc = 5722, name = "Hazzas", model = 9584, encounters = { 3585, 491 }, loot = { 12243, 12464, 10795, 12466, 12465, 10797, 12463, 10796 }, chance = { 8, 7, 7, 7, 7, 7, 7, 6 } },
             { npc = 5709, name = "Shade of Eranikus", model = 7806, encounters = { 3584, 493 }, loot = { 10829, 10833, 10835, 10836, 10828, 10837, 10847, 10110, 10167 }, chance = { 32, 32, 29, 27, 17, 14, 1, 0, 0 } },
             { npc = 8443, name = "Avatar of Hakkar", model = 8053, optional = true, encounters = { 3583, 492 }, loot = { 12462, 252871 }, chance = { 1, 0 } },
             { npc = 5708, name = "Spawn of Hakkar", model = 4065, optional = true, loot = { 10801, 10802 }, chance = { 47, 24 } },

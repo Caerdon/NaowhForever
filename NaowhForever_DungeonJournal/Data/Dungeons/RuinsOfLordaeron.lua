@@ -9,12 +9,12 @@ ns.Journal.AddDungeon("RuinsOfLordaeron", {
     entrance = { map = 1458, x = 71.6, y = 11.4 },
     wings = {
         { bosses = {
-            { npc = 250483, name = "Witherfang", model = 144189, encounters = { 3353 }, loot = { 271203, 271202, 271201 }, chance = { 32, 32, 28 } },
-            { npc = 250660, name = "The Baron", model = 144188, encounters = { 3355 }, loot = { 271206, 271204, 271205 }, chance = { 31, 31, 30 } },
+            { npc = 250483, name = "Witherfang", model = 144189, encounters = { 3353 }, loot = { 271203, 271202, 271201 }, chance = { 32, 32, 29 } },
+            { npc = 250660, name = "The Baron", model = 144188, encounters = { 3355 }, loot = { 271204, 271206, 271205 }, chance = { 31, 31, 30 } },
             { npc = 256035, name = "Viktor the Vile", model = 139455, encounters = { 3411 }, loot = { 271218, 271212, 271211 }, chance = { 35, 33, 32 } },
-            { npc = 250631, name = "The Abandoned", model = 138667, encounters = { 3357 }, loot = { 271216, 271208, 271207 }, chance = { 35, 33, 32 } },
+            { npc = 250631, name = "The Abandoned", model = 138667, encounters = { 3357 }, loot = { 271216, 271207, 271208 }, chance = { 34, 33, 33 } },
             { npc = 256097, name = "Bjork", model = 144170, encounters = { 3412 }, loot = { 271217, 271209, 271210 }, chance = { 35, 33, 32 } },
-            { npc = 250657, name = "Rath'mael", model = 144175, encounters = { 3354 }, loot = { 271213, 271214, 271215, 273085, 273103 }, chance = { 34, 33, 32, 0, 0 } },
+            { npc = 250657, name = "Rath'mael", model = 144175, encounters = { 3354 }, loot = { 271213, 271215, 271214, 273085, 273103 }, chance = { 34, 33, 32, 0, 0 } },
             { npc = 255699, name = "Lordaeron Captain", model = 139050, rare = true, encounters = { 3408 }, loot = { 6641, 6642 }, chance = { 51, 44 } },
             { npc = nil, name = "Trash", trash = true, loot = { 286977, 286978, 286979, 286980, 286981 } },
         } },

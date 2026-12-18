@@ -21,7 +21,7 @@ ns.Journal.AddDungeon("Uldaman", {
             { npc = 2748, name = "Archaedas", model = 5988, encounters = { 554 }, loot = { 11118, 9413, 9418, 274432 }, chance = { 62, 14, 14, 0 } },
             { npc = 6906, name = "Baelog", model = 5710, optional = true, loot = { 9400, 9401 }, chance = { 41, 9 } },
             { npc = 6907, name = "Eric \"The Swift\"", optional = true, loot = { 9398, 9394 }, chance = { 80, 8 } },
-            { npc = 6908, name = "Olaf", model = 5709, optional = true, loot = { 9403, 9404 }, chance = { 43, 12 } },
+            { npc = 6908, name = "Olaf", model = 5709, optional = true, loot = { 9403, 9404 }, chance = { 44, 12 } },
             { npc = nil, name = "Trash", trash = true, loot = { 9381, 9383, 9384, 9386, 9391, 9392, 9393, 9396, 9397, 9406, 9420, 9422, 9423, 9424, 9425, 9426, 9427, 9428, 9429, 9430, 9431, 9432, 9465, 7532, 7542 } },
         } },
     },

@@ -10,9 +10,9 @@ ns.Journal.AddDungeon("HallOfThanes", {
     wings = {
         { bosses = {
             { npc = 261306, name = "Faldrim Anvilmar", model = 142826, encounters = { 3493 }, loot = { 271097, 270227, 271096 }, chance = { 34, 34, 32 } },
-            { npc = 261316, name = "Magmatus", model = 1070, encounters = { 3495 }, loot = { 271095, 270231, 270230 }, chance = { 36, 33, 32 } },
-            { npc = 261311, name = "Plunder", model = 142840, encounters = { 3494 }, loot = { 270228, 270229, 271098 }, chance = { 35, 33, 32 } },
-            { npc = 261319, name = "Durgen Dirgehammer", model = 142837, encounters = { 3496 }, loot = { 270256, 270260, 270261 }, chance = { 29, 27, 25 } },
+            { npc = 261316, name = "Magmatus", model = 1070, encounters = { 3495 }, loot = { 271095, 270231, 270230 }, chance = { 35, 33, 32 } },
+            { npc = 261311, name = "Plunder", model = 142840, encounters = { 3494 }, loot = { 270228, 270229, 271098 }, chance = { 34, 34, 32 } },
+            { npc = 261319, name = "Durgen Dirgehammer", model = 142837, encounters = { 3496 }, loot = { 270256, 270260, 270261 }, chance = { 29, 26, 26 } },
         } },
     },
 })
