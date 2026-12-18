@@ -252,16 +252,16 @@ local function DayCost(each, vendor)
     return each or vendor
 end
 
-function Crafts.CostSeries(itemID, out, spell)
+function Crafts.CostSeries(itemID, out, spell, range)
     wipe(out)
     local shop = Shop()
     local need, made = Materials(itemID, spell)
     if not (shop and need and need[1]) then return out, 0 end
-    local days = Market.C.HISTORY_DAYS
+    local days = range or Market.C.HISTORY_DAYS
     for i = 1, days do out[i] = 0 end
     for k = 1, #need, 2 do
         local vendor = shop.VendorPrice(need[k])
-        Market.History.Series(need[k], reagentDays)
+        Market.History.Series(need[k], reagentDays, nil, days)
         for i = 1, days do
             local each = out[i] and DayCost(reagentDays[i], vendor)
             out[i] = each and out[i] + each * need[k + 1] or false

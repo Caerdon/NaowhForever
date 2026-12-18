@@ -580,4 +580,9 @@ check("a claim passed in, as the Crafting Queue does, is kept as it is", Only(Pl
 SL.Clear(); Reset()
 for k in pairs(bags) do bags[k] = nil end
 
+check("bulk deal adds a full tier", SL.AddToQuantity(ORE, 162) == 162 and Plan()[ORE] == 162)
+check("same quote does not duplicate the tier", SL.AddToQuantity(ORE, 162) == 0 and Plan()[ORE] == 162)
+SL.Bought(ORE, 12)
+check("bulk deal respects prior purchases", SL.AddToQuantity(ORE, 162) == 12 and Plan()[ORE] == 162)
+SL.Clear()
 print(("test-shopping-list-plan: %d checks passed"):format(checks))

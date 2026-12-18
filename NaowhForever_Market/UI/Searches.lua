@@ -159,6 +159,21 @@ local function Imported(text)
     ns.Print(why == "full" and TEXT_LISTS_FULL:format(Searches.MAX_LISTS) or TEXT_NOT_A_LIST)
 end
 
+local function Paste(favorites)
+    local title = favorites and "Paste favorite names, one per line" or "Paste exported lists (name^item^item)"
+    ns.PromptText(title, "", ANY_LENGTH, function(text)
+        local lists, count, skipped = Searches.Preview(text, favorites)
+        if count == 0 then return ns.Print("Nothing to import. Check names, list limits and unsupported filters.") end
+        local names = {}
+        for _, added in ipairs(lists) do names[#names + 1] = added.name end
+        local preview = ("Add %d searches to %d new lists? %d skipped.\n%s"):format(count, #lists, skipped, table.concat(names, ", "))
+        ns.Confirm(preview, function()
+            local index = Searches.ApplyPreview(lists)
+            if index then Show(index) else ns.Print("Lists changed. Preview again.") end
+        end)
+    end)
+end
+
 local function Import()
     ns.PromptText(TEXT_PASTE, "", ANY_LENGTH, Imported)
 end
@@ -180,11 +195,15 @@ local function ListMenu(_, root)
     root:CreateButton(TEXT_CLEAR_RECENT, Searches.ClearRecent):SetEnabled(not onList and #Searches.Recent() > 0)
     root:CreateDivider()
     root:CreateButton(TEXT_IMPORT, Import)
+    if Market.Tools and Market.Tools() then
+        root:CreateButton("Import shopping lists", function() Paste(false) end)
+        root:CreateButton("Import favorites as searches", function() Paste(true) end)
+    end
     root:CreateButton(TEXT_EXPORT, Export):SetEnabled(onList)
 end
 
 local function OpenLists()
-    ns.ContextMenu(pick, ListMenu)
+    ns.ContextMenu(pick, ListMenu, true)
 end
 
 local function SaveToList(index)
@@ -198,7 +217,7 @@ end
 
 local function SaveTo(owner, search)
     saving = search
-    ns.ContextMenu(owner, SaveMenu)
+    ns.ContextMenu(owner, SaveMenu, true)
 end
 
 local function SaveClicked()

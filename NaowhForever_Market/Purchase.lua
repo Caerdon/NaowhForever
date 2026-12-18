@@ -86,7 +86,8 @@ function Purchase.Quote(itemID, quantity, unitPrice, owner)
     return true
 end
 
-function Purchase.Confirm()
+function Purchase.Confirm(owner)
+    if owner ~= buy.owner and (owner or buy.owner and buy.owner == Market.Cart) then return false end
     if buy.state ~= "quoted" then return false end
     Begin("buying")
     C_AuctionHouse.ConfirmCommoditiesPurchase(buy.itemID, buy.quantity)
@@ -101,6 +102,7 @@ function Purchase.Item(auctionID, price, item, owner, quantity)
     return true
 end
 
-function Purchase.Drop()
+function Purchase.Drop(owner)
+    if owner ~= buy.owner and (owner or buy.owner and buy.owner == Market.Cart) then return end
     if buy.state then End() end
 end

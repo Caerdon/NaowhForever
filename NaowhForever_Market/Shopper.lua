@@ -52,7 +52,8 @@ local function ByPrice(a, b)
 end
 
 local function Store(offer, lots)
-    offer.lots, offer.state = lots, nil
+    offer.lots, offer.state, offer.at = lots, nil, GetTime()
+    offer.warning = nil
     Changed()
 end
 
@@ -179,10 +180,10 @@ local function Base(offer, need)
     end
 end
 
-local function Fill(offer, need)
+local function Fill(offer, need, cap)
     local base = Base(offer, need)
     if not base then return 0, 0, 0, 0 end
-    local ceiling = Ceiling(base)
+    local ceiling = math.min(cap or math.huge, Ceiling(base))
     local count, cost, first = 0, 0, nil
     for _, lot in ipairs(offer.lots) do
         if count >= need or lot.price > ceiling then break end
@@ -201,7 +202,7 @@ end
 
 -- "unknown", "checking", "unsure", "none", "stacks" (only in stacks bigger than the need) or "ready"; then the next buy's count and cost, the whole need's, how many are
 -- listed at any price, and the auction the next buy takes when it is not a commodity.
-function Shopper.State(item, need)
+function Shopper.State(item, need, cap)
     local offer = offers[item]
     if not offer then return "unknown" end
     if offer.state then return "checking" end
@@ -209,7 +210,7 @@ function Shopper.State(item, need)
     local listed = 0
     for _, lot in ipairs(offer.lots) do listed = listed + lot.quantity end
     if listed == 0 then return "none", 0, 0, 0, 0, 0 end
-    local count, cost, all, total, lot = Fill(offer, need)
+    local count, cost, all, total, lot = Fill(offer, need, cap)
     if count == 0 then return "stacks", 0, 0, 0, 0, listed end
     return "ready", count, cost, all, total, listed, lot
 end
@@ -299,6 +300,30 @@ function Shopper.Totals(plan)
         end
     end
     return cost, missing
+end
+
+local FRESH_SECONDS = 15
+
+function Shopper.Warning(item)
+    local offer = offers[item]
+    if not (offer and offer.commodity and offer.lots and Market.Decisions) then return end
+    if offer.warning == nil then
+        local _, _, warning = Market.Decisions.Book(item, offer.lots, #offer.lots)
+        offer.warning = warning or false
+    end
+    return offer.warning or nil
+end
+
+function Shopper.CheckItems(items, changed, force)
+    Start()
+    for _, item in ipairs(items) do
+        local offer = offers[item]
+        if not offer or not offer.state and (force or changed == item or not offer.at or GetTime() - offer.at >= FRESH_SECONDS) then
+            if offer then offer.lots, offer.unsure = nil, nil end
+            Want(item)
+        end
+    end
+    Pump()
 end
 
 function Shopper.Check(plan)

@@ -378,7 +378,8 @@ end
 function Sell.Quantity(entry)
     local limit = Limit(entry)
     if limit then return math.min(quantitySet[entry.key] or limit, limit) end
-    local quantity = quantitySet[entry.key] or Sell.DefaultQuantity(entry)
+    local saved = Market.Tools and Market.Tools() and Market.HouseData("marketQuantities")
+    local quantity = quantitySet[entry.key] or saved and saved[entry.itemID] or Sell.DefaultQuantity(entry)
     if quantity == 0 then quantity = entry.count end
     return math.min(quantity, entry.count)
 end

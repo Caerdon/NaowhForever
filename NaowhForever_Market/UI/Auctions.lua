@@ -101,12 +101,27 @@ local function PriceLine(auction)
     return TEXT_LINE_TIME:format(prices, TimeLeft(auction))
 end
 
-local function CancelClicked(row)
-    local auction = row.auction
-    if not auction then return end
-    local id, name, cost = auction.auctionID, row.name:GetText(), Auctions.CancelCost(auction)
+local QuickCandidate
+
+local function AskCancel(auction, name, quick)
+    local id, cost = auction.auctionID, Auctions.CancelCost(auction)
+    if quick and cost == 0 then return Auctions.Cancel(id) end
     local text = cost and cost > 0 and TEXT_CANCEL_ASK:format(name, Coins(cost)) or TEXT_CANCEL_FREE:format(name)
-    ns.Confirm(text, function() Auctions.Cancel(id) end, nil, nil, nil, true)
+    if cost == nil then return ns.Print("Cancel fee unavailable. Refresh My Auctions.") end
+    ns.Confirm(text, function()
+        for _, current in ipairs(Auctions.list) do
+            if current.auctionID == id and Auctions.CanCancel(current) and Auctions.CancelCost(current) == cost
+                and (not quick or active and Auctions.ToCancel(current) and QuickCandidate(current)) then
+                Auctions.Cancel(id)
+                return
+            end
+        end
+        ns.Print("Auction or fee changed. Review My Auctions.")
+    end, nil, nil, nil, true)
+end
+
+local function CancelClicked(row)
+    if row.auction then AskCancel(row.auction, row.name:GetText()) end
 end
 
 local function Name(auction)
@@ -117,9 +132,18 @@ local function Matches(auction)
     return wanted == "" or ns.Lower(Name(auction)):find(wanted, 1, true) ~= nil
 end
 
+function QuickCandidate(auction)
+    if not Matches(auction) then return false end
+    if not (Market.Tools and Market.Tools()) then return true end
+    local status, low = Auctions.Status(auction)
+    if status == "matched" or not low or low >= auction.price then return false end
+    local fee = Auctions.CancelCost(auction)
+    return fee ~= nil and fee < Market.AfterCut(low * auction.quantity)
+end
+
 local function NextClicked()
-    local auction = Auctions.NextUndercut(Matches)
-    if auction then Auctions.Cancel(auction.auctionID) end
+    local auction = Auctions.NextUndercut(QuickCandidate)
+    if auction then AskCancel(auction, Name(auction), true) end
 end
 
 local function RowEnter(row)
@@ -128,6 +152,9 @@ local function RowEnter(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip_SuppressAutomaticCompareItem(GameTooltip)
     GameTooltip:SetHyperlink(row.auction.link)
+    if Market.Tools and Market.Tools() and Auctions.ToCancel(row.auction) then
+        GameTooltip:AddLine("Collect returns from mail, then review the new price in Sell.", 1, 1, 1, true)
+    end
     GameTooltip:Show()
 end
 
@@ -204,7 +231,7 @@ local function DrawList()
     for _, auction in ipairs(Auctions.list) do
         if Matches(auction) then
             view[#view + 1] = auction
-            if Auctions.ToCancel(auction) then undercut = undercut + 1 end
+            if Auctions.ToCancel(auction) and QuickCandidate(auction) and Auctions.CanCancel(auction) then undercut = undercut + 1 end
         end
     end
     Columns.Sort(sorter, view)
@@ -248,6 +275,17 @@ local function OnFilter(text)
     Page.Draw()
 end
 
+local monitor, ticker
+local monitoring = true
+local INTERVAL = 60
+
+local function Monitor()
+    if ticker then ticker:Cancel(); ticker = nil end
+    if not monitor then return end
+    ns.SetButtonText(monitor, monitoring and "Monitor on" or "Monitor off")
+    if active and monitoring then ticker = C_Timer.NewTicker(INTERVAL, Auctions.Recheck) end
+end
+
 local function BuildHeader()
     header = CreateFrame("Frame", nil, page)
     header:SetPoint("TOPLEFT")
@@ -256,7 +294,14 @@ local function BuildHeader()
     nextButton = ns.Button(header, "", 1, BUTTON_H, NextClicked)
     ns.PrimaryButton(nextButton)
     nextButton:SetPoint("TOPLEFT")
-    nextButton:SetPoint("TOPRIGHT")
+    if Market.Repost and Market.Tools() then
+        local repost
+        repost = ns.Button(header, "Repost list", 102, BUTTON_H, function() Market.Repost.Menu(repost) end)
+        repost:SetPoint("TOPRIGHT")
+        nextButton:SetPoint("RIGHT", repost, "LEFT", -HEAD_GAP, 0)
+    else
+        nextButton:SetPoint("TOPRIGHT")
+    end
     header.sub = ns.Font(header, SMALL_SIZE, nil, T.muted)
     header.sub:SetPoint("TOPLEFT", nextButton, "BOTTOMLEFT", 0, -HEAD_GAP)
     header.sub:SetPoint("RIGHT")
@@ -269,7 +314,18 @@ local function BuildHeader()
     header.sold:SetWordWrap(false)
     local filter = Parts.SearchBox(header, TEXT_FILTER, OnFilter)
     filter:SetPoint("BOTTOMLEFT")
-    filter:SetPoint("BOTTOMRIGHT")
+    if Market.Tools and Market.Tools() then
+        monitor = ns.Button(header, "Monitor on", 100, St.SEARCH_H, function()
+            monitoring = not monitoring
+            Monitor()
+            if monitoring then Auctions.Recheck() end
+        end)
+        monitor:SetPoint("BOTTOMRIGHT")
+        ns.Tooltip(monitor, "Undercut monitor", "Recheck every minute while My Auctions is open. Cancels require your approval.")
+        filter:SetPoint("BOTTOMRIGHT", monitor, "BOTTOMLEFT", -HEAD_GAP, 0)
+    else
+        filter:SetPoint("BOTTOMRIGHT")
+    end
     filter:SetHeight(St.SEARCH_H)
     local columns = CreateFrame("Frame", nil, page)
     columns:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -SUB_GAP)
@@ -304,6 +360,7 @@ function Page.Show()
         active = true
         Auctions.onChange = Page.Draw
         Auctions.Start()
+        Monitor()
     end
     Page.Draw()
 end
@@ -312,6 +369,7 @@ function Page.Hide()
     page:Hide()
     if not active then return end
     active = false
+    Monitor()
     Auctions.Stop()
 end
 

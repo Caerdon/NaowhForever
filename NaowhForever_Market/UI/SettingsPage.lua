@@ -198,8 +198,10 @@ local page = Settings.Page("The Market/Settings", S)
 page:Card({
     id = "auctioneer", name = "At the Auctioneer", order = ORDER_AUCTIONEER,
     help = "How The Market shows at the auction house.",
-    search = "full window replace blizzard auction house whole takeover open",
+    search = "full window replace blizzard auction house whole takeover open market tools cart profit filter import",
     rows = {
+        { key = "marketTools", label = "Market Tools", toggle = true, needs = PanelsOn, why = PanelsWhy,
+          help = "Compare prices, restock saved carts and raid supplies, review reposts and track 90 days of scans. Reload after changing." },
         { key = "fullWindow", label = "Full Window", toggle = true, needs = PanelsOn, why = PanelsWhy,
           help = "The Market opens as one big window in place of Blizzard's auction house." },
     },

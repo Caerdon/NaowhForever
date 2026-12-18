@@ -163,4 +163,19 @@ Check("an item no recipe makes has no cost line", next(chart.cost) == nil
 ns.Market.Settings.Set("chartCost", false)
 ns.RecipeData, ns.Professions = nil, nil
 
+ns.Market.Tools = function() return true end
+Scan(20, { [300] = 100 })
+Scan(20.1, { [300] = 130 })
+Scan(50, { [300] = 150 })
+Scan(60, { [300] = 210 })
+local long, found, today = History.Series(300, {}, nil, 90)
+Check("long history keeps separated days", #long == 90 and found == 3 and long[50] == 130 and long[90] == 210)
+local span = History.Range(300, today - 40)
+Check("within-day extremes survive packing", span[1] == 100 and span[2] == 130)
+chart.days = 90
+chart:Paint(300)
+Check("the range determines graph width", chart.count == 90 and #chart.series == 90)
+Scan(111, { [300] = 220 })
+Check("daily ranges expire with prices", not History.Range(300, today - 40))
+
 print(("test-market-chart: %d checks passed"):format(checks))

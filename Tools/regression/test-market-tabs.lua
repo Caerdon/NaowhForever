@@ -80,4 +80,18 @@ ordersOn = false
 Tabs.Paint(writs, "farm")
 check("and leaves again once it is off", #writs.buttons == 1 and writs.width == 150)
 
+local children = { { key = "prices", label = "Price Graph" }, { key = "ledger", label = "Ledger" },
+    { key = "reagents", label = "Reagents" }, { key = "farm", label = "Farm" }, { key = "writs", label = "Writs", orders = true } }
+local grouped = Tabs.Grouped({}, children)
+check("auction house tabs share the compact layout", #grouped == 3 and grouped[1].label == "Crafting"
+    and grouped[2].key == "Analytics" and grouped[3].key == "More")
+local links, picked = {}, nil
+ns.ContextMenu = function(owner, build)
+    build(owner, { CreateButton = function(_, name, click) links[name] = click end })
+end
+ordersOn = false
+Tabs.Menu({}, grouped[3].children, function(key) picked = key end)
+links.Farm()
+check("group menus exclude unavailable pages and open the right destination", not links.Writs and picked == "farm")
+
 print(("test-market-tabs: %d checks passed"):format(checks))

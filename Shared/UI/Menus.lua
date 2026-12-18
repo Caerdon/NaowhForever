@@ -356,10 +356,23 @@ local function AtCursor(frame)
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 end
 
-function ns.ContextMenu(owner, generator)
+function ns.ContextMenu(owner, generator, toggle)
+    if toggle and open and open.toggle and open.owner == owner then
+        Close()
+        return
+    end
     local root = NewElement("root")
     generator(owner, root)
-    return Show(owner, root, AtCursor)
+    if not toggle then return Show(owner, root, AtCursor) end
+    local handle = Show(owner, root, function(frame)
+        frame:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -DROP)
+    end)
+    open.toggle = true
+    if (owner:GetBottom() or 0) < list:GetHeight() + DROP then
+        list:ClearAllPoints()
+        list:SetPoint("BOTTOMLEFT", owner, "TOPLEFT", 0, DROP)
+    end
+    return handle
 end
 
 function ns.DropdownMenu(owner, fill, height, searchable)

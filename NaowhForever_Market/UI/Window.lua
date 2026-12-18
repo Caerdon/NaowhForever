@@ -35,7 +35,7 @@ local TEXT_OFF = ns.L("Turn on The Market in its settings to open it.")
 local PAGES = {
     { key = "farm", label = "Farm", tip = "Where your skills gather the most, priced from your last scan, and a loop through it." },
     { key = "reagents", label = "Reagents", tip = "What the reagents in your bags make, and whether to craft or sell them." },
-    { key = "prices", label = "Price Graph", tip = "Any item's lowest price each day over the past two weeks." },
+    { key = "prices", label = "Price Graph", tip = "Daily scan prices and listed quantities." },
     { key = "ledger", label = "Ledger", tip = "What you earned and spent, and your gold over time." },
     { key = "writs", label = "Writs", tip = "The zones with Craftsman's Writs, priced from your last scan, picked into a plan.",
       orders = true },
@@ -74,6 +74,14 @@ end
 
 local function ScanLine()
     if not window then return end
+    if ns.AuctionScanProgress then
+        local percent, label, detail = ns.AuctionScanProgress(window.scan)
+        if percent then
+            window.dot:Hide()
+            window.status:SetText(label .. "   " .. detail)
+            return
+        end
+    end
     local summary = ns.AuctionScanSummary and ns.AuctionScanSummary()
     local at = ns.AuctionScanTime and ns.AuctionScanTime()
     local dot = at and GetServerTime() - at < FRESH and St.HAVE_RGB or St.WARN_RGB
@@ -81,6 +89,10 @@ local function ScanLine()
     window.dot:SetShown(summary ~= nil)
     window.status:SetText(summary or "")
     Parts.LabelBar(window.scan, TEXT_SCAN)
+end
+
+function ns.MarketScanProgress()
+    if Window.Shown() then ScanLine() end
 end
 
 function Window.ShowPageIn(parent, key)
@@ -248,7 +260,7 @@ local function Build()
     window.dot:SetSize(DOT, DOT)
     window.dot:SetPoint("RIGHT", window.status, "LEFT", -DOT_GAP, 0)
     window.subtitle:SetPoint("RIGHT", window.dot, "LEFT", -BAR_GAP, 0)
-    tabs = Market.Tabs.Build(window, TabsWidth, PAGES, ShowPage)
+    tabs = Market.Tabs.Build(window, TabsWidth, PAGES, ShowPage, true)
     tabs:SetPoint("BOTTOMLEFT", PAD, TABS_BOTTOM)
     body = CreateFrame("Frame", nil, window)
     body:SetPoint("TOPLEFT", PAD, -(HEADER + PAD))
@@ -266,7 +278,7 @@ local function BuildFullTabs()
             if page.key == key then fullPages[#fullPages + 1] = page end
         end
     end
-    fullTabs = Market.Tabs.Build(window, FullTabsWidth, fullPages, ShowPage)
+    fullTabs = Market.Tabs.Build(window, FullTabsWidth, fullPages, ShowPage, true)
     fullTabs:SetPoint("BOTTOMLEFT", PAD, TABS_BOTTOM)
 end
 

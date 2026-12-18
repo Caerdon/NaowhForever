@@ -30,6 +30,10 @@ local function BuildHeader()
     local title = ns.Font(page, St.TITLE_SIZE, nil, T.fg, true)
     title:SetPoint("TOPLEFT")
     title:SetText(TEXT_TITLE)
+    if Market.Tools and Market.Tools() then
+        local profits = ns.Button(page, "Crafting Profits", 140, St.BUTTON_H, Market.Insights.Open)
+        profits:SetPoint("LEFT", title, "RIGHT", LIST_GAP, 0)
+    end
     local sub = ns.Font(page, St.SMALL_SIZE, nil, T.muted)
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -SUB_GAP)
     sub:SetPoint("RIGHT", -(SEARCH_W + LIST_GAP), 0)

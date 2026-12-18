@@ -109,6 +109,7 @@ local MODES = {
 
 local page, column, views, head, watch, finder, searches, upgrades, gear, sorter, orders, kinds, bags, orderSorter, sniper
 local modes, planButton, runsButton, routeButton, showRuns, noPlan, shop
+local card, inspecting
 local view = "watch"
 local kind = "crates"
 local watched = {}
@@ -124,7 +125,10 @@ Market.Pages.buy = Page
 local function FromList(found)
     wipe(found)
     for _, id in ipairs(Watch.Items(watched)) do found[#found + 1] = id end
-    if #found == 0 then return TEXT_EMPTY end
+    if #found == 0 then
+        if Market.Tools and Market.Tools() then return "Search for an item to watch its price." end
+        return TEXT_EMPTY
+    end
     return TEXT_LIST:format(#found, Watch.UnderCount())
 end
 
@@ -353,6 +357,127 @@ local function DrawShop()
     shop.note:SetText(ShopNote(plan, step, item))
 end
 
+local suggestions, frequent, seen = {}, {}, {}
+local purchaseVersion
+local SUGGESTIONS, SUGGEST_H = 3, 28
+
+local function OpenItem(id)
+    if Market.Window.Covering() then Market.Browse.PickItem(id)
+    else Market.Searches.Run({ text = Items.Name(id) }) end
+end
+
+local function Opportunities(_, root)
+    local rows, at = Market.History.Opportunities()
+    root:CreateTitle("Opportunities - verify live prices")
+    if at then root:CreateTitle("Scan " .. date("%b %d %H:%M", at) .. " vs 14-day median") end
+    if #rows == 0 then root:CreateTitle("No discounts of 10%+ with enough history.") end
+    for _, row in ipairs(rows) do
+        local name = Items.Name(row.id)
+        root:CreateButton(("%s   %s   -%.0f%%"):format(name, Parts.Coins(row.price), (1 - row.ratio) * 100),
+            function() OpenItem(row.id) end)
+    end
+end
+
+local function Suggest(index, prefix, name, search, id)
+    local row = suggestions[index]
+    if not row then
+        row = ns.Button(finder.list, "", WIDTH - St.SCROLLBAR - GAP, BUTTON_H, function()
+            if row.search then Market.Searches.Run(row.search)
+            else OpenItem(row.id) end
+        end)
+        row.icon = Parts.ItemIcon(row, 18)
+        row.icon:SetPoint("LEFT", GAP, 0)
+        row.price = ns.Font(row, St.SMALL_SIZE, nil, T.muted)
+        row.price:SetPoint("RIGHT", -GAP, 0)
+        row.label:ClearAllPoints()
+        row.label:SetPoint("LEFT", row.icon, "RIGHT", GAP, 0)
+        row.label:SetPoint("RIGHT", row.price, "LEFT", -GAP, 0)
+        row.label:SetJustifyH("LEFT")
+        row.label:SetWordWrap(false)
+        row:SetPoint("TOPLEFT", 0, -(index - 1) * SUGGEST_H)
+        suggestions[index] = row
+    end
+    row.search, row.id = search, id
+    local match, price = Market.PriceCard.Match(card, name)
+    match = id or match
+    price = price or (match and Finder.Scan(match))
+    row.icon.texture:SetTexture(match and C_Item.GetItemIconByID(match) or "Interface\\Icons\\INV_Misc_Spyglass_03")
+    row.price:SetText(price and Parts.Coins(price) or "")
+    ns.SetButtonText(row, prefix .. "   " .. name)
+    row:Show()
+end
+
+local function Suggestions()
+    local n = 0
+    if #finder.found == 0 and finder.search:GetText() == "" then
+        wipe(seen)
+        local ledger = Market.Ledger
+        if purchaseVersion ~= ledger.version then
+            ledger.Frequent(frequent)
+            purchaseVersion = ledger.version
+        end
+        for _, search in ipairs(Market.Searches.Recent()) do
+            local name = search.text
+            if name and name ~= "" and not seen[ns.Lower(name)] then
+                seen[ns.Lower(name)] = true
+                n = n + 1
+                Suggest(n, "Recent", name, search)
+                if n == SUGGESTIONS then break end
+            end
+        end
+        local recent = n
+        for _, id in ipairs(frequent) do
+            local name = C_Item.GetItemNameByID(id)
+            if name and not seen[ns.Lower(name)] then
+                n = n + 1
+                Suggest(n, "Often bought", name, nil, id)
+                if n == recent + SUGGESTIONS then break end
+            end
+        end
+        if n > 0 then
+            finder.note:SetText("Select a suggestion to search the auction house.")
+            finder.list:SetHeight(n * SUGGEST_H)
+        end
+    end
+    for i = n + 1, #suggestions do suggestions[i]:Hide() end
+end
+
+local function LayoutWatch()
+    local active = card and card.id and not inspecting
+    local anchor = views
+    if card then card:SetShown(active and true or false) end
+    if active then
+        head:Hide()
+        Market.PriceCard.Paint(card)
+        Finder.PaintWatch(watch, card.editing and card.id or nil)
+        anchor = card
+    else
+        DrawHead(finder.picked)
+        if finder.picked then anchor = head end
+    end
+    watch:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -GAP)
+    finder.frame:SetPoint("TOPLEFT", watch:IsShown() and watch or anchor, "BOTTOMLEFT", 0, -GAP)
+    return active and true or false
+end
+
+function Page.SetDeal(id, price, units, second, total)
+    if not card then return false end
+    local changed = card.id ~= id or card.price ~= price
+    if card.id ~= id then
+        card.editing, card.expanded, inspecting = false, false, false
+        if watch.itemID then
+            for _, box in ipairs(watch.money.boxes) do box:ClearFocus() end
+        end
+    end
+    card.id, card.price, card.units, card.second, card.total = id, price, units, second, total
+    if view == "watch" then
+        local visible = LayoutWatch()
+        if changed then Suggestions() end
+        return visible
+    end
+    return false
+end
+
 function Page.Draw()
     if view == "upgrades" then return DrawUpgrades() end
     if view == "orders" then
@@ -362,7 +487,8 @@ function Page.Draw()
     if view == "sniper" then return Market.SniperView.Draw() end
     if view ~= "watch" then return Market.SearchView.Draw() end
     Finder.Draw(finder)
-    DrawHead(finder.picked)
+    LayoutWatch()
+    if card then Suggestions() end
 end
 
 function Page.Stale()
@@ -390,6 +516,7 @@ local function BuildHead()
 end
 
 local function Picked(itemID)
+    if card then inspecting = card.id and card.id ~= itemID end
     if Market.Window.Covering() then return Market.Browse.PickItem(itemID) end
     local name = Items.Name(itemID)
     if name then Market.Searches.Run({ text = name }) end
@@ -590,6 +717,10 @@ local function ShowView(key)
     view = key
     Parts.PaintTabs(views, key)
     local watching, upgrading = key == "watch", key == "upgrades"
+    if card then
+        card:Hide()
+        if Market.Window.Covering() then Market.Browse.Draw() else Market.Dock.PaintDeal() end
+    end
     if not watching then
         head:Hide()
         watch:Hide()
@@ -669,7 +800,17 @@ function Page.Build(parent)
     views:SetPoint("TOPLEFT")
     Parts.PaintTabs(views, view)
     BuildHead()
+    if Market.PriceCard and Market.Tools() then
+        card = Market.PriceCard.New(column, WIDTH, Page.Draw)
+        card:SetPoint("TOPLEFT", views, "BOTTOMLEFT", 0, -GAP)
+    end
     finder = Finder.New(column, WIDTH, FromList, Page.Draw, true)
+    if card then
+        local deals
+        deals = ns.Button(finder.frame, "Opportunities", 112, St.SEARCH_H, function() ns.ContextMenu(deals, Opportunities, true) end)
+        deals:SetPoint("TOPRIGHT")
+        finder.search:SetWidth(WIDTH - 112 - GAP)
+    end
     finder.onPick = Picked
     finder.frame:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -GAP)
     finder.frame:SetPoint("BOTTOMRIGHT")
@@ -688,7 +829,7 @@ function Page.Show()
         bags:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
     end
     if Market.Window.Covering() then
-        Market.Browse.Attach(page, column)
+        Market.Browse.Attach(page, column, nil, card and Page.SetDeal)
     else
         Market.Browse.Detach()
     end
@@ -708,6 +849,7 @@ function Page.ShowList()
 end
 
 function Page.Hide()
+    if card then card.id, card.editing, card.expanded, inspecting = nil, false, false, false end
     page:Hide()
     Shopper.Stop()
     if gear then gear:UnregisterAllEvents() end

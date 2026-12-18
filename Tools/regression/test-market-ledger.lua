@@ -302,6 +302,8 @@ t.now = t.now + 3600
 Gold(1)
 Check("further apart each is kept", #data.goldAt == samples + 2 and data.gold[#data.gold] == t.money)
 
+local often = Ledger.Frequent({})
+Check("repeat auction purchases qualify for suggestions", #often > 0 and often[1] == 9)
 local chars = Ledger.Characters({})
 Check("the account's characters are listed", #chars == 1 and chars[1].guid == "Player-1")
 local sum = Ledger.Summary(chars, 0)

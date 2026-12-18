@@ -184,6 +184,10 @@ check("your list first, then your alts' by name", #entries == 3 and entries[1].o
     and entries[3].who == "Zed" and entries[3].qty == 5)
 check("an alt on another realm or faction, without a list, or with your name is left out", not entries[4])
 
+check("cart summary includes both lists for the same item at the scanned unit price", Page.Summary() == "Cart   37 needed   ~430")
+prices[WOOL] = nil
+check("cart summary flags quantities without a price", Page.Summary() == "Cart   37 needed   ~350 + 2 unpriced")
+prices[WOOL] = 40
 local roster = account.marketCharacters
 roster["Player-1"].full = "Me Taps"
 roster["Player-7"] = { name = "Me", full = "Me Slams", house = "Realm-Horde" }

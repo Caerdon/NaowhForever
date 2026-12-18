@@ -164,6 +164,18 @@ Check("Cancel Undercut counts the undercut auctions", nextButton.label == "Cance
 search.type("  LINEN ")
 Check("typing in the filter lists only the auctions with that in their name", Names() == "Linen Cloth x5")
 Check("and Cancel Undercut counts only those", nextButton.label == "Cancel Undercut (1)")
+local fee = 15
+env.C_AuctionHouse.GetCancelCost = function() return fee end
+ns.Print = function() end
+Press()
+Check("quick cancel asks before spending gold", #confirms == 1 and #t.cancels == 0)
+fee = 20
+confirms[1].yes()
+Check("a changed fee invalidates the confirmation", #t.cancels == 0)
+fee = nil
+Press()
+Check("an unavailable fee never cancels", #t.cancels == 0)
+fee = 0
 Press()
 Check("the key cancels the next undercut auction that is listed, one a press", #t.cancels == 1 and t.cancels[1] == 2)
 Press()
@@ -258,9 +270,33 @@ Check("an item someone listed at your price after you reads Matched in orange", 
     and rows[1].status.tint == ORANGE)
 Check("and one you posted after theirs reads Last in green", rows[2].status.text == "Last"
     and rows[2].status.tint == GREEN)
+M.Settings.Set("marketTools", true)
+Page.Draw()
+Press()
+Check("Market Tools leaves a price match alone", nextButton.label == "Cancel Undercut (0)" and #t.cancels == 3)
+M.Settings.Set("marketTools", false)
+Page.Draw()
 Check("Cancel Undercut counts the matched one, not the last", nextButton.label == "Cancel Undercut (1)")
 Press()
 Check("and the key cancels it", #t.cancels == 4 and t.cancels[4] == 40)
 Page.Hide()
 
+M.Settings.Set("marketTools", true)
+ns.Tooltip = function() end
+local ticker
+env.C_Timer.NewTicker = function(seconds, callback)
+    ticker = { seconds = seconds, callback = callback, Cancel = function(self) self.stopped = true end }
+    return ticker
+end
+Page.Build(Frame("Frame"))
+Page.Show()
+local monitor
+for _, button in ipairs(buttons) do if button.label == "Monitor on" then monitor = button end end
+Check("monitor starts on My Auctions only", monitor and ticker and ticker.seconds == 60 and ticker.callback == A.Recheck)
+monitor.click()
+Check("monitor can pause", ticker.stopped and monitor.label == "Monitor off")
+monitor.click()
+Check("monitor resumes", not ticker.stopped)
+Page.Hide()
+Check("closing My Auctions stops polling", ticker.stopped)
 print("market auctions page: " .. checks .. " checks passed")

@@ -142,6 +142,9 @@ commodities[104] = { Commodity(100, 12, 2), Commodity(115, 5), Commodity(130, 10
 Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 104)
 check("an answer sends the next search, an auction item by buyout", #sent == 2 and sent[2].item == 501
     and sent[2].sort == 4)
+local limited, units, charge = Shopper.State(104, 20, 105)
+check("a cart cap excludes expensive tiers and your own units", limited == "ready" and units == 10 and charge == 1000)
+check("a cap below the cheapest offer blocks the purchase", Shopper.State(104, 20, 99) ~= "ready")
 local state, count, cost, all, total, listed = Shopper.State(104, 20)
 check("commodities are taken cheapest first, yours left out, up to the step over the cheapest",
     state == "ready" and count == 15 and cost == 1000 + 575 and all == 15 and total == 1575 and listed == 25)
@@ -323,5 +326,118 @@ plan.orders[1].buyGoods, plan.orders[2].buyGoods = 1, 1
 local cost3, missing3 = Shopper.Totals(plan)
 check("goods only partly held are priced for the rest", Shopper.Held(plan, 602) == 1 and cost3 == 50 + 400
     and missing3 == 1)
+
+Shopper.Stop()
+local needs = { { item = 104, qty = 2 }, { item = 104, qty = 3, owner = "alt" } }
+local window, actions, confirm, receipt, draw = {}, nil, nil, {}
+function window:HookScript(_, f) self.onHide = f end
+function window:Present() self.visible = true end
+function window:Update() end
+function window:IsShown() return self.visible end
+function window:Hide() self.visible = false self.onHide() end
+local entered
+ns.PromptText = function(_, _, _, callback) callback(entered) end
+ns.Shared = { Parts = { Coins = tostring }, Items = { Name = tostring }, View = {
+    Report = function(_, _, _, _, render, a) actions, draw = a, render return window end,
+} }
+ns.Market.Pages = { shop = { Entries = function() return needs end } }
+ns.Professions = { Shopping = {
+    Bought = function(_, unitsBought) receipt.me = unitsBought end,
+    BoughtFor = function(guid, _, _, unitsBought) receipt[guid] = unitsBought end,
+    Redraw = function() end,
+} }
+ns.Confirm = function(_, accept) confirm = accept end
+ns.Print = function() end
+local idle = function() end
+ns.Market.History = { Series = function() return { 100, 100, 100 } end }
+ns.Market.C.AVERAGE_MIN_DAYS = 3
+ns.Shared.Inventory = { Mine = idle, Count = function() return 0 end, Chars = function() return {} end }
+env.C_Item = { GetItemCount = function() return 0 end }
+for _, file in ipairs({ "Decisions", "Restock", "UI/Cart" }) do
+    setfenv(assert(loadfile("NaowhForever_Market/" .. file .. ".lua")), env)()
+end
+ready, money = true, 100000
+local function Answer()
+    commodities[104] = { Commodity(100, 2), Commodity(110, 5) }
+    Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 104)
+    window.nextItem = 104
+end
+ns.Market.Cart.Open()
+Answer()
+local buy = actions[3][2]
+local previous = #calls
+entered = "0.01"
+actions[2][2]()
+buy()
+check("the total budget is checked before requesting a quote", #calls == previous)
+entered = "0"
+actions[2][2]()
+Answer()
+buy()
+check("cart quotes the combined quantity", Last()[1] == "start" and Last()[3] == 5)
+Fire("COMMODITY_PRICE_UPDATED", 110, 550)
+check("a raised quote is dropped without spending", Last()[1] == "cancel" and not confirm and not receipt.me)
+Answer()
+buy()
+Fire("COMMODITY_PRICE_UPDATED", 106, 530)
+check("a valid cart quote still needs a click", Last()[1] == "start" and confirm)
+needs[1].qty = 1
+confirm()
+check("changed needs block confirmation", Last()[1] == "cancel")
+needs[1].qty = 2
+ns.Market.Cart.Changed()
+Answer()
+buy()
+Fire("COMMODITY_PRICE_UPDATED", 106, 530)
+Purchase.Drop()
+confirm()
+check("a separate pane cannot drop the cart quote", Last()[1] == "confirm" and not receipt.me)
+ns.Market.Cart.Close()
+Fire("COMMODITY_PURCHASE_SUCCEEDED")
+check("a sent purchase is credited once across characters after close", receipt.me == 2 and receipt.alt == 3)
+
+needs = { { item = 104, qty = 10 }, { item = 602, qty = 3 } }
+local choices, options, labels = {}, {}, {}
+ns.ContextMenu = function(_, build)
+    build(nil, { CreateTitle = idle, CreateButton = function(_, label, callback) choices[label] = callback end })
+end
+local notes = {}
+local view = { Clear = function() notes = {} end, Note = function(_, text) notes[#notes + 1] = text end, Fit = idle }
+function view:Add(kind, id, _, status, _, _, _, open)
+    if kind ~= "item" then return end
+    options[id], labels[id] = open, status
+    return { value = { SetWidth = idle }, name = { GetText = idle, SetText = idle } }
+end
+ns.Market.Cart.Open()
+Answer()
+commodities[602] = { Commodity(70, 5) }
+Fire("COMMODITY_SEARCH_RESULTS_UPDATED", 602)
+draw(view)
+check("cart prices two separate rows", labels[104] == "7/10 for 750" and labels[602] == "3/3 for 210")
+local searchesBefore = #sent
+options[602](602)
+entered = "2"
+choices["Edit quantity"]()
+draw(view)
+check("edit limits the row without changing its source or repeating searches", labels[602] == "2/2 for 140"
+    and needs[2].qty == 3 and #sent == searchesBefore)
+options[104](104)
+choices["Remove from cart"]()
+draw(view)
+check("removed items are skipped", window.nextItem == 602)
+actions[6][2]()
+draw(view)
+check("restore reverses both edits", labels[104] == "7/10 for 750" and labels[602] == "3/3 for 210")
+check("quote next favors 90 saved over 50 above median", window.nextItem == 602)
+check("cart compares available quantities only", table.concat(notes):find("40 below median on 2 items")
+    and table.concat(notes):find("Partial quotes: 1"))
+options[602](602)
+choices["Quote this item"]()
+check("the second row can be bought first", Last()[1] == "start" and Last()[2] == 602)
+Fire("COMMODITY_PRICE_UPDATED", 70, 210)
+confirm()
+Fire("COMMODITY_PURCHASE_SUCCEEDED")
+check("successful purchase rechecks only its own price", #sent == searchesBefore + 1 and sent[#sent].item == 602)
+ns.Market.Cart.Close()
 
 print(("test-market-shopper: %d checks passed"):format(checks))

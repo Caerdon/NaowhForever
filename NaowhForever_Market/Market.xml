@@ -33,6 +33,11 @@
     <Script file="Data\Writs.lua"/>
     <Script file="Data\Orders.lua"/>
     <Script file="Farm.lua"/>
+    <Script file="Decisions.lua"/>
+    <Script file="Restock.lua"/>
+    <Script file="Repost.lua"/>
+    <Script file="UI\Cart.lua"/>
+    <Script file="UI\Insights.lua"/>
     <Script file="View\Style.lua"/>
     <Script file="View\Spark.lua"/>
     <Script file="View\Chart.lua"/>
@@ -54,6 +59,7 @@
     <Script file="UI\Groups.lua"/>
     <Script file="UI\Searches.lua"/>
     <Script file="UI\Sniper.lua"/>
+    <Script file="View\PriceCard.lua"/>
     <Script file="UI\Buy.lua"/>
     <Script file="UI\Shopping.lua"/>
     <Script file="UI\Move.lua"/>

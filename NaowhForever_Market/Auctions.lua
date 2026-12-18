@@ -204,9 +204,22 @@ end
 
 function Auctions.Cancel(auctionID)
     if cancelled[auctionID] or not C_AuctionHouse.CanCancelAuction(auctionID) then return false end
+    if Market.Repost and Market.Tools() then
+        Market.Repost.TrackID(auctionID, list)
+    end
     C_AuctionHouse.CancelAuction(auctionID)
     cancelled[auctionID] = true
     return true
+end
+
+function Auctions.Recheck()
+    if checking or wanted or next(cancelled) or not C_AuctionHouse.IsThrottledMessageSystemReady() then return end
+    wipe(checked)
+    wipe(lowest)
+    wipe(ladders)
+    wanted = true
+    Request()
+    Changed()
 end
 
 function Auctions.Start()

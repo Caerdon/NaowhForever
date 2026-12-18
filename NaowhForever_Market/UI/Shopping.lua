@@ -20,7 +20,7 @@ local TEXT_MORE_FOR = ns.L("%d more for %s")
 local TEXT_SCAN_SUB = ns.L("Your last scan: %s each")
 local TEXT_NO_SCAN_SUB = ns.L("Not in your scans yet")
 
-local page, column, head, watch, finder, events, roster, listPane, itemEvents
+local page, column, head, watch, finder, events, roster, listPane, itemEvents, cartButton
 local entries, pool, alts = {}, {}, {}
 local buying, focus = {}, {}
 local docked = false
@@ -74,6 +74,19 @@ function Page.Entries()
         Add((shopping.MaterialsOf(guid, name)), guid, name)
     end
     return entries
+end
+
+function Page.Summary(current)
+    local quantity, total, unknown = 0, 0, 0
+    for _, entry in ipairs(current or Page.Entries()) do
+        local price = ns.AuctionPrice and ns.AuctionPrice(entry.item)
+        quantity = quantity + entry.qty
+        if price and price > 0 then total = total + price * entry.qty else unknown = unknown + entry.qty end
+    end
+    if quantity == 0 then return "Cart empty", true end
+    local estimate = unknown == quantity and "No prices" or "~" .. Parts.Coins(total, true)
+    if unknown > 0 and unknown < quantity then estimate = estimate .. " + " .. unknown .. " unpriced" end
+    return "Cart   " .. quantity .. " needed   " .. estimate
 end
 
 local function FromList(found)
@@ -141,6 +154,7 @@ end
 
 function Page.Draw()
     Finder.Draw(finder)
+    if cartButton then ns.SetButtonText(cartButton, Page.Summary(entries)) end
     DrawHead(finder.picked)
     DrawListings()
 end
@@ -217,6 +231,7 @@ local function StopDocked()
 end
 
 local function OnListChanged()
+    if Market.Cart then Market.Cart.Changed() end
     if page:IsShown() then Page.Draw() end
 end
 
@@ -250,7 +265,14 @@ function Page.Build(parent)
     finder = Finder.New(column, WIDTH, FromList, Page.Draw)
     finder.side = Side
     finder.onPick = Picked
-    finder.frame:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -GAP)
+    local above = watch
+    if Market.Tools and Market.Tools() then
+        cartButton = ns.Button(column, "Shopping Cart", WIDTH, BUTTON_H, Market.Cart.Open)
+        above = cartButton
+        ns.Tooltip(cartButton, "Shopping Cart", "Open live quotes, saved profiles or Restock raid.")
+        above:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -GAP)
+    end
+    finder.frame:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -GAP)
     finder.frame:SetPoint("BOTTOMRIGHT")
     listPane = Market.Listed.New(column, Page.Draw, Focus)
     listPane:SetPoint("BOTTOMLEFT")
@@ -281,6 +303,7 @@ function Page.Refresh()
 end
 
 function Page.Hide()
+    if Market.Cart then Market.Cart.Close() end
     page:Hide()
     StopDocked()
     Market.Browse.Detach()
